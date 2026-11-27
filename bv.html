@@ -203,8 +203,7 @@
   #tLabel{color:#ff9ad9;font-weight:900;font-size:clamp(11px,1.6vw,16px);letter-spacing:1px;text-shadow:2px 2px 0 #3a1a52;}
   #tSkip{color:rgba(255,255,255,.62);font-weight:700;font-size:clamp(11px,1.5vw,15px);}
   #tCap{position:fixed;left:50%;bottom:calc(var(--lb) + 14px);transform:translateX(-50%);width:min(94vw,1040px);text-align:center;color:#fff;font-weight:900;
-    text-shadow:3px 3px 0 #3a1a52,0 0 16px rgba(220,170,255,.65);opacity:0;transition:opacity .15s,bottom .45s cubic-bezier(.2,.8,.2,1);}
-  #tCap.post{bottom:126px;transition:opacity .3s,bottom .45s cubic-bezier(.2,.8,.2,1);}
+    text-shadow:3px 3px 0 #3a1a52,0 0 16px rgba(220,170,255,.65);opacity:0;transition:opacity .15s;}
   #tCap.on{opacity:1;}
   #tMain{font-size:clamp(18px,3.1vw,36px);line-height:1.15;}
   #tSub{margin-top:6px;min-height:1.25em;font-size:clamp(12px,1.9vw,21px);color:#ffd23a;}
@@ -212,6 +211,21 @@
   #tProg{position:fixed;left:0;right:0;bottom:var(--lb);height:3px;background:rgba(255,255,255,.14);opacity:0;transition:opacity .3s;}
   #tour.on #tProg{opacity:1;}
   #tProgI{display:block;height:100%;background:linear-gradient(90deg,#ff7ad9,#ffd23a);transform-origin:0 50%;transform:scaleX(0);}
+  #ctl{position:fixed;left:50%;bottom:128px;z-index:8;display:flex;gap:clamp(14px,3vw,34px);align-items:flex-end;padding:12px 22px 10px;box-sizing:border-box;
+    background:rgba(14,10,30,.86);border:3px solid #111;box-shadow:0 0 0 3px rgba(255,122,217,.55),0 8px 24px rgba(0,0,0,.45);color:#fff;font-weight:900;text-align:center;
+    pointer-events:none;opacity:0;transform:translate(-50%,14px);transition:opacity .4s,transform .4s;}
+  #ctl.on{opacity:1;transform:translate(-50%,0);}
+  #ctl .ci{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:104px;}
+  #ctl .ic{height:50px;display:flex;align-items:center;gap:6px;}
+  #ctl .ms{width:39px;height:48px;}
+  #ctl small{font-size:12px;letter-spacing:1px;color:#ffd23a;text-shadow:2px 2px 0 #3a1a52;white-space:nowrap;}
+  #ctl .ac{font-size:clamp(15px,1.9vw,20px);text-shadow:2px 2px 0 #3a1a52;white-space:nowrap;}
+  .ms{width:30px;height:37px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6));}
+  .kl{color:#fff;font-weight:900;font-size:16px;text-shadow:2px 2px 0 #3a1a52;}
+  .x2{color:#ffd23a;font-weight:900;font-size:19px;text-shadow:2px 2px 0 #3a1a52;}
+  .tbm{width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;
+    background:rgba(109,109,109,.85);border:3px solid #111;box-shadow:inset 2px 2px 0 #a8a8a8,inset -2px -2px 0 #3f3f3f;}
+  @media (max-height:520px){#ctl{bottom:112px;padding:8px 14px 6px;} #ctl .ic{height:40px;} #ctl .ms{width:30px;height:37px;} #ctl .tbm{width:36px;height:36px;font-size:18px;}}
 </style>
 </head>
 <body>
@@ -245,15 +259,17 @@
   <button id="play" aria-label="Joacă">▶</button>
   <div class="keys">
     <div class="kg desk"><div class="kc"><span></span><span class="k">W</span><span></span><span class="k">A</span><span class="k">S</span><span class="k">D</span></div><span class="ico">👣</span></div>
-    <div class="kg desk"><span class="k w">␣</span><span class="ico">⤴️</span></div>
+    <div class="kg desk"><span class="k w">SPACE</span><span class="ico">⤴️</span></div>
     <div class="kg desk"><span class="k">⇧</span><span class="ico">💨</span></div>
-    <div class="kg desk"><span class="ico">🖱️</span><span class="ico">⛏️</span><span class="ico">🧱</span></div>
+    <div class="kg desk"><img class="ms" data-ms="L" alt="click stânga"><span class="ico">⛏️</span><span class="kl">spargi</span></div>
+    <div class="kg desk"><img class="ms" data-ms="R" alt="click dreapta"><span class="ico">🧱</span><span class="kl">construiești</span></div>
     <div class="kg desk"><span class="k">1</span><span class="k">0</span><span class="ico">🎒</span></div>
     <div class="kg desk"><span class="k">E</span><span class="ico">🐻</span></div>
     <div class="kg tch"><span class="ico">🕹️</span><span class="ico">👣</span></div>
     <div class="kg tch"><span class="ico">👆</span><span class="ico">👀</span></div>
-    <div class="kg tch"><span class="ico">⛏️</span><span class="ico">🧱</span><span class="ico">⤴️</span></div>
-    <div class="kg" id="flyHint"><span class="k w desk">␣ ␣</span><span class="k tch">⤒⤒</span><span class="ico">🪽</span></div>
+    <div class="kg tch"><span class="ico">⛏️</span><span class="kl">spargi</span></div>
+    <div class="kg tch"><span class="ico">🧱</span><span class="kl">construiești</span></div>
+    <div class="kg" id="flyHint"><span class="k w desk">SPACE</span><span class="k tch">⤒</span><b class="x2">×2</b><span class="ico">🪽</span><span class="kl">zbori</span></div>
   </div>
 </div>
 <div id="confirm" class="hide" role="dialog" aria-modal="true" aria-label="Joc nou?">
@@ -273,6 +289,7 @@
     <div id="qBtns"><button id="qFree">🐻 Eliberează ursulețul!</button><button id="qLater">Mai târziu ✖</button></div>
   </div>
 </div>
+<div id="ctl" aria-live="polite"></div>
 <div id="tour" aria-live="polite">
   <div class="lb" id="lbT"><span id="tLabel">🎬 TUR RAPID PRIN BRAȘOV</span></div>
   <div class="lb" id="lbB"><span id="tSkip"></span></div>
@@ -4090,7 +4107,7 @@ function start() {
 }
 function pause() {
   if (state !== 'play') return;
-  state = 'pause'; $('tCap').classList.remove('on');
+  state = 'pause'; $('tCap').classList.remove('on'); $('ctl').classList.remove('on');
   $('ov').classList.remove('hide'); $('hud').classList.add('off'); $('touch').classList.add('off'); $('bPause').style.display = 'none';
   for (const k in keys) keys[k] = false;
   mouseL = mouseR = touchJump = false; joy.active = false; joy.x = joy.y = 0; $('knob').style.transform = '';
@@ -4162,15 +4179,15 @@ document.addEventListener('visibilitychange', () => {
 //  The opening tour: ten quick seconds over the best things to do in Brașov
 // =====================================================================
 // The first press of play flies the camera to a pink box, Strada Sforii, a real bear, the BRAȘOV letters and the
-// cable car while a caption types out what you can do there, then lands right in the player's eyes.
+// cable car while a caption types out what you can do there, then lands right in the player's eyes and shows the controls.
 const TOUR = {
-  t: 0, end: 0, done: false, skip: false, skipT: 0, fov: 72, shots: [], evs: [], ei: 0, capKey: '',
+  t: 0, end: 0, done: false, skip: false, skipT: 0, skipHop: null, fov: 72, shots: [], evs: [], ei: 0, capKey: '',
   from: { p: new V3(), q: new THREE.Quaternion() }, skipFrom: { p: new V3(), q: new THREE.Quaternion() }, cur: { p: new V3(), q: new THREE.Quaternion() }
 };
-let noClickUntil = 0;
+let noClickUntil = 0, ctlT = 0;
+const HOPN = 48, TOUR_LEN = 9.95;
 const _tA = { p: new V3(), q: new THREE.Quaternion() }, _tB = { p: new V3(), q: new THREE.Quaternion() }, _tH = { p: new V3(), q: new THREE.Quaternion() };
-const _tT = new V3(), _tM = new THREE.Matrix4(), _tE = new THREE.Euler(), _tEa = new THREE.Euler(), _tEb = new THREE.Euler(), _tCab = new V3(-2.5, 2.2, 0);
-let tourCapT = 0;
+const _tT = new V3(), _tP0 = new V3(), _tP1 = new V3(), _tM = new THREE.Matrix4(), _tE = new THREE.Euler(), _tEa = new THREE.Euler(), _tEb = new THREE.Euler(), _tCab = new V3(-2.5, 2.2, 0);
 const tourSolid = (x, y, z) => !!SOLID[getB(Math.floor(x), Math.floor(y), Math.floor(z))];
 function tourClear(p, r = 0.45) {
   for (let x = Math.floor(p.x - r); x <= Math.floor(p.x + r); x++) for (let y = Math.floor(p.y - r); y <= Math.floor(p.y + r); y++)
@@ -4203,27 +4220,44 @@ function buildTour() {
   for (const k of ['piata', 'neagra', 'ecaterina', 'schei', 'graft', 'cetatuie', 'negru', 'tampa', 'telecabina', 'alb', 'turn', 'sforii', 'scoala', 'tesatori', 'pivnita']) {
     const b = boxes.find(o => o.key === k && !o.gone), sh = b && boxShot(b);
     if (!sh) continue;
-    S.push({ tr: 0.8, dw: 0.95, p0: sh[0], p1: sh[1], look: o => o.set(sh[2].x, sh[2].y + 0.2, sh[2].z), sfx: () => SND.quiz(),
+    S.push({ dw: 0.7, p0: sh[0], p1: sh[1], look: o => o.set(sh[2].x, sh[2].y + 0.2, sh[2].z), sfx: () => SND.quiz(),
       cap: [`🎁 Eliberează ${URSI.length} ursuleți din cutiile roz`, 'Răspunde corect la întrebări despre Brașov'] });
     break;
   }
-  S.push({ tr: 0.7, dw: 0.95, p0: V(127.6, 36.2, 213.5), p1: V(129.0, 34.2, 213.5), look: o => o.set(142.5, 32.9, 213.5),
+  S.push({ dw: 0.68, tight: true, p0: V(127.6, 36.2, 213.5), p1: V(129.0, 34.2, 213.5), look: o => o.set(142.5, 32.9, 213.5),
     cap: ['🧵 Strecoară-te pe Strada Sforii', 'Una dintre cele mai înguste străzi din Europa'] });
   const bear = mobs.find(m => m.type === 'bear' && m.bin);
-  if (bear) S.push({ tr: 0.7, dw: 1.0, p0: V(159.5, 36.0, 291.9), p1: V(156.2, 34.9, 291.8), look: o => o.copy(bear.g.position).setY(bear.g.position.y + 0.9),
+  if (bear) S.push({ dw: 0.72, tight: true, p0: V(144.5, 36.4, 291.6), p1: V(145.05, 35.2, 291.7), look: o => o.copy(bear.g.position).setY(bear.g.position.y + 0.9),
     sfx: () => SND.growl(bear.g.position, false), cap: ['🐻 Vezi urșii adevărați ai Brașovului', 'Ai grijă: le plac tomberoanele din Șchei!'] });
-  S.push({ tr: 0.75, dw: 0.9, p0: V(242.5, 88.5, 236.5), p1: V(248.5, 85.6, 238.5), look: o => o.set(268.5, 84.4, 239.5),
+  S.push({ dw: 0.66, p0: V(242.5, 88.5, 236.5), p1: V(248.5, 85.6, 238.5), look: o => o.set(268.5, 84.4, 239.5),
     cap: ['⛰️ Urcă pe Tâmpa, la literele BRAȘOV', 'De acolo vezi tot orașul'] });
   // the cable car, just as its two cabins pass each other half-way up
-  if (CAR.cabins.length === 2) S.push({ tr: 0.75, dw: 1.05, cable: true, p0: V(252.5, 61.6, 129.6), p1: V(249.6, 59.9, 129.1),
+  if (CAR.cabins.length === 2) S.push({ dw: 0.72, cable: true, p0: V(252.5, 61.6, 129.6), p1: V(249.6, 59.9, 129.1),
     look: o => o.addVectors(CAR.cabins[0].p, CAR.cabins[1].p).multiplyScalar(0.5).add(_tCab), sfx: () => SND.cable(CAR.cabins[0].p),
     cap: ['🚡 Dă-te cu telecabina pe Tâmpa', 'Intră în cabina roșie și ține-te bine!'] });
   // and home, down into Piața Sfatului
-  S.push({ tr: 1.15, dw: 0.25, home: true, cap: ['🕊️ Zboară, construiește, aruncă bulgări!', isTouch ? 'Apasă de 2 ori ⤒ ca să zbori' : 'Space de 2 ori = zbor  ·  tasta 0 = bulgări'] });
+  S.push({ dw: 0.12, home: true, cap: ['✨ Acum e rândul tău!', 'Succes! 🍀'] });
+  TOUR.shots = S;
+}
+// once the starting point is known: every flight gets the same pace, and the whole tour fits in ten seconds
+function timeTour() {
+  const S = TOUR.shots;
+  let sumL = 0, sumD = 0;
+  S.forEach((s, i) => {
+    const prev = S[i - 1];
+    s.hop = safeHop(i ? prev.p1 : TOUR.from.p, s.home ? homePose(_tH).p : s.p0, i ? (prev.tight ? 32 : null) : 3, s.tight || !i ? 34 : null);
+    sumL += s.hop.L; sumD += s.dw;
+  });
   let t = 0;
   TOUR.evs = [];
-  for (const s of S) { TOUR.evs.push([t, () => SND.whoosh()]); s.a = t + s.tr; s.b = s.a + s.dw; if (s.sfx) TOUR.evs.push([s.a - 0.05, s.sfx]); t = s.b; }
-  TOUR.shots = S; TOUR.end = t;
+  for (const s of S) {
+    s.tr = Math.max(0.6, (TOUR_LEN - sumD) * s.hop.L / sumL);
+    TOUR.evs.push([t, () => SND.whoosh()]);
+    s.a = t + s.tr; s.b = s.a + s.dw;
+    if (s.sfx) TOUR.evs.push([s.a - 0.05, s.sfx]);
+    t = s.b;
+  }
+  TOUR.end = t;
 }
 function homePose(o) {
   o.p.set(PL.x, PL.y + EYE + (PL.onGround && !PL.fly ? Math.abs(Math.sin(PL.bob * Math.PI)) * 0.06 - 0.03 : 0), PL.z);
@@ -4237,13 +4271,37 @@ function shotPose(s, t, o) {
   o.q.setFromRotationMatrix(_tM);
   return o;
 }
-// a cubic Bézier that leaves straight up, cruises over the roofs and drops straight down onto the next spot
-function tourHop(A, B, k, o, first) {
-  const t = k * k * (3 - 2 * k), u = 1 - t, H = clamp(Math.hypot(B.p.x - A.p.x, B.p.z - A.p.z) * 0.4, 10, 42), ha = first ? 3 : H;
-  const wa = u * u * u + 3 * u * u * t, wb = 3 * u * t * t + t * t * t;
-  o.p.set(A.p.x * wa + B.p.x * wb, A.p.y * u * u * u + 3 * (A.p.y + ha) * u * u * t + 3 * (B.p.y + H) * u * t * t + B.p.y * t * t * t, A.p.z * wa + B.p.z * wb);
-  return tourTurn(A.q, B.q, t, o);
+// the flight from one spot to the next: a cubic Bézier that leaves straight up, cruises over the roofs and drops
+// straight down onto the next spot, flown at an even pace along its length (easing out and in at the ends)
+function hopBez(h, t, o) {
+  const u = 1 - t, wa = u * u * u + 3 * u * u * t, wb = 3 * u * t * t + t * t * t;
+  return o.set(h.a.x * wa + h.b.x * wb, h.a.y * u * u * u + 3 * (h.a.y + h.ha) * u * u * t + 3 * (h.b.y + h.hb) * u * t * t + h.b.y * t * t * t, h.a.z * wa + h.b.z * wb);
 }
+function makeHop(A, B, ha, hb, more = 0) {
+  const H = clamp(Math.hypot(B.x - A.x, B.z - A.z) * 0.24, 16, 26), h = { a: A.clone(), b: B.clone(), ha: (ha ?? H) + more, hb: (hb ?? H) + more, cum: new Float32Array(HOPN + 1), L: 0 };
+  hopBez(h, 0, _tP0);
+  for (let i = 1; i <= HOPN; i++) { hopBez(h, i / HOPN, _tP1); h.cum[i] = h.cum[i - 1] + _tP1.distanceTo(_tP0); _tP0.copy(_tP1); }
+  h.L = h.cum[HOPN];
+  return h;
+}
+// fly higher until nothing is in the way (a tower top, a roof's eaves over a narrow street)
+function safeHop(A, B, ha, hb) {
+  let h;
+  for (let k = 0; k < 6; k++) {
+    h = makeHop(A, B, ha, hb, k * 6);
+    let ok = true;
+    for (let i = 3; i < 117 && ok; i++) ok = tourClear(hopBez(h, i / 120, _tP0), 0.25);
+    if (ok) break;
+  }
+  return h;
+}
+function hopAt(h, e, o) {
+  const s = e * h.L;
+  let i = 1;
+  while (i < HOPN && h.cum[i] < s) i++;
+  return hopBez(h, (i - 1 + clamp((s - h.cum[i - 1]) / Math.max(1e-6, h.cum[i] - h.cum[i - 1]), 0, 1)) / HOPN, o);
+}
+// turn by yaw and pitch, so the horizon stays level while the camera swings round
 function tourTurn(qa, qb, t, o) {
   _tEa.setFromQuaternion(qa, 'YXZ'); _tEb.setFromQuaternion(qb, 'YXZ');
   const dy = Math.atan2(Math.sin(_tEb.y - _tEa.y), Math.cos(_tEb.y - _tEa.y));
@@ -4252,17 +4310,20 @@ function tourTurn(qa, qb, t, o) {
 }
 function tourPose(t, o) {
   if (TOUR.skip) {
-    const k = clamp((t - TOUR.skipT) / (TOUR.end - TOUR.skipT), 0, 1);
-    TOUR.fov = 72 + 10 * Math.sin(Math.PI * k);
-    return tourHop(TOUR.skipFrom, homePose(_tH), k, o);
+    const k = clamp((t - TOUR.skipT) / (TOUR.end - TOUR.skipT), 0, 1), e = k * k * (3 - 2 * k);
+    TOUR.fov = 72 + 7 * Math.sin(Math.PI * k);
+    hopAt(TOUR.skipHop, e, o.p);
+    return tourTurn(TOUR.skipFrom.q, homePose(_tH).q, e, o);
   }
   const S = TOUR.shots;
   for (let i = 0; i < S.length; i++) {
     const s = S[i];
     if (t < s.a) {
-      const t0 = i ? S[i - 1].b : 0, k = clamp((t - t0) / (s.a - t0), 0, 1);
-      TOUR.fov = 72 + 12 * Math.sin(Math.PI * k);
-      return tourHop(i ? shotPose(S[i - 1], t0, _tA) : TOUR.from, shotPose(s, s.a, _tB), k, o, !i);
+      const t0 = i ? S[i - 1].b : 0, k = clamp((t - t0) / (s.a - t0), 0, 1), e = k * k * (3 - 2 * k);
+      const A = i ? shotPose(S[i - 1], t0, _tA) : TOUR.from, B = shotPose(s, s.a, _tB);
+      TOUR.fov = 72 + 8 * Math.sin(Math.PI * k);
+      hopAt(s.hop, e, o.p);
+      return tourTurn(A.q, B.q, e, o);
     }
     if (t <= s.b) { TOUR.fov = 72; return shotPose(s, t, o); }
   }
@@ -4290,6 +4351,7 @@ function beginTour() {
   buildTour();
   state = 'tour'; TOUR.t = 0; TOUR.ei = 0; TOUR.skip = false; TOUR.capKey = '';
   TOUR.from.p.copy(camera.position); TOUR.from.q.copy(camera.quaternion);
+  timeTour();
   // stage it: the two cabins pass each other just as the camera gets there, and the bear is busy with its bin
   const cs = TOUR.shots.find(s => s.cable);
   if (cs) CAR.T = (22 - (cs.a + cs.b) / 2 + 72) % 72;
@@ -4312,31 +4374,57 @@ function updateTour(dt) {
 }
 function skipTour() {
   if (state !== 'tour' || TOUR.skip) return;
-  if (camera.position.distanceTo(homePose(_tH).p) < 3) { finishTour(); return; }
-  TOUR.skip = true; TOUR.skipT = TOUR.t; TOUR.end = TOUR.t + 0.9;
+  homePose(_tH);
+  if (camera.position.distanceTo(_tH.p) < 3) { finishTour(); return; }
+  TOUR.skip = true; TOUR.skipT = TOUR.t; TOUR.end = TOUR.t + 1.0;
   TOUR.skipFrom.p.copy(camera.position); TOUR.skipFrom.q.copy(camera.quaternion);
+  TOUR.skipHop = safeHop(camera.position, _tH.p, camera.position.y < 44 ? 32 : null, null);
   TOUR.capKey = ''; $('tCap').classList.remove('on');
   SND.whoosh();
 }
 function finishTour() {
   if (state !== 'tour') return;
   TOUR.done = true; state = 'play'; intro = -1;
-  $('tour').classList.remove('on');
-  const last = TOUR.shots[TOUR.shots.length - 1];
-  if (!TOUR.skip && last && last.home) {
-    tourCaption(1e8);
-    $('tCap').classList.add('on', 'post');
-    clearTimeout(tourCapT); tourCapT = setTimeout(() => { $('tCap').classList.remove('on'); setTimeout(() => $('tCap').classList.remove('post'), 300); }, 2600);
-  } else $('tCap').classList.remove('on');
+  $('tour').classList.remove('on'); $('tCap').classList.remove('on');
   $('hud').classList.remove('off'); $('bPause').style.display = '';
   if (isTouch) $('touch').classList.remove('off');
   noClickUntil = performance.now() + 350;
-  tellGoal(400);
+  showControls(7500);
+  tellGoal(500);
 }
 function tellGoal(ms) {
   if (toldGoal || gotN >= URSI.length) return;
   toldGoal = true;
   setTimeout(() => toast(`${skImg(-1)}<span class="tg">Caută cutiile roz cu raza de lumină<br>și eliberează cei ${URSI.length} ursuleți!</span>`, 5200), ms);
+}
+// ---- the controls, made plain: a pixel mouse with its left or right button lit up, and Space twice to fly
+function mouseIcon(side) {
+  const P = ['...#######...', '..#LLL#RRR#..', '.#LLLL#RRRR#.', '#LLLLL#RRRRR#', '#LLLLL#RRRRR#', '#LLLLL#RRRRR#', '#############', '#wwwwwwwwwwg#',
+    '#wwwwwwwwwwg#', '#wwwwwwwwwwg#', '#wwwwwwwwwwg#', '#wwwwwwwwwwg#', '#wwwwwwwwwgg#', '.#wwwwwwwgg#.', '..#ggggggg#..', '...#######...'];
+  const c = document.createElement('canvas'); c.width = 13; c.height = 16;
+  const x = c.getContext('2d'), lit = side === 'L' ? 'L' : 'R';
+  P.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (ch === '.') return;
+    x.fillStyle = ch === '#' ? '#151515' : ch === 'w' ? '#f2f2f4' : ch === 'g' ? '#b9b9c6' : ch === lit ? ((j === 1 || i === (lit === 'L' ? 1 : 11)) ? '#ff9fd2' : '#ff3d9e') : '#d4d4dc';
+    x.fillRect(i, j, 1, 1);
+  }));
+  return c.toDataURL();
+}
+function showControls(ms) {
+  const el = $('ctl');
+  el.classList.add('on');
+  clearTimeout(ctlT); ctlT = setTimeout(() => el.classList.remove('on'), ms);
+}
+{
+  const L = mouseIcon('L'), R = mouseIcon('R');
+  document.querySelectorAll('img.ms').forEach(im => { im.src = im.dataset.ms === 'R' ? R : L; });
+  $('ctl').innerHTML = isTouch
+    ? `<div class="ci"><div class="ic"><span class="tbm">⛏️</span></div><small>APASĂ ⛏️</small><span class="ac">spargi</span></div>
+       <div class="ci"><div class="ic"><span class="tbm">🧱</span></div><small>APASĂ 🧱</small><span class="ac">construiești</span></div>
+       <div class="ci"><div class="ic"><span class="tbm">⤒</span><b class="x2">×2</b></div><small>DE 2 ORI ⤒</small><span class="ac">🕊️ zbori</span></div>`
+    : `<div class="ci"><div class="ic"><img class="ms" src="${L}" alt=""></div><small>CLICK STÂNGA</small><span class="ac">⛏️ spargi</span></div>
+       <div class="ci"><div class="ic"><img class="ms" src="${R}" alt=""></div><small>CLICK DREAPTA</small><span class="ac">🧱 construiești</span></div>
+       <div class="ci"><div class="ic"><span class="k w">SPACE</span><b class="x2">×2</b></div><small>DE 2 ORI SPACE</small><span class="ac">🕊️ zbori</span></div>`;
 }
 // during the tour a click or a tap skips straight to the landing (keys do the same, see the keyboard handler)
 addEventListener('pointerdown', e => {
