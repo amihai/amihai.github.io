@@ -69,7 +69,7 @@
 
   .lvl-box{
     position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:6;
-    display:flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;max-width:min(460px,calc(100vw - 330px));
+    display:flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;max-width:min(460px,calc(100vw - 530px));
     background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.28);border-radius:4px;
     color:#fff;text-shadow:2px 2px 0 #222;pointer-events:auto;text-align:left;
   }
@@ -79,12 +79,32 @@
   .lvl-title{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lvl-rank{font-size:13px;color:#ffe27a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   @media (max-width:760px){
-    .lvl-box{left:5px;top:22px;transform:none;max-width:calc(100vw - 190px);padding:3px 8px 3px 4px;}
+    .lvl-box{left:5px;top:22px;transform:none;max-width:calc(100vw - 260px);padding:3px 8px 3px 4px;}
     .lvl-box img{width:26px;height:26px;}
     .lvl-title{font-size:14px;}
     .lvl-rank{font-size:12px;}
   }
   .top-btns{position:fixed;top:6px;right:6px;display:flex;gap:5px;pointer-events:auto;z-index:6;}
+  .stars{
+    position:relative;display:flex;align-items:center;gap:5px;height:38px;box-sizing:border-box;
+    background:#fff7d6;border:2px solid #ffd766;border-radius:999px;
+    padding:0 12px;font-weight:700;font-size:20px;color:#5b3a00;text-shadow:none;white-space:nowrap;
+  }
+  .stars.bump{animation:star-bump .45s ease;}
+  @keyframes star-bump{50%{transform:scale(1.25)}}
+  .plus-star{
+    position:absolute;left:50%;top:100%;font-size:18px;font-weight:700;color:#ffd23f;text-shadow:1px 1px 0 #000;
+    pointer-events:none;white-space:nowrap;animation:plus-down 1.2s ease-out forwards;
+  }
+  @keyframes plus-down{0%{opacity:0;transform:translate(-50%,-6px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,22px)}}
+  @media (max-width:760px){
+    .stars{padding:0 8px;font-size:16px;gap:3px;}
+  }
+  @media (max-width:480px){
+    .stars{position:absolute;right:0;top:44px;height:32px;}
+    .hud .toasts{top:86px;}
+    .lvl-box{max-width:calc(100vw - 190px);}
+  }
   .crosshair{
     position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);
     pointer-events:none;mix-blend-mode:difference;
@@ -555,6 +575,7 @@
     <span class="lvl-text"><span class="lvl-title" id="lvlTitle"></span><span class="lvl-rank" id="lvlRank"></span></span>
   </button>
   <div class="top-btns">
+    <div class="stars" id="starsBadge" title="Steluțele mele" aria-label="Stele">⭐ <span id="starCount">0</span></div>
     <button type="button" class="icon-btn" id="helpBtn" title="Cum se joacă">❓</button>
     <button type="button" class="icon-btn" id="musicBtn" title="Muzică">🎵</button>
     <button type="button" class="icon-btn" id="muteBtn" title="Sunet">🔊</button>
@@ -3198,9 +3219,11 @@ function solved(resultText){
   const oldLevel=levelOf(P.solved), oldStars=legendStars(P.solved);
   P.solved++;P.xp+=gain;if(first) P.first++;
   saveP();
+  const starGain=first?2:1;
+  lsSet('rebe_stars',lsInt('rebe_stars')+starGain);
   const t=curTarget;
   W.solved.add(t.x+','+t.y+','+t.z);
-  curTarget.reward={gain,first,levelUp:levelOf(P.solved)>oldLevel,newStar:legendStars(P.solved)>oldStars};
+  curTarget.reward={gain,first,starGain,levelUp:levelOf(P.solved)>oldLevel,newStar:legendStars(P.solved)>oldStars};
   rewardBox.replaceChildren();
   rewardBox.appendChild(el('div','xp-gain','+'+gain+' XP'));
   if(first) rewardBox.appendChild(el('span','bonus','⭐ Din prima! +'+XP_BONUS+' XP bonus'));
@@ -3225,6 +3248,7 @@ function closeChallenge(){
   if(blockAt(t.x,t.y,t.z)===B.MATH) setBlock(t.x,t.y,t.z,B.AIR);
   mathDirty=true;
   swing();breakSound('glass');magicBurst(t.x+0.5,t.y+0.5,t.z+0.5);
+  renderStars(rw.starGain);
   spawnOrbs(t.x+0.5,t.y+0.5,t.z+0.5,rw.first?8:6,()=>{
     renderHUD(true);
     const L=levelOf(P.solved);
@@ -3260,6 +3284,19 @@ hintBtn.addEventListener('click',()=>{
 // =====================================================================
 const xpNum=$('xpNum'), xpFill=$('xpFill'), xpInfo=$('xpInfo'), hotbarEl=$('hotbar'), chatEl=$('chat'), toastsEl=$('toasts');
 let sel=0;
+// Steluțele comune tuturor jocurilor Rebe (cheia rebe_stars)
+function renderStars(added){
+  const sc=$('starCount');
+  sc.textContent=String(lsInt('rebe_stars'));
+  if(!added) return;
+  const badge=sc.parentNode;
+  badge.classList.remove('bump');void badge.offsetWidth;badge.classList.add('bump');
+  const plus=el('span','plus-star','+'+added+' ⭐');
+  badge.appendChild(plus);
+  setTimeout(()=>plus.remove(),1300);
+}
+renderStars();
+window.addEventListener('storage',e=>{if(e.key==='rebe_stars') renderStars();});
 function titleOf(L){return TITLES[Math.min(MAX_LEVEL,L)-1];}
 function rankIcon(Tt){return blockIcon(B[RANKS[Tt.r].block]);}
 function renderHUD(anim){
