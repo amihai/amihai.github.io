@@ -1,6 +1,7 @@
 /* Level Bonus — 5 cărți (3 recompense, 2 penalizări) care se întorc,
    se amestecă în fața copilului, iar copilul alege una.
-   Folosire: RebeBonus.show(function(delta){ ...aplică delta la stele... }); */
+   Folosire: RebeBonus.show(function(delta){ ...aplică delta la stele... }, opts);
+   opts (opțional): {pink:true} = fundal roz, {skip:true} = buton „Sari peste” disponibil oricând. */
 (function(){
   'use strict';
 
@@ -59,6 +60,15 @@
     '.lb-btn{margin-top:12px;border:0;border-radius:999px;padding:12px 28px;font:inherit;font-size:20px;font-weight:800;',
     '  color:#fff;background:#22c55e;box-shadow:0 5px 0 #15803d;cursor:pointer;}',
     '.lb-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #15803d;}',
+    '.lb-overlay.pink{background:radial-gradient(circle at 50% 32%,rgba(253,215,236,.96),rgba(249,168,212,.96) 38%,rgba(219,39,119,.97));}',
+    '.lb-overlay.pink .lb-msg,.lb-overlay.pink .lb-total{text-shadow:0 2px 0 rgba(131,24,67,.55),0 0 10px rgba(131,24,67,.35);}',
+    '.lb-overlay.pink .lb-back{background:repeating-linear-gradient(45deg,#db2777 0 10px,#be185d 10px 20px);}',
+    '.lb-overlay.pink .lb-result.bad{color:#fff1f2;text-shadow:0 2px 0 #9f1239;}',
+    '.lb-skip{position:fixed;top:10px;right:10px;z-index:61;border:2px solid rgba(255,255,255,.85);border-radius:999px;',
+    '  padding:8px 16px;font:inherit;font-size:17px;font-weight:800;color:#fff;background:rgba(131,24,67,.55);cursor:pointer;',
+    '  box-shadow:0 3px 0 rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent;}',
+    '.lb-skip:hover,.lb-skip:focus-visible{background:rgba(131,24,67,.8);outline:none;}',
+    '.lb-skip:active{transform:translateY(2px);box-shadow:none;}',
     '@keyframes lb-pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}',
     '@keyframes lb-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}',
     '@keyframes lb-wiggle{0%,100%{transform:rotateY(180deg) rotate(-2deg)}50%{transform:rotateY(180deg) rotate(2deg) translateY(-3%)}}'
@@ -138,11 +148,22 @@
     });
   }
 
-  function run(apply){
+  var ABORT = {};
+  function run(job){
+    var apply = job.apply, opts = job.opts;
     busy = true;
     injectCss();
 
-    var overlay = el('div', 'lb-overlay');
+    var overlay = el('div', 'lb-overlay' + (opts.pink ? ' pink' : ''));
+    var aborted = false, finished = false;
+    function alive(v){ if(aborted) throw ABORT; return v; }
+    function finish(){
+      if(finished) return;
+      finished = true;
+      overlay.remove();
+      busy = false;
+      if(queue.length) run(queue.shift());
+    }
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Level Bonus');
@@ -159,6 +180,18 @@
     var result = el('div', 'lb-result');
     box.appendChild(title); box.appendChild(msg); box.appendChild(table); box.appendChild(result);
     overlay.appendChild(box);
+    if(opts.skip){
+      var skipBtn = el('button', 'lb-skip', 'Sari peste ⏭');
+      skipBtn.type = 'button';
+      skipBtn.setAttribute('aria-label', 'Sari peste Level Bonus');
+      skipBtn.addEventListener('click', function(){
+        if(aborted || finished) return;
+        aborted = true;
+        overlay.classList.remove('on');
+        setTimeout(finish, 300);
+      });
+      overlay.appendChild(skipBtn);
+    }
     document.body.appendChild(overlay);
 
     // slot[i] = cartea aflată pe poziția i
@@ -207,7 +240,7 @@
       var p = Promise.resolve();
       var rounds = 7;
       for(var k = 0; k < rounds; k++){
-        p = p.then(function(){
+        p = p.then(alive).then(function(){
           swooshSound();
           var ms = 520;
           var a = randomPair();
@@ -242,22 +275,26 @@
     }
 
     wait(2200)
+      .then(alive)
       .then(function(){
         msg.textContent = 'Cărțile se întorc…';
         return slots.reduce(function(p, c, i){
-          return p.then(function(){ c.classList.add('down'); flipSound(); return wait(160); });
+          return p.then(alive).then(function(){ c.classList.add('down'); flipSound(); return wait(160); });
         }, Promise.resolve());
       })
       .then(function(){ return wait(650); })
+      .then(alive)
       .then(function(){ msg.textContent = 'Le amestec! Urmărește-le! 👀'; return shuffleCards(); })
       .then(function(){ return wait(250); })
+      .then(alive)
       .then(letPick)
+      .then(alive)
       .then(function(card){
         var v = card._value;
         card.classList.add('chosen');
         card.classList.remove('down');
         flipSound();
-        return wait(650).then(function(){
+        return wait(650).then(alive).then(function(){
           if(v > 0){
             winSound();
             msg.textContent = 'Super! Ai câștigat stele! 🎉';
@@ -274,13 +311,14 @@
             result.appendChild(el('div', 'lb-total', 'Acum ai ' + total + ' ⭐'));
           }
           return wait(900);
-        }).then(function(){
+        }).then(alive).then(function(){
           slots.forEach(function(c){
             if(c !== card){ c.classList.add('dim'); c.classList.remove('down'); }
           });
           return wait(500);
         });
       })
+      .then(alive)
       .then(function(){
         var btn = el('button', 'lb-btn', 'Continuăm ▶');
         btn.type = 'button';
@@ -288,22 +326,21 @@
         btn.focus({ preventScroll: true });
         return new Promise(function(resolve){ btn.addEventListener('click', resolve); });
       })
+      .then(alive)
       .then(function(){
         overlay.classList.remove('on');
         return wait(400);
       })
-      .then(function(){
-        overlay.remove();
-        busy = false;
-        if(queue.length) run(queue.shift());
-      });
+      .then(finish)
+      .catch(function(e){ if(e !== ABORT) finish(); });
   }
 
   window.RebeBonus = {
-    show: function(apply){
+    show: function(apply, opts){
       if(typeof apply !== 'function') apply = function(){};
-      if(busy) queue.push(apply);
-      else run(apply);
+      var job = { apply: apply, opts: opts || {} };
+      if(busy) queue.push(job);
+      else run(job);
     }
   };
 })();

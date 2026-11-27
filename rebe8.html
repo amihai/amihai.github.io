@@ -477,6 +477,7 @@
   <div class="swimmer"><span class="splash"></span><img src="capi.jpg" alt=""><span class="orange">🍊</span></div>
 </div>
 <script src="rebe-bonus.js"></script>
+<script src="rebe-questions.js"></script>
 <script>
 (function(){
   'use strict';
@@ -767,7 +768,7 @@
     say('Bravo! Capi înoată de bucurie, cu o portocală pe cap! 🌊🍊');
     clearTimeout(swim._t);
     swim._t=setTimeout(function(){swimLayer.classList.remove('on');},10000);
-    setTimeout(function(){if(window.RebeBonus) RebeBonus.show(applyBonus);},10000);
+    setTimeout(function(){if(window.RebeBonus) RebeBonus.show(applyBonus,{pink:true,skip:true});},10000);
   }
   function applyBonus(delta){
     stars=Math.max(0,stars+delta);
@@ -1958,7 +1959,7 @@
     }),function(){solved(mul(a,b)+' = '+p+' ✔');});
     say(z===0?'Atenție, aici e un 0! 0️⃣':'Atenție, aici e un 1! 1️⃣');
   });
-  Q.push(function(){tableQ([6,7,8,9],'Ultima provocare din livadă, de la bufnița înțeleaptă 🦉:');}); // 49
+  Q.push(function(){tableQ([6,7,8,9],'O provocare din livadă, de la bufnița înțeleaptă 🦉:');}); // 49
   Q.push(function(){ // 50. problema finală, cu două operații
     var o=pick(function(){return {k:rand(3,6),n:rand(4,8)};},function(o){return o.k*o.n<=48 && o.k!==o.n;});
     var P=o.k*o.n, e=Math.min(rand(3,9),P-1), R=P-e;
@@ -1977,6 +1978,33 @@
     },{into:s1,small:true,keys:['a','b','s']});
     say('Ultima provocare! Întâi înmulțirea, apoi scăderea. 🧩');
   });
+
+  // ---------- Varietate: fiecare provocare se alege dintre toate tipurile capitolului ----------
+  var EXTRA=window.RebeQuestions?RebeQuestions.build({
+    hero:'Capi',cards:['leaf','water','rock','wood','leaf'],
+    rand:rand,choice:choice,shuffle:shuffle,pick:pick,uniq:uniq,el:el,de:de,lei:lei,carries:carries,borrows:borrows,
+    calc:calc,sym:sym,mul:mul,rep:rep,digitAt:digitAt,MINUS:MINUS,MUL:MUL,numChoices:numChoices,
+    storyQ:storyQ,say:say,step:step,solved:solved,fail:fail,choices:choices,numPad:numPad,calcPad:calcPad,
+    columnTask:columnTask,eqEl:eqEl,inCard:inCard,slotEl:slotEl,shapeSvg:shapeSvg,basketsEl:basketsEl,
+    SHAPES:SHAPES,SHAPE_PL:SHAPE_PL,SHAPE_COLORS:SHAPE_COLORS,visual:visual,activity:activity,
+    setHint:function(h){hint=h;}
+  }):[[],[],[],[],[]];
+  var recentQ=[];
+  try{recentQ=JSON.parse(localStorage.getItem('rebe8_recent'))||[];}catch(e){recentQ=[];}
+  // începutul și finalul fiecărui capitol rămân ca în poveste; celelalte se aleg la întâmplare, fără repetări recente
+  function pickQ(p){
+    var c=chOf(p), k=p%PER;
+    if(k===0 || k===PER-1) return Q[p];
+    var pool=[], i;
+    for(i=1;i<PER-1;i++) pool.push({id:'q'+(c*PER+i),fn:Q[c*PER+i]});
+    (EXTRA[c]||[]).forEach(function(fn,j){pool.push({id:'x'+c+'_'+j,fn:fn});});
+    var fresh=pool.filter(function(o){return recentQ.indexOf(o.id)<0;});
+    var o=choice(fresh.length?fresh:pool);
+    recentQ.push(o.id);
+    if(recentQ.length>14) recentQ=recentQ.slice(-14);
+    try{localStorage.setItem('rebe8_recent',JSON.stringify(recentQ));}catch(e){}
+    return o.fn;
+  }
 
   // ---------- Ecrane de poveste ----------
   function img(src,cls,alt){var i=el('img',cls);i.src=src;i.alt=alt||'';return i;}
@@ -2100,7 +2128,7 @@
     panelTitle.textContent=CH[c].icon+' '+CH[c].name+' · Provocarea '+(pos+1)+' din '+TOTAL;
     renderMap();
     if(Math.abs(curT-pos)>0.01) walkTo(pos);
-    Q[pos]();
+    pickQ(pos)();
   }
   hintBtn.addEventListener('click',function(){
     hintBox.hidden=!hintBox.hidden;
