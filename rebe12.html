@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<title>Rebe - Expediția lui Moș Nicolae 🎅</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🎅</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#d62839;--red-d:#a4161a;--gold:#fbbf24;--gold-d:#d97706;--ink:#1e2a4a;--blue:#2563eb;
+    --plus:#16a34a;--minus:#ea580c;--mul:#7c3aed;--paper:#fffdf6;
+    --sheet-h:62vh;
+    --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  }
+  @supports (height:1dvh){:root{--sheet-h:62dvh;}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  [hidden]{display:none !important;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;}
+  body{
+    font-family:'Fredoka','Comic Sans MS','Chalkboard SE',system-ui,-apple-system,sans-serif;color:var(--ink);
+    background:linear-gradient(180deg,#9fd3ff 0%,#e8f4ff 60%,#ffffff 100%);
+    -webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;
+  }
+  button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
+  #world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;}
+
+  /* ---------- Bara de sus ---------- */
+  .hud{position:fixed;left:8px;right:8px;top:calc(var(--safe-t) + 8px);z-index:20;display:flex;align-items:center;gap:6px;pointer-events:none;}
+  .hud > *{pointer-events:auto;}
+  .hbtn{
+    flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
+    background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;font-size:20px;
+    text-decoration:none;box-shadow:0 3px 10px rgba(15,23,42,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+  .hbtn:active{transform:scale(.94);}
+  .trip{
+    flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;border-radius:999px;
+    background:rgba(255,255,255,.9);border:2px solid rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(15,23,42,.18);
+    font-weight:700;font-size:15px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+  .trip .bar{flex:1 1 auto;min-width:36px;height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;position:relative;}
+  .trip .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width .6s ease;}
+  .pill{
+    flex:0 0 auto;height:42px;display:flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;font-weight:700;font-size:16px;
+    background:#fff7d6;border:2px solid #fde68a;box-shadow:0 3px 10px rgba(15,23,42,.18);
+  }
+  .pill.sack{background:#fff1f2;border-color:#fecdd3;}
+  .pill.bump{animation:bump .45s ease;}
+  @keyframes bump{50%{transform:scale(1.25)}}
+  .minimap{
+    position:fixed;right:8px;top:calc(var(--safe-t) + 58px);z-index:19;width:96px;height:96px;border-radius:18px;
+    border:3px solid #fff;box-shadow:0 4px 14px rgba(15,23,42,.25);background:#eaf4ff;cursor:pointer;touch-action:manipulation;
+  }
+  .minimap-lbl{position:fixed;right:8px;top:calc(var(--safe-t) + 158px);z-index:19;width:96px;text-align:center;font-size:11px;font-weight:700;
+    color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;}
+  .trip{overflow:hidden;}
+  @media (max-width:360px){.pill{padding:0 7px;font-size:14px;}.trip{font-size:13px;padding:0 8px;}.hbtn{width:38px;height:38px;}.tend{display:none;}}
+  @media (max-height:640px) and (orientation:portrait){body[data-state="problem"] .speech{display:none;}}
+
+  /* ---------- Bula lui Moș Nicolae ---------- */
+  .speech{
+    position:fixed;left:8px;right:112px;margin:0 auto;width:-webkit-fit-content;width:fit-content;max-width:560px;
+    top:calc(var(--safe-t) + 58px);z-index:18;padding:9px 14px;border-radius:18px;background:#fff;border:3px solid #fecaca;
+    font-weight:600;font-size:clamp(15px,3.9vw,18px);line-height:1.3;box-shadow:0 6px 18px rgba(15,23,42,.2);
+    transition:opacity .3s,transform .3s;pointer-events:none;
+  }
+  .speech::before{content:"🎅 ";}
+  .speech.hide{opacity:0;transform:translateY(-8px);}
+  .speech.pop{animation:speech-pop .35s ease;}
+  @keyframes speech-pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+  /* ---------- Foaia cu problema (jos pe telefon, în dreapta pe ecran lat) ---------- */
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:15;max-height:var(--sheet-h);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
+    background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.28);
+    padding:10px 14px calc(16px + var(--safe-b));transform:translateY(0);transition:transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.down{transform:translateY(110%);}
+  .sheet::before{content:"";display:block;width:46px;height:5px;border-radius:9px;background:#e2e8f0;margin:0 auto 8px;}
+  .sheet-in{max-width:640px;margin:0 auto;}
+  @media (orientation:landscape) and (min-width:520px){
+    :root{--sheet-h:100vh;}
+    .sheet{left:auto;top:0;width:min(470px,50vw);border-radius:26px 0 0 26px;padding-top:calc(var(--safe-t) + 12px);}
+    .sheet.down{transform:translateX(110%);}
+    .sheet::before{display:none;}
+    .hud{right:calc(min(470px,50vw) + 8px);}
+    .minimap,.minimap-lbl{right:auto;left:8px;}
+    .speech{left:112px;right:calc(min(470px,50vw) + 8px);}
+    body.roaming .hud{right:8px;}
+    body.roaming .speech{right:8px;}
+  }
+  .sheet-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;}
+  .stop{margin-left:auto;font-size:13px;font-weight:700;color:#64748b;}
+  .story{font-size:clamp(18px,4.6vw,22px);line-height:1.45;font-weight:500;margin:4px 0 6px;}
+  .ask{font-size:clamp(18px,4.6vw,22px);line-height:1.35;font-weight:700;color:#9f1239;margin:6px 0 8px;}
+  .chip{
+    display:inline-block;padding:0 7px;margin:1px 0;border-radius:10px;background:#fff7d6;border:2px solid #fcd34d;
+    font-weight:700;color:#92400e;white-space:nowrap;
+  }
+  .kw{font-weight:700;border-bottom:3px solid #94a3b8;padding:0 1px;}
+  .kw.plus{border-color:var(--plus);color:#15803d;}
+  .kw.minus{border-color:var(--minus);color:#c2410c;}
+  .kw.mul{border-color:var(--mul);color:#6d28d9;}
+
+  /* ---------- Desenele problemelor ---------- */
+  .pic{margin:6px 0 10px;padding:10px;border-radius:18px;background:linear-gradient(180deg,#f0f9ff,#f8fafc);border:2px solid #e0f2fe;}
+  .pic:empty{display:none;}
+  .items{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;font-size:clamp(24px,6.4vw,32px);line-height:1.1;}
+  .items .grp{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:100%;}
+  .items .grp.new{padding:2px 6px;border-radius:12px;background:#dcfce7;outline:2px dashed #4ade80;}
+  .items .gone{opacity:.35;position:relative;}
+  .items .gone::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:3px;background:#ef4444;transform:rotate(-30deg);border-radius:3px;}
+  .items .sep{font-size:24px;font-weight:700;color:var(--plus);}
+  .items .pair{display:inline-flex;gap:0;padding:0 3px;margin:0 2px;border-radius:10px;background:#e0f2fe;}
+  .items .pair.single{background:#fee2e2;}
+  .bars{display:flex;flex-direction:column;gap:10px;font-weight:700;}
+  .brow{display:flex;align-items:center;gap:6px;}
+  .brow .bn{flex:0 0 auto;width:74px;font-size:13px;text-align:right;color:#334155;overflow:hidden;text-overflow:ellipsis;}
+  .brow.noname .bn{display:none;}
+  .btrack{flex:1 1 auto;display:flex;flex-direction:column;}
+  .btot{text-align:center;font-size:14px;color:#334155;border:2px solid #94a3b8;border-bottom:0;border-radius:8px 8px 0 0;height:20px;line-height:16px;margin-bottom:3px;}
+  .bline{display:flex;height:34px;}
+  .seg{
+    display:flex;align-items:center;justify-content:center;min-width:28px;border:2.5px solid #2563eb;background:#bfdbfe;color:#1e3a8a;
+    font-size:15px;border-radius:9px;margin-right:2px;position:relative;
+  }
+  .seg.plus{background:#bbf7d0;border-color:#16a34a;color:#14532d;}
+  .seg.minus{background:repeating-linear-gradient(45deg,#fed7aa 0 6px,#fff7ed 6px 12px);border-color:#ea580c;border-style:dashed;color:#9a3412;}
+  .seg.ghost{background:#e0e7ff;border-style:dashed;color:#4338ca;}
+  .seg.diff{background:#fde68a;border-color:#d97706;color:#78350f;}
+  .seg small{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:11px;font-weight:600;color:#64748b;margin-top:1px;}
+  .bend{flex:0 0 auto;min-width:34px;font-size:16px;color:#9f1239;}
+  .bline.sub{margin-bottom:16px;}
+  .bfoot{text-align:center;font-size:15px;color:#9f1239;margin-top:4px;}
+  .groups{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+  .gbox{min-width:58px;padding:4px 6px 6px;border-radius:14px;background:#fff;border:2.5px solid #c4b5fd;text-align:center;box-shadow:0 3px 0 #ddd6fe;}
+  .gbox .gl{font-size:20px;line-height:1.1;}
+  .gbox .gi{display:flex;flex-wrap:wrap;justify-content:center;max-width:86px;font-size:17px;line-height:1.15;}
+  .gbox .gb{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:13px;font-weight:700;}
+  .gextra{align-self:center;font-size:20px;font-weight:700;color:var(--plus);}
+  .blocks{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px;}
+  .bk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%;}
+  .bk .hund{width:46px;height:46px;border-radius:9px;background:#c4b5fd;border:2px solid #7c3aed;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#4c1d95;}
+  .bk .hund b{font-size:18px;line-height:1;}
+  .bk .ten{width:30px;height:46px;border-radius:9px;background:#bae6fd;border:2px solid #0284c7;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#075985;}
+  .bk .ten b{font-size:15px;line-height:1;}
+  .bk .one{font-size:22px;}
+  .bk-cap{width:100%;text-align:center;font-size:12px;font-weight:700;color:#64748b;}
+  .money{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .note{padding:8px 12px;border-radius:8px;font-weight:800;font-size:17px;color:#fff;border:2px solid rgba(255,255,255,.7);box-shadow:0 3px 8px rgba(0,0,0,.18);}
+  .note.n50{background:linear-gradient(135deg,#f472b6,#db2777);}
+  .note.n100{background:linear-gradient(135deg,#22c55e,#15803d);}
+  .wallet{padding:6px 12px;border-radius:14px;background:#fef3c7;border:2px solid #f59e0b;font-weight:800;font-size:17px;}
+  .price{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#fff;border:2px dashed #94a3b8;font-weight:700;font-size:16px;}
+  .price span{font-size:24px;}
+  .week{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;}
+  .day{min-width:42px;padding:6px 4px;border-radius:12px;background:#fff;border:2px solid #cbd5e1;text-align:center;font-weight:700;font-size:14px;}
+  .day.today{background:#fde68a;border-color:#f59e0b;}
+  .day small{display:block;font-size:10px;color:#b45309;}
+  table.tbl{margin:0 auto;border-collapse:separate;border-spacing:0;font-weight:700;font-size:16px;border-radius:12px;overflow:hidden;border:2px solid #93c5fd;}
+  .tbl th,.tbl td{padding:7px 10px;text-align:center;border-right:1px solid #bfdbfe;border-bottom:1px solid #bfdbfe;background:#fff;}
+  .tbl th{background:#dbeafe;color:#1e3a8a;font-size:14px;}
+  .tbl tr:last-child td{border-bottom:0;}
+  .tbl th:last-child,.tbl td:last-child{border-right:0;}
+  .eqpic{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:clamp(24px,6.5vw,32px);font-weight:700;}
+  .eqpic .t{display:inline-flex;flex-direction:column;align-items:center;padding:3px 10px;border-radius:12px;background:#fff;border:2px solid #cbd5e1;}
+  .eqpic .t small{font-size:11px;color:#64748b;font-weight:600;}
+  .eqpic .q{color:#db2777;border-style:dashed;border-color:#f472b6;}
+  .cmp{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;}
+  .cmp .cn{text-align:center;font-weight:700;}
+  .cmp .cn > div{font-size:15px;color:#334155;margin-bottom:4px;}
+  .digits3{display:flex;gap:3px;justify-content:center;}
+  .flow{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;font-size:clamp(18px,5vw,24px);}
+  .flow .fs{padding:6px 10px;border-radius:12px;background:#fff;border:2px solid #cbd5e1;}
+  .flow .fo{font-size:14px;padding:3px 9px;border-radius:999px;}
+  .flow .fo.plus{background:#dcfce7;color:#15803d;}
+  .flow .fo.minus{background:#ffedd5;color:#c2410c;}
+  .clock{display:block;margin:0 auto;width:min(150px,40vw);height:auto;}
+  .shapes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+
+  /* ---------- Caietul cu rezolvarea ---------- */
+  .notebook{
+    position:relative;margin:8px 0;padding:8px 10px 8px 36px;border-radius:14px;border:2px solid #e2e8f0;
+    background:repeating-linear-gradient(180deg,var(--paper) 0 29px,#bfdbfe 29px 30px);
+    font-size:clamp(16px,4.2vw,19px);line-height:30px;font-weight:600;color:#1e3a8a;
+  }
+  .notebook::before{content:"";position:absolute;left:26px;top:0;bottom:0;width:2px;background:#fca5a5;}
+  .notebook h4{margin:0;font-size:15px;color:#be123c;line-height:30px;}
+  .notebook ol{margin:0;padding:0;list-style:none;}
+  .notebook li{animation:write .5s ease;}
+  .notebook li .nq{color:#475569;font-weight:500;}
+  .notebook li .nop{font-weight:800;color:#1e3a8a;display:inline-block;}
+  .notebook li.ans{color:#15803d;font-weight:800;}
+  .notebook:has(ol:empty){display:none;}
+  @keyframes write{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+
+  /* ---------- Pașii, operațiile și tastatura ---------- */
+  .step-h{margin:10px 0 6px;font-size:clamp(15px,3.9vw,18px);font-weight:700;color:#334155;}
+  .step-h b{display:inline-block;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--red);color:#fff;font-size:14px;margin-right:4px;}
+  .ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;}
+  .opb{
+    min-height:66px;border-radius:18px;border:3px solid #cbd5e1;background:#fff;box-shadow:0 4px 0 #cbd5e1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px;
+    font-size:clamp(21px,5.6vw,26px);font-weight:700;transition:transform .08s;
+  }
+  .opb small{font-size:13px;font-weight:700;}
+  .opb.plus small{color:#15803d;}
+  .opb.minus small{color:#c2410c;}
+  .opb.mul small{color:#6d28d9;}
+  .opb:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #cbd5e1;}
+  .opb.correct{background:#dcfce7;border-color:#22c55e;box-shadow:0 4px 0 #86efac;}
+  .opb.wrong{background:#ffe4e6;border-color:#fb7185;opacity:.6;animation:shake .35s ease;}
+  .chs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .ch{
+    min-height:54px;min-width:92px;padding:10px 16px;border-radius:16px;border:3px solid #cbd5e1;background:#fff;box-shadow:0 4px 0 #cbd5e1;
+    font-size:clamp(17px,4.5vw,21px);font-weight:700;
+  }
+  .ch.long{width:100%;text-align:left;font-size:clamp(15px,4vw,18px);font-weight:600;line-height:1.3;}
+  .ch:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #cbd5e1;}
+  .ch.correct{background:#dcfce7;border-color:#22c55e;box-shadow:0 4px 0 #86efac;}
+  .ch.wrong{background:#ffe4e6;border-color:#fb7185;opacity:.6;animation:shake .35s ease;}
+  .eq{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:clamp(26px,7vw,36px);font-weight:700;margin:6px 0;}
+  .slot{display:inline-flex;gap:4px;align-items:center;justify-content:center;min-width:56px;min-height:50px;padding:3px 6px;border-radius:14px;border:3px solid #f472b6;background:#fff;}
+  .slot.ok{background:#dcfce7;border-color:#22c55e;}
+  .slot.bad{animation:shake .4s ease;border-color:#f43f5e;background:#ffe4e6;}
+  .nd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:40px;padding:2px 0;border-radius:10px;border:2px solid #e2e8f0;background:#f8fafc;}
+  .nd b{font-size:clamp(24px,6vw,30px);line-height:1.05;}
+  .nd i{font-style:normal;font-size:10px;font-weight:700;opacity:.75;}
+  .nd.ph{border-color:#c4b5fd;color:#6d28d9;background:#f5f3ff;}
+  .nd.pt{border-color:#7dd3fc;color:#0369a1;background:#f0f9ff;}
+  .nd.pu{border-color:#f9a8d4;color:#be185d;background:#fdf2f8;}
+  .nd.cur{box-shadow:0 0 0 3px #fbbf24;animation:ndp 1s ease-in-out infinite;}
+  @keyframes ndp{50%{transform:translateY(-3px)}}
+  .guide{text-align:center;font-size:14px;font-weight:700;color:#7c3aed;min-height:20px;margin:2px 0 4px;}
+  .numpad{display:grid;grid-template-columns:repeat(3,minmax(64px,92px));gap:8px;justify-content:center;margin:4px auto 2px;}
+  .key{height:54px;border-radius:16px;border:2.5px solid #cbd5e1;background:#fff;font-size:26px;font-weight:700;box-shadow:0 4px 0 #cbd5e1;}
+  .key:active{transform:translateY(3px);box-shadow:0 1px 0 #cbd5e1;}
+  .key.ok{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#15803d;color:#fff;box-shadow:0 4px 0 #15803d;}
+  .key.del{background:#fff1f2;border-color:#fda4af;color:#e11d48;box-shadow:0 4px 0 #fecdd3;}
+  .numpad.off{opacity:.35;pointer-events:none;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+  .sheet-foot{display:flex;gap:8px;justify-content:center;margin-top:10px;}
+  .soft{border:2px solid #fde68a;background:#fffbeb;border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;}
+  .hint{margin-top:8px;padding:10px 12px;border-radius:14px;background:#fffbeb;border:2px dashed #f59e0b;font-size:clamp(15px,4vw,17px);line-height:1.4;font-weight:500;}
+  .hint::before{content:"💡 ";}
+  .hint.fb{border-color:#fb7185;background:#fff1f2;}
+  .hint.fb::before{content:"🤔 ";}
+  .go{
+    display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:18px;font-size:clamp(19px,5vw,22px);font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 5px 0 #7f1d1d;animation:go-pulse 1.6s ease-in-out infinite;
+  }
+  .go:active{transform:translateY(3px);box-shadow:0 2px 0 #7f1d1d;}
+  @keyframes go-pulse{50%{transform:scale(1.03)}}
+  .reward{text-align:center;font-weight:800;font-size:18px;color:#b45309;margin-top:8px;}
+
+  /* ---------- Mersul de 5 secunde ---------- */
+  .ride-tip{
+    position:fixed;left:50%;bottom:calc(var(--safe-b) + 22px);z-index:16;transform:translateX(-50%);
+    padding:9px 16px;border-radius:999px;background:rgba(15,23,42,.62);color:#fff;font-weight:700;font-size:16px;white-space:nowrap;
+    pointer-events:none;opacity:0;transition:opacity .3s;
+  }
+  .ride-tip.on{opacity:1;}
+  .fly{position:fixed;z-index:40;font-size:34px;pointer-events:none;transition:transform .7s cubic-bezier(.5,-0.3,.6,1),opacity .7s;}
+
+  /* ---------- Ferestre (start, capitol, hartă, diplomă) ---------- */
+  .ov{
+    position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(var(--safe-t) + 12px) 12px calc(var(--safe-b) + 12px);
+    background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);overflow-y:auto;
+  }
+  .ov[hidden]{display:none;}
+  .card{
+    width:min(540px,100%);margin:auto;padding:18px 18px 16px;border-radius:26px;background:#fff;text-align:center;
+    box-shadow:0 18px 50px rgba(15,23,42,.35);border:4px solid #fee2e2;animation:card-in .4s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes card-in{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+  .card h1{margin:4px 0 6px;font-size:clamp(25px,7vw,34px);line-height:1.15;color:var(--red-d);}
+  .card h2{margin:4px 0 8px;font-size:clamp(21px,5.6vw,27px);color:var(--red-d);}
+  .card p{margin:6px 0;font-size:clamp(16px,4.2vw,19px);line-height:1.45;font-weight:500;}
+  .card .big{font-size:58px;line-height:1;}
+  .card ul{text-align:left;margin:8px 0;padding-left:4px;list-style:none;}
+  .card li{margin:6px 0;padding:8px 10px;border-radius:12px;background:#f8fafc;border:2px solid #e2e8f0;font-size:clamp(15px,4vw,18px);font-weight:600;line-height:1.35;}
+  .btns{display:flex;flex-direction:column;gap:9px;margin-top:12px;}
+  .btn{
+    padding:13px 16px;border:0;border-radius:16px;font-size:clamp(18px,4.8vw,21px);font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 5px 0 #7f1d1d;
+  }
+  .btn.green{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 5px 0 #14532d;}
+  .btn.blue{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 5px 0 #1e3a8a;}
+  .btn.white{background:#fff;color:#334155;border:2px solid #e2e8f0;box-shadow:0 4px 0 #e2e8f0;}
+  .btn:active{transform:translateY(3px);box-shadow:none;}
+  .steps4{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;}
+  .steps4 div{padding:8px 6px;border-radius:12px;background:#eff6ff;border:2px solid #bfdbfe;font-weight:700;font-size:14px;}
+  .mapwrap{position:relative;width:min(540px,100%);margin:6px auto 0;}
+  .mapwrap canvas{display:block;width:100%;height:auto;border-radius:18px;border:3px solid #e2e8f0;}
+  .maptxt{font-weight:700;font-size:clamp(15px,4vw,18px);margin:8px 0 2px;}
+  .loadbar{width:min(300px,80%);height:12px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:12px auto 0;}
+  .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width .2s;}
+  .stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;}
+  .stats span{padding:6px 12px;border-radius:999px;background:#fef3c7;border:2px solid #fde68a;font-weight:700;font-size:15px;}
+  .diploma{border-color:#fde68a;background:linear-gradient(180deg,#fffbeb,#fff);}
+
+  /* ---------- Plimbarea liberă (după expediție) ---------- */
+  .roam{display:none;}
+  body.roaming .roam{display:block;}
+  .joy{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(var(--safe-b) + 22px);z-index:17;width:128px;height:128px;border-radius:50%;
+    background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);touch-action:none;}
+  .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.25);}
+  .rbtn{position:fixed;z-index:17;width:70px;height:70px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(15,23,42,.35);
+    color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;touch-action:none;}
+  .rbtn.jump{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 30px);}
+  .rbtn.ball{right:calc(98px + env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 22px);width:60px;height:60px;font-size:26px;}
+  .roam-tip{position:fixed;left:50%;bottom:calc(var(--safe-b) + 160px);transform:translateX(-50%);z-index:17;padding:8px 14px;border-radius:18px;
+    width:max-content;max-width:calc(100vw - 24px);text-align:center;
+    background:rgba(15,23,42,.6);color:#fff;font-weight:700;font-size:15px;pointer-events:none;transition:opacity .5s;}
+  @media (pointer:fine){.joy,.rbtn{display:none !important;}}
+  .nogl{position:fixed;inset:0;z-index:1;background:linear-gradient(180deg,#1e3a8a 0%,#6d28d9 45%,#fbcfe8 100%);}
+  .nogl::after{content:"🌲⛄🏘️🌲";position:absolute;left:0;right:0;top:22%;text-align:center;font-size:56px;letter-spacing:8px;}
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="-1" aria-label="Lumea expediției"></canvas>
+
+<div class="hud" id="hud">
+  <a class="hbtn" href="rebe.html" title="Înapoi la jocuri" aria-label="Înapoi la jocuri">🏠</a>
+  <button type="button" class="trip" id="tripBtn" title="Harta expediției" aria-label="Harta expediției">🎅 <span id="tripPos">0</span>/50
+    <span class="bar"><i id="tripFill"></i></span><span class="tend">🏘️</span></button>
+  <div class="pill" id="starsPill" title="Stelele mele">⭐ <span id="starCount">0</span></div>
+  <div class="pill sack" id="sackPill" title="Dulciuri strânse în sac">🛍️ <span id="treatCount">0</span></div>
+  <button type="button" class="hbtn" id="muteBtn" title="Sunet" aria-label="Sunet">🔊</button>
+</div>
+<canvas class="minimap" id="minimap" width="96" height="96" title="Harta expediției" aria-label="Harta expediției"></canvas>
+<div class="minimap-lbl" id="minimapLbl"></div>
+<div class="speech hide" id="speech" role="status" aria-live="polite"></div>
+
+<section class="sheet down" id="sheet" aria-live="polite">
+  <div class="sheet-in">
+    <div class="sheet-head"><span class="tag" id="tag"></span><span class="stop" id="stopLbl"></span></div>
+    <div class="story" id="story"></div>
+    <div class="ask" id="ask"></div>
+    <div class="pic" id="pic"></div>
+    <div class="notebook" id="notebook"><h4>✏️ Rezolvare:</h4><ol id="nbLines"></ol></div>
+    <div id="work"></div>
+    <div class="hint" id="hintBox" hidden></div>
+    <div class="sheet-foot" id="sheetFoot"><button type="button" class="soft" id="hintBtn">💡 Cum gândim?</button></div>
+    <div class="reward" id="reward"></div>
+    <button type="button" class="go" id="goBtn" hidden>🎅 Pornim mai departe! ▶</button>
+  </div>
+</section>
+
+<div class="ride-tip" id="rideTip">Atinge dulciurile ca să le pui în sac! 🍬</div>
+
+<div class="roam">
+  <div class="joy" id="joy"><i id="joyKnob"></i></div>
+  <button type="button" class="rbtn jump" id="jumpBtn" aria-label="Sari">⬆️</button>
+  <button type="button" class="rbtn ball" id="ballBtn" aria-label="Aruncă un bulgăre">⚪</button>
+  <div class="roam-tip" id="roamTip"></div>
+</div>
+
+<div class="ov" id="ov"><div class="card" id="ovCard" role="dialog" aria-modal="true">
+  <div class="big">🎅</div><h2>Se pregătește expediția…</h2><p>Moș Nicolae își umple sacul cu daruri.</p>
+  <div class="loadbar"><i id="loadFill"></i></div>
+</div></div>
+
+<script src="rebe-bonus.js"></script>
+<script src="rebe-probleme.js"></script>
+<script type="module">
+// =====================================================================
+//  Partea 1: progres, sunete, bula lui Moș, problema din foaie
+// =====================================================================
+const $ = id => document.getElementById(id);
+const RP = window.RebeProbleme;
+const TOTAL = RP.TOTAL, PER = RP.PER;
+const MINUS = '−', MUL = '×';
+const touchMode = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ||
+  (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(pointer:fine)').matches));
+
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const choice = a => a[Math.floor(Math.random() * a.length)];
+function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+function btn(cls, text, fn){ const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent){ const n = document.createElementNS(NS, tag); for(const k in attrs) n.setAttribute(k, attrs[k]); if(parent) parent.appendChild(n); return n; }
+const OPC = {'+': 'plus', '-': 'minus', '*': 'mul'};
+const VERB = {'+': 'adunăm ➕', '-': 'scădem ➖', '*': 'înmulțim ✖️'};
+const sym = op => op === '-' ? MINUS : op === '*' ? MUL : '+';
+const calc = (a, op, b) => op === '+' ? a + b : op === '-' ? a - b : a * b;
+
+// ---------- Salvare (stelele și sunetul sunt comune cu celelalte jocuri) ----------
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
+function lsInt(k){ const n = parseInt(lsGet(k, ''), 10); return Number.isFinite(n) && n > 0 ? n : 0; }
+let pos = Math.min(TOTAL, lsInt('rebe12_pos'));
+let firstTry = lsInt('rebe12_first'), gameStars = lsInt('rebe12_stars'), treats = lsInt('rebe12_treats');
+let stars = lsInt('rebe_stars');
+let muted = lsGet('rebe_muted', '0') === '1';
+let finishedOnce = lsGet('rebe12_done', '0') === '1';
+let seen = [];
+try{ seen = JSON.parse(lsGet('rebe12_seen', '[]')) || []; }catch(e){ seen = []; }
+let bonusPending = false;
+let W = null; // lumea 3D (dacă browserul o poate desena)
+
+// ---------- Sunete ----------
+let audio = null;
+function tone(freq, dur, type, vol, delay){
+  if(muted) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  try{
+    if(!audio) audio = new AC();
+    if(audio.state === 'suspended') audio.resume();
+    const t0 = audio.currentTime + (delay || 0), o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }catch(e){}
+}
+const snd = {
+  tick(){ tone(620, 0.06, 'triangle', 0.07); },
+  good(){ tone(660, 0.14, 'triangle', 0.1); tone(880, 0.16, 'triangle', 0.1, 0.08); },
+  bad(){ tone(240, 0.22, 'sawtooth', 0.05); },
+  solved(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.11, i * 0.1)); },
+  pop(){ tone(880 + Math.random() * 300, 0.1, 'sine', 0.12); tone(1320, 0.08, 'triangle', 0.06, 0.05); },
+  bells(){ for(let i = 0; i < 6; i++) tone(1568 + (i % 2) * 330, 0.2, 'sine', 0.045, i * 0.09); },
+  fanfare(){ [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.24, 'triangle', 0.12, i * 0.13)); }
+};
+
+// ---------- Bula lui Moș Nicolae ----------
+const speech = $('speech');
+let speechT = 0;
+function say(text, ms){
+  speech.textContent = text;
+  speech.classList.remove('hide', 'pop');
+  void speech.offsetWidth;
+  speech.classList.add('pop');
+  clearTimeout(speechT);
+  if(ms !== 0) speechT = setTimeout(() => speech.classList.add('hide'), ms || 4500);
+}
+function hush(){ clearTimeout(speechT); speech.classList.add('hide'); }
+
+// ---------- Bara de sus ----------
+function renderHUD(){
+  $('tripPos').textContent = pos;
+  $('tripFill').style.width = (pos / TOTAL * 100) + '%';
+  $('starCount').textContent = stars;
+  $('treatCount').textContent = treats;
+  $('muteBtn').textContent = muted ? '🔇' : '🔊';
+  $('minimapLbl').textContent = pos >= TOTAL ? '🏘️ Am ajuns!' : 'mai sunt ' + (TOTAL - pos);
+}
+function bump(n){ n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }
+function addStars(n){
+  const old = stars;
+  stars += n; gameStars += n;
+  lsSet('rebe_stars', stars); lsSet('rebe12_stars', gameStars);
+  renderHUD(); bump($('starsPill'));
+  if(Math.floor(old / 10) < Math.floor(stars / 10)) bonusPending = true;
+}
+function applyBonus(delta){ stars = Math.max(0, stars + delta); lsSet('rebe_stars', stars); renderHUD(); return stars; }
+function maybeBonus(delay){
+  if(!bonusPending || !window.RebeBonus) return;
+  bonusPending = false;
+  setTimeout(() => RebeBonus.show(applyBonus, {skip: true}), delay || 0);
+}
+
+// ---------- Foaia cu problema ----------
+const sheet = $('sheet'), story = $('story'), askEl = $('ask'), picEl = $('pic'), work = $('work');
+const nb = $('nbLines'), notebook = $('notebook'), hintBox = $('hintBox'), hintBtn = $('hintBtn');
+const goBtn = $('goBtn'), rewardEl = $('reward'), sheetFoot = $('sheetFoot');
+let cur = null, stepI = 0, mistakes = 0, stepMistakes = 0, locked = false, keyHandler = null, fbEl = null, interacted = false;
+const PRAISE = ['Bravo, Rebe! Mergem mai departe! 🎅', 'Ho-ho-ho! Ce bine socotești! ⭐', 'Mulțumesc, Rebe! Copiii ne așteaptă! 🎁',
+  'Super! Încă un pas spre sat! 🏘️', 'Minunat! Îmi scutur barba de bucurie… și ninge! ❄️', 'Corect! Ești cea mai bună ajutoare! 💖'];
+
+function showSheet(up){ sheet.classList.toggle('down', !up); }
+function tokens(container, list, colored){
+  container.replaceChildren();
+  (typeof list === 'string' ? [list] : list).forEach(x => {
+    if(typeof x === 'string') container.appendChild(document.createTextNode(x));
+    else if(x.k != null) container.appendChild(el('span', 'kw' + (colored && x.op ? ' ' + OPC[x.op] : ''), x.k));
+    else container.appendChild(el('span', 'chip', RP.chipText(x)));
+  });
+}
+function digitsEl(n){
+  const w = el('div', 'digits3'), s = String(n), cls = ['ph', 'pt', 'pu'], lt = ['S', 'Z', 'U'];
+  for(let i = 0; i < s.length; i++){
+    const k = 3 - s.length + i, d = el('span', 'nd ' + cls[k]);
+    d.appendChild(el('b', null, s[i])); d.appendChild(el('i', null, lt[k]));
+    w.appendChild(d);
+  }
+  return w;
+}
+function clockSvg(h, m){
+  const s = svgEl('svg', {viewBox: '0 0 200 200', 'class': 'clock', role: 'img', 'aria-label': 'Ceas'});
+  svgEl('circle', {cx: 100, cy: 100, r: 94, fill: '#fff', stroke: '#b91c1c', 'stroke-width': 8}, s);
+  for(let i = 0; i < 60; i++){
+    const a = i * Math.PI / 30, big = i % 5 === 0, r1 = big ? 78 : 83;
+    svgEl('line', {x1: 100 + r1 * Math.sin(a), y1: 100 - r1 * Math.cos(a), x2: 100 + 87 * Math.sin(a), y2: 100 - 87 * Math.cos(a),
+      stroke: big ? '#7f1d1d' : '#fca5a5', 'stroke-width': big ? 3 : 1.5}, s);
+  }
+  for(let k = 1; k <= 12; k++){
+    const b = k * Math.PI / 6;
+    svgEl('text', {x: 100 + 64 * Math.sin(b), y: 100 - 64 * Math.cos(b) + 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#7f1d1d'}, s).textContent = String(k);
+  }
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  svgEl('line', {x1: 100, y1: 100, x2: 100, y2: 54, stroke: '#7f1d1d', 'stroke-width': 9, 'stroke-linecap': 'round', transform: `rotate(${ha} 100 100)`}, s);
+  svgEl('line', {x1: 100, y1: 100, x2: 100, y2: 26, stroke: '#ef4444', 'stroke-width': 5, 'stroke-linecap': 'round', transform: `rotate(${ma} 100 100)`}, s);
+  svgEl('circle', {cx: 100, cy: 100, r: 7, fill: '#7f1d1d'}, s);
+  return s;
+}
+const DAYS = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
+const PIC = {
+  items(d, root){
+    const w = el('div', 'items');
+    d.groups.forEach((g, gi) => {
+      if(g.mark === 'new' && gi > 0) w.appendChild(el('span', 'sep', '+'));
+      const grp = el('div', 'grp' + (g.mark === 'new' ? ' new' : ''));
+      if(g.pairs){
+        for(let i = 0; i < g.n; i += 2) grp.appendChild(el('span', 'pair' + (i + 1 >= g.n ? ' single' : ''), i + 1 < g.n ? g.e + g.e : g.e));
+      } else for(let i = 0; i < g.n; i++) grp.appendChild(el('span', g.mark === 'gone' ? 'gone' : null, g.e));
+      w.appendChild(grp);
+    });
+    root.appendChild(w);
+  },
+  bars(d, root){
+    const w = el('div', 'bars'), sum = r => r.segs.reduce((s, x) => s + x.v, 0);
+    const max = Math.max.apply(null, d.rows.map(sum)), anyEnd = d.rows.some(r => r.end != null);
+    d.rows.forEach(r => {
+      const row = el('div', 'brow' + (r.name ? '' : ' noname')), tr = el('div', 'btrack'), pct = Math.max(30, sum(r) / max * 100) + '%';
+      row.appendChild(el('div', 'bn', r.name || ''));
+      if(r.total != null){ const t = el('div', 'btot', String(r.total)); t.style.width = pct; tr.appendChild(t); }
+      const line = el('div', 'bline' + (r.segs.some(s => s.sub) ? ' sub' : ''));
+      line.style.width = pct;
+      r.segs.forEach(s => {
+        const g = el('div', 'seg' + (s.cls ? ' ' + s.cls : ''), String(s.txt));
+        g.style.flex = s.v + ' 1 0px';
+        if(s.sub) g.appendChild(el('small', null, s.sub));
+        line.appendChild(g);
+      });
+      tr.appendChild(line);
+      row.appendChild(tr);
+      if(anyEnd) row.appendChild(el('div', 'bend', r.end != null ? String(r.end) : ''));
+      w.appendChild(row);
+    });
+    if(d.foot) w.appendChild(el('div', 'bfoot', d.foot));
+    root.appendChild(w);
+  },
+  groups(d, root){
+    const w = el('div', 'groups');
+    for(let i = 0; i < d.k; i++){
+      const b = el('div', 'gbox');
+      if(d.label){ b.appendChild(el('div', 'gl', d.e)); b.appendChild(el('span', 'gb', d.label)); }
+      else {
+        if(d.box) b.appendChild(el('div', 'gl', d.box));
+        b.appendChild(el('div', 'gi', d.e.repeat(d.n)));
+        b.appendChild(el('span', 'gb', String(d.n)));
+      }
+      w.appendChild(b);
+    }
+    if(d.extra) w.appendChild(el('div', 'gextra', '+ ' + (d.extraE || d.e).repeat(d.extra)));
+    root.appendChild(w);
+  },
+  blocks(d, root){
+    const w = el('div', 'blocks');
+    function grp(n, make, cap){
+      if(!n) return;
+      const g = el('div', 'bk');
+      for(let i = 0; i < n; i++) g.appendChild(make());
+      g.appendChild(el('div', 'bk-cap', cap));
+      w.appendChild(g);
+    }
+    grp(d.h, () => { const x = el('div', 'hund'); x.appendChild(el('b', null, '100')); x.appendChild(el('span', null, '📦')); return x; }, d.h + ' sute');
+    grp(d.z, () => { const x = el('div', 'ten'); x.appendChild(el('b', null, '10')); x.appendChild(el('span', null, '🛍️')); return x; }, d.z + ' zeci');
+    grp(d.u, () => el('span', 'one', d.e), d.u + ' unități');
+    root.appendChild(w);
+  },
+  money(d, root){
+    const w = el('div', 'money');
+    (d.notes || []).forEach(n => w.appendChild(el('div', 'note n' + n, n + ' lei')));
+    if(d.wallet) w.appendChild(el('div', 'wallet', '👛 ' + RP.lei(d.wallet)));
+    d.items.forEach(it => {
+      const p = el('div', 'price');
+      p.appendChild(el('span', null, it.e));
+      p.appendChild(document.createTextNode((it.k ? '× ' + it.k + ', câte ' : '') + RP.lei(it.p)));
+      w.appendChild(p);
+    });
+    root.appendChild(w);
+  },
+  clock(d, root){ root.appendChild(clockSvg(d.h, d.m)); },
+  week(d, root){
+    const w = el('div', 'week');
+    DAYS.forEach((x, i) => { const c = el('div', 'day' + (i === d.today ? ' today' : ''), x); if(i === d.today) c.appendChild(el('small', null, 'azi')); w.appendChild(c); });
+    root.appendChild(w);
+  },
+  table(d, root){
+    const t = el('table', 'tbl'), hr = el('tr');
+    d.head.forEach(h => hr.appendChild(el('th', null, String(h))));
+    t.appendChild(hr);
+    d.rows.forEach(r => { const tr = el('tr'); r.forEach((c, i) => tr.appendChild(el(i === 0 && d.head[0] === '' ? 'th' : 'td', null, String(c)))); t.appendChild(tr); });
+    root.appendChild(t);
+  },
+  shapes(d, root){
+    const w = el('div', 'shapes');
+    const pts = d.shape === 'triunghi' ? [[30, 8], [54, 50], [6, 50]] : [[10, 10], [50, 10], [50, 50], [10, 50]];
+    for(let i = 0; i < d.k; i++){
+      const s = svgEl('svg', {viewBox: '0 0 60 60', width: 44, height: 44});
+      pts.forEach((a, j) => { const b = pts[(j + 1) % pts.length]; svgEl('line', {x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#b45309', 'stroke-width': 6, 'stroke-linecap': 'round'}, s); });
+      w.appendChild(s);
+    }
+    root.appendChild(w);
+  },
+  eq(d, root){
+    const w = el('div', 'eqpic');
+    d.items.forEach(x => {
+      if(typeof x === 'string' && x !== '?'){ w.appendChild(el('span', null, x)); return; }
+      const v = typeof x === 'object' ? x.v : x, t = el('span', 't' + (v === '?' ? ' q' : ''), String(v));
+      if(typeof x === 'object' && x.l) t.appendChild(el('small', null, x.l));
+      w.appendChild(t);
+    });
+    root.appendChild(w);
+  },
+  cmp(d, root){
+    const w = el('div', 'cmp');
+    [[d.la, d.a], [d.lb, d.b]].forEach(x => { const c = el('div', 'cn'); c.appendChild(el('div', null, x[0])); c.appendChild(digitsEl(x[1])); w.appendChild(c); });
+    root.appendChild(w);
+  },
+  flow(d, root){
+    const w = el('div', 'flow');
+    w.appendChild(el('span', 'fs', d.start + ' ' + (d.e || '')));
+    d.ops.forEach(o => { w.appendChild(el('span', null, '→')); w.appendChild(el('span', 'fo ' + OPC[o[0]], sym(o[0]) + ' ' + o[1])); });
+    w.appendChild(el('span', null, '→'));
+    w.appendChild(el('span', 'fs', '?'));
+    root.appendChild(w);
+  }
+};
+
+let probId = 0;
+function later(fn, ms){ const id = probId; setTimeout(() => { if(id === probId) fn(); }, ms); }
+function startProblem(){
+  probId++;
+  cur = RP.make(pos);
+  stepI = 0; mistakes = 0; locked = false; keyHandler = null; interacted = false;
+  $('tag').textContent = cur.tag;
+  $('stopLbl').textContent = 'Oprirea ' + (pos + 1) + ' din ' + TOTAL;
+  const colored = cur.chapter <= 1; // la început cuvintele-cheie au culoarea operației; apoi doar le subliniem
+  tokens(story, cur.text, colored);
+  tokens(askEl, cur.ask, colored);
+  picEl.replaceChildren();
+  if(cur.pic && PIC[cur.pic.t]) PIC[cur.pic.t](cur.pic, picEl);
+  nb.replaceChildren(); notebook.hidden = true;
+  work.replaceChildren(); rewardEl.replaceChildren();
+  goBtn.hidden = true; sheetFoot.hidden = false;
+  hintBox.textContent = cur.hint;
+  const isNew = seen.indexOf(cur.kind) < 0; // la un tip nou de problemă, ajutorul e deschis de la început
+  hintBox.hidden = !isNew;
+  hintBtn.textContent = isNew ? '💡 Ascunde ajutorul' : '💡 Cum gândim?';
+  if(isNew){ seen.push(cur.kind); lsSet('rebe12_seen', JSON.stringify(seen)); }
+  sheet.scrollTop = 0;
+  showSheet(true);
+  runStep();
+  say(cur.steps.length > 1 ? 'Problemă în doi pași! Citește cu atenție! 🧩' : choice(['Citește problema cu atenție, Rebe! 📖', 'Ce aflăm aici? 🤔', 'Hai să ne gândim împreună! ❄️']), 4000);
+}
+function stepHeader(s){
+  const h = el('div', 'step-h');
+  if(cur.steps.length > 1){ h.appendChild(el('b', null, String(stepI + 1))); h.appendChild(document.createTextNode(s.q)); }
+  else h.textContent = s.choices ? s.q : s.fixed || s.input != null ? 'Calculează:' : 'Ce operație facem? 🤔';
+  return h;
+}
+function runStep(){
+  const s = cur.steps[stepI];
+  stepMistakes = 0;
+  work.replaceChildren();
+  work.appendChild(stepHeader(s));
+  fbEl = null;
+  if(s.choices) choiceUI(s);
+  else if(s.input != null) calcUI(s);
+  else if(s.fixed) calcUI(s);
+  else opUI(s);
+}
+function feedback(msg){
+  if(!fbEl){ fbEl = el('div', 'hint fb'); work.appendChild(fbEl); }
+  fbEl.textContent = msg;
+  fbEl.style.animation = 'none'; void fbEl.offsetWidth; fbEl.style.animation = 'shake .35s ease';
+}
+function fail(msg){
+  mistakes++; stepMistakes++;
+  snd.bad();
+  feedback(msg);
+  say(choice(['Hmm… mai gândește-te puțin! 🤔', 'Aproape! Mai încearcă! 💪', 'Nu-i nimic, mai încercăm! ❄️']), 3000);
+  if(W) W.oops();
+  if(stepMistakes >= 2 && hintBox.hidden){ hintBox.hidden = false; hintBtn.textContent = '💡 Ascunde ajutorul'; }
+  if(fbEl) fbEl.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+function defWhy(chosen, right){
+  if(right === '+') return chosen === '-' ? 'Aici nu se ia nimic: se adaugă sau aflăm câte sunt în total. ADUNĂM! ➕' : 'Nu avem grupe la fel: doar punem laolaltă. ADUNĂM! ➕';
+  if(right === '-') return chosen === '+' ? 'Aici nu se adaugă: se ia ceva, aflăm cât a rămas sau cu cât e mai mult. SCĂDEM! ➖' : 'Nu avem grupe la fel: se ia ceva. SCĂDEM! ➖';
+  return 'Avem grupe la fel („de câte ori câte…”). ÎNMULȚIM! ✖️';
+}
+function opUI(s){
+  if(cur.steps.length > 1) work.appendChild(el('div', 'guide', 'Ce operație facem? 🤔'));
+  const row = el('div', 'ops');
+  s.ops.forEach(op => {
+    let a = s.a, b = s.b;
+    if(op === '-' && a < b){ a = s.b; b = s.a; }
+    const ob = btn('opb ' + OPC[op], a + ' ' + sym(op) + ' ' + b, () => {
+      if(locked || ob.disabled) return;
+      interacted = true;
+      if(op === s.op){
+        ob.classList.add('correct');
+        row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        snd.good();
+        later(() => { row.remove(); work.querySelectorAll('.guide,.hint').forEach(x => x.remove()); fbEl = null; calcUI(s); }, 420);
+      } else {
+        ob.classList.add('wrong'); ob.disabled = true;
+        fail((s.why && s.why[op]) || defWhy(op, s.op));
+      }
+    });
+    ob.appendChild(el('small', null, VERB[op]));
+    row.appendChild(ob);
+  });
+  work.appendChild(row);
+  scrollInto(row);
+}
+function calcUI(s){
+  const input = s.input != null, r = input ? s.input : calc(s.a, s.op, s.b), slot = el('span', 'slot');
+  const eq = el('div', 'eq');
+  if(input) eq.appendChild(el('span', null, s.show));
+  else [String(s.a), sym(s.op), String(s.b)].forEach(x => eq.appendChild(el('span', null, x)));
+  eq.appendChild(el('span', null, '='));
+  eq.appendChild(slot);
+  work.appendChild(eq);
+  if(cur.steps.length > 1 && !input && !s.fixed) work.insertBefore(el('div', 'guide', 'Acum calculează! ✏️'), eq);
+  const rtl = !input && s.op !== '*' && r >= 10 && (s.a >= 10 || s.b >= 10);
+  numPad(work, slot, r, () => { writeLine(s, r); nextStep(); }, v => input ? `${v} nu e corect. Scrie cifrele pe rând: sute, zeci, unități. 🔢` : calcHelp(s.a, s.op, s.b, v, r), rtl);
+}
+function choiceUI(s){
+  const long = s.choices.some(c => c.label.length > 24), row = el('div', 'chs');
+  (long ? shuffle(s.choices.slice()) : s.choices).forEach(c => {
+    const b = btn('ch' + (long ? ' long' : ''), c.label, () => {
+      if(locked || b.disabled) return;
+      interacted = true;
+      if(c.ok){
+        b.classList.add('correct');
+        row.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        snd.good();
+        writeLine(s);
+        later(nextStep, 520);
+      } else {
+        b.classList.add('wrong'); b.disabled = true;
+        fail(c.why || 'Mai gândește-te! 🤔');
+      }
+    });
+    row.appendChild(b);
+  });
+  work.appendChild(row);
+  scrollInto(row);
+}
+function writeLine(s, r){
+  let txt;
+  if(s.choices){ if(!s.line) return; txt = s.line; }
+  else if(s.input != null) txt = s.show + ' = ' + s.input + (s.unit ? ' (' + s.unit + ')' : '');
+  else txt = s.a + ' ' + sym(s.op) + ' ' + s.b + ' = ' + r + (s.unit ? ' (' + s.unit + ')' : '');
+  const li = el('li');
+  li.appendChild(el('span', 'nq', s.q + ' '));
+  li.appendChild(el('span', 'nop', txt));
+  nb.appendChild(li);
+  notebook.hidden = false;
+}
+function nextStep(){
+  keyHandler = null;
+  stepI++;
+  if(stepI < cur.steps.length){ snd.tick(); later(runStep, 380); }
+  else later(solved, 300);
+}
+// la început lăsăm enunțul la vedere; derulăm abia după ce Rebe a început să răspundă
+function scrollInto(n){ if(!interacted) return; setTimeout(() => { try{ n.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }catch(e){} }, 60); }
+
+// ---------- Tastatura cu cifre (sute / zeci / unități) ----------
+const ND_CLS = ['pu', 'pt', 'ph'], ND_L = ['U', 'Z', 'S'], ND_GEN = ['unităților', 'zecilor', 'sutelor'];
+function numPad(container, slot, expected, onRight, wrongMsg, rtl){
+  const len = String(expected).length, boxes = [], guide = el('div', 'guide'), pad = el('div', 'numpad');
+  let typed = [], done = false;
+  slot.replaceChildren();
+  for(let i = len - 1; i >= 0; i--){
+    const b = el('span', 'nd ' + ND_CLS[i]);
+    b.appendChild(el('b', null, '?')); b.appendChild(el('i', null, ND_L[i]));
+    slot.appendChild(b); boxes[i] = b;
+  }
+  const place = k => rtl ? k : len - 1 - k;
+  function render(){
+    boxes.forEach((b, i) => {
+      const k = rtl ? i : len - 1 - i;
+      b.firstChild.textContent = k < typed.length ? String(typed[k]) : '?';
+      b.classList.toggle('cur', !done && k === typed.length);
+    });
+    guide.textContent = done ? '' : typed.length < len ? 'Scrie cifra ' + ND_GEN[place(typed.length)] + ' ✏️' : 'Gata? Apasă ✔';
+  }
+  const value = () => typed.reduce((s, d, k) => s + d * Math.pow(10, place(k)), 0);
+  function press(k){
+    if(locked || done) return;
+    interacted = true;
+    if(k === 'del'){ typed.pop(); render(); return; }
+    if(k === 'ok'){
+      if(typed.length < len){ say('Mai scrie cifra ' + ND_GEN[place(typed.length)] + '! 🔢', 2500); return; }
+      const v = value();
+      if(v === expected){
+        done = true; keyHandler = null;
+        slot.classList.add('ok'); pad.classList.add('off'); render();
+        snd.good(); onRight();
+      } else {
+        fail(wrongMsg(v));
+        slot.classList.remove('bad'); void slot.offsetWidth; slot.classList.add('bad');
+        typed = []; render();
+      }
+      return;
+    }
+    if(typed.length >= len) return;
+    typed.push(Number(k)); snd.tick(); render();
+  }
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].forEach(k => {
+    const b = btn('key' + (k === 'ok' ? ' ok' : k === 'del' ? ' del' : ''), k === 'del' ? '⌫' : k === 'ok' ? '✔' : k, () => press(k));
+    if(k === 'del') b.setAttribute('aria-label', 'Șterge');
+    if(k === 'ok') b.setAttribute('aria-label', 'Gata');
+    pad.appendChild(b);
+  });
+  container.appendChild(guide);
+  container.appendChild(pad);
+  keyHandler = e => {
+    if(/^[0-9]$/.test(e.key)) press(e.key);
+    else if(e.key === 'Backspace'){ e.preventDefault(); press('del'); }
+    else if(e.key === 'Enter'){ e.preventDefault(); press('ok'); }
+  };
+  render();
+  scrollInto(pad);
+}
+function calcHelp(a, op, b, v, r){
+  if(op === '*'){
+    if(v === a + b) return `Atenție: ${a} + ${b} = ${v}. Noi înmulțim, nu adunăm! ✖️`;
+    const s = []; for(let i = 1; i <= Math.min(3, a); i++) s.push(b * i);
+    return `${v} nu e corect. Numără din ${b} în ${b}, de ${a} ori: ${s.join(', ')}… 🧮`;
+  }
+  if(op === '+'){
+    if(v === r - 10 || v === r - 100) return `${v} nu e corect. Ai uitat să ții 1 în minte? 🤔`;
+    if(v === Math.abs(a - b)) return 'Atenție la semn: aici ADUNĂM! ➕';
+  } else {
+    if(v === r + 10 || v === r + 100) return `${v} nu e corect. Ai uitat de împrumut? 🤔`;
+    if(v === a + b) return 'Atenție la semn: aici SCĂDEM! ➖';
+  }
+  return `${v} nu e corect. Socotește pe rând: întâi unitățile, apoi zecile${Math.max(a, b, r) >= 100 ? ', apoi sutele' : ''}. 🧮`;
+}
+
+function solved(){
+  locked = true; keyHandler = null;
+  work.replaceChildren();
+  const li = el('li', 'ans', 'Răspuns: ' + cur.answer);
+  nb.appendChild(li); notebook.hidden = false;
+  sheetFoot.hidden = true; hintBox.hidden = true;
+  const first = mistakes === 0;
+  if(first){ firstTry++; lsSet('rebe12_first', firstTry); }
+  addStars(first ? 2 : 1);
+  rewardEl.textContent = first ? '⭐⭐ Din prima! +2 stele' : '⭐ +1 stea';
+  pos++;
+  lsSet('rebe12_pos', pos);
+  renderHUD();
+  snd.solved();
+  say(choice(PRAISE), 3800);
+  if(W) W.celebrate();
+  goBtn.textContent = pos >= TOTAL ? '🎁 Mergem la Rebe acasă! ▶' : pos % PER === 0 ? '🎅 Spre ' + RP.CHAPTERS[pos / PER].name + '! ▶' : '🎅 Pornim mai departe! ▶';
+  goBtn.hidden = false;
+  scrollInto(goBtn);
+}
+hintBtn.addEventListener('click', () => {
+  hintBox.hidden = !hintBox.hidden;
+  hintBtn.textContent = hintBox.hidden ? '💡 Cum gândim?' : '💡 Ascunde ajutorul';
+  if(!hintBox.hidden) scrollInto(hintBox);
+});
+document.addEventListener('keydown', e => { if(keyHandler && !e.repeat) keyHandler(e); });
+
+// =====================================================================
+//  Partea 2: lumea 3D (three.js) — munți, pădure, lac, pod, moară, deal și sat
+// =====================================================================
+function setLoad(f){ const b = $('loadFill'); if(b) b.style.width = Math.round(f * 100) + '%'; }
+setLoad(0.15);
+let THREE = null;
+try{ THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }catch(e){ THREE = null; }
+setLoad(0.6);
+await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+if(THREE){ try{ W = buildWorld(); }catch(e){ console.error(e); W = null; } }
+if(!W){ document.body.appendChild(el('div', 'nogl')); $('world').style.display = 'none'; }
+setLoad(1);
+
+function buildWorld(){
+  const canvas = $('world');
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({canvas, antialias: !touchMode || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance'});
+  }catch(e){ return null; }
+  if(!renderer || !renderer.getContext()) return null;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchMode ? 1.5 : 2));
+  const V3 = THREE.Vector3, C3 = THREE.Color;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 800);
+  scene.fog = new THREE.Fog(0xdcecff, 50, touchMode ? 165 : 210);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  let seed = 20261206; // lumea arată la fel de fiecare dată
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const rr = (a, b) => a + rnd() * (b - a);
+
+  // ---------- Traseul expediției (capetele de capitol sunt marcate cu 1…5) ----------
+  const CTRL = [
+    [-80, -76, 0], [-76, -66], [-68, -60], [-72, -50], [-64, -42], [-54, -45], [-45, -38], [-38, -29, 1],
+    [-28, -26], [-16, -25], [-4, -27], [8, -29], [18, -33], [27, -30, 2],
+    [33, -26], [41, -21], [47, -13], [50, -3], [49, 8, 3],
+    [53, 17], [59, 25], [65, 33], [69, 43], [71, 54, 4],
+    [73, 62], [77, 70], [82, 77], [86, 85], [89, 92, 5]
+  ];
+  const HILL = {x: 66, z: 34, r: 15, h: 8};
+  const LAKE = {x: -6, z: -42, rx: 17, rz: 9, y: 0};
+  const riverX = z => 36 + 5 * Math.sin(z * 0.045);
+  function baseH(x, z){
+    let h = 1.1 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.045 - 0.7) + 0.7 * Math.sin(x * 0.11 + z * 0.07)
+      + 0.4 * Math.cos(x * 0.17 - z * 0.13) + 0.22 * Math.sin(x * 0.31 + z * 0.27);
+    h += 9 * Math.exp(-((x + 80) ** 2 + (z + 76) ** 2) / (2 * 26 * 26));
+    h += HILL.h * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / (HILL.r * HILL.r));
+    const e = Math.max(Math.abs(x), Math.abs(z));
+    h += smooth(92, 128, e) * (26 + 9 * Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08));
+    return h;
+  }
+  LAKE.y = baseH(LAKE.x, LAKE.z) - 0.7;
+
+  const curve = new THREE.CatmullRomCurve3(CTRL.map(p => new V3(p[0], 0, p[1])), false, 'centripetal');
+  const NS_ = 1400;
+  const rPts = curve.getSpacedPoints(NS_);
+  const bU = [0, 0, 0, 0, 0, 1];
+  CTRL.forEach(p => {
+    if(p[2] == null || p[2] === 0 || p[2] === 5) return;
+    let best = 0, bd = 1e9;
+    rPts.forEach((q, j) => { const d = (q.x - p[0]) ** 2 + (q.z - p[1]) ** 2; if(d < bd){ bd = d; best = j; } });
+    bU[p[2]] = best / NS_;
+  });
+  const wayU = [];
+  for(let i = 0; i <= TOTAL; i++){ const c = Math.min(4, Math.floor(i / PER)); wayU[i] = lerp(bU[c], bU[c + 1], (i - c * PER) / PER); }
+  // înălțimea drumului: terenul, netezit
+  let rY = rPts.map(p => baseH(p.x, p.z));
+  for(let pass = 0; pass < 5; pass++){
+    const c = rY.slice();
+    for(let i = 0; i <= NS_; i++){ let s = 0; for(let k = -8; k <= 8; k++) s += c[clamp(i + k, 0, NS_)]; rY[i] = s / 17; }
+  }
+  rPts.forEach((p, i) => { p.y = rY[i]; });
+  function routeAt(u, out){
+    const f = clamp(u, 0, 1) * NS_, i = Math.min(NS_ - 1, Math.floor(f));
+    return (out || new V3()).lerpVectors(rPts[i], rPts[i + 1], f - i);
+  }
+  function routeDir(u, out){
+    const i = clamp(Math.round(clamp(u, 0, 1) * NS_), 2, NS_ - 2);
+    return (out || new V3()).set(rPts[i + 2].x - rPts[i - 2].x, 0, rPts[i + 2].z - rPts[i - 2].z).normalize();
+  }
+  const way = wayU.map(u => routeAt(u));
+  // căutare rapidă a celui mai apropiat punct de pe drum
+  const GC = 8, grid = new Map();
+  rPts.forEach((p, i) => { const k = Math.floor(p.x / GC) + ',' + Math.floor(p.z / GC); if(!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+  function nearRoute(x, z, maxD){
+    const cx = Math.floor(x / GC), cz = Math.floor(z / GC), R = Math.ceil(maxD / GC);
+    let bd = maxD * maxD, bi = -1;
+    for(let a = -R; a <= R; a++) for(let b = -R; b <= R; b++){
+      const l = grid.get((cx + a) + ',' + (cz + b));
+      if(l) for(const i of l){ const p = rPts[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if(d < bd){ bd = d; bi = i; } }
+    }
+    return bi < 0 ? null : {d: Math.sqrt(bd), i: bi};
+  }
+  const START = rPts[0], END = rPts[NS_];
+  const VIL = {x: 80, z: 78, r: 32};
+  let pathW = 0, riverW = 0;
+  function finalH(x, z){
+    let h = baseH(x, z);
+    const q = Math.sqrt(((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2);
+    if(q < 1.35) h = lerp(LAKE.y, h, smooth(1.0, 1.35, q));
+    riverW = smooth(3.8, 1.6, Math.abs(x - riverX(z)));
+    h -= 2.0 * riverW;
+    pathW = 0;
+    const nr = nearRoute(x, z, 24);
+    if(nr){
+      const inV = smooth(VIL.r, VIL.r - 10, Math.hypot(x - VIL.x, z - VIL.z)), inC = smooth(13, 7, Math.hypot(x - START.x, z - START.z));
+      const rOut = 3.8 + 13 * inV + 7 * inC;
+      pathW = smooth(rOut, 1.3, nr.d) * (1 - riverW);
+      h = lerp(h, rPts[nr.i].y - 0.03, pathW);
+    }
+    return h;
+  }
+
+  // ---------- Terenul (zăpadă, poteci, munți) ----------
+  const TS = 260, TN = touchMode ? 100 : 124, CELL = TS / TN, G1 = TN + 1;
+  const tg = new THREE.PlaneGeometry(TS, TS, TN, TN);
+  tg.rotateX(-Math.PI / 2);
+  const tpos = tg.attributes.position, HT = new Float32Array(tpos.count), PW = new Float32Array(tpos.count), RW = new Float32Array(tpos.count);
+  for(let i = 0; i < tpos.count; i++){ const h = finalH(tpos.getX(i), tpos.getZ(i)); tpos.setY(i, h); HT[i] = h; PW[i] = pathW; RW[i] = riverW; }
+  tg.computeVertexNormals();
+  const tcol = new Float32Array(tpos.count * 3), nrm = tg.attributes.normal;
+  const cSnow = new C3(0xf7fbff), cShade = new C3(0xd6e4f5), cRock = new C3(0x8e9bb0), cPath = new C3(0xeadfcd), cBank = new C3(0xc9dcf0), tc = new C3();
+  for(let i = 0; i < tpos.count; i++){
+    const ny = nrm.getY(i), x = tpos.getX(i), z = tpos.getZ(i);
+    tc.copy(cSnow).lerp(cShade, clamp((1 - ny) * 3.2 + 0.08 * Math.sin(x * 0.7 + z * 0.5), 0, 1));
+    if(ny < 0.82 && HT[i] > 6) tc.lerp(cRock, smooth(0.82, 0.62, ny));
+    tc.lerp(cBank, RW[i] * 0.8);
+    tc.lerp(cPath, PW[i] * 0.55);
+    tcol[i * 3] = tc.r; tcol[i * 3 + 1] = tc.g; tcol[i * 3 + 2] = tc.b;
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
+  const terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}));
+  scene.add(terrain);
+  function groundAt(x, z){
+    const fx = (x + TS / 2) / CELL, fz = (z + TS / 2) / CELL;
+    const ix = clamp(Math.floor(fx), 0, TN - 1), iz = clamp(Math.floor(fz), 0, TN - 1), u = clamp(fx - ix, 0, 1), v = clamp(fz - iz, 0, 1);
+    const a = HT[ix + G1 * iz], b = HT[ix + G1 * (iz + 1)], c = HT[ix + 1 + G1 * (iz + 1)], d = HT[ix + 1 + G1 * iz];
+    return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v);
+  }
+
+  // ---------- Geometrii comune și „trusa” care lipește piesele într-un singur obiect ----------
+  const G = {
+    box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6),
+    cone: new THREE.ConeGeometry(1, 1, 10), sph: new THREE.SphereGeometry(1, 12, 8), ico: new THREE.IcosahedronGeometry(1, 1),
+    prism: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2), torus: new THREE.TorusGeometry(1, 0.22, 6, 16)
+  };
+  function mergeParts(parts){
+    let count = 0;
+    const gs = parts.map(p => { const g = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone()).applyMatrix4(p.m); count += g.attributes.position.count; return {g: g, c: p.c}; });
+    const P = new Float32Array(count * 3), Nn = new Float32Array(count * 3), Cc = new Float32Array(count * 3);
+    let o = 0;
+    gs.forEach(x => {
+      const n = x.g.attributes.position.count;
+      P.set(x.g.attributes.position.array, o * 3);
+      Nn.set(x.g.attributes.normal.array, o * 3);
+      for(let i = 0; i < n; i++){ Cc[(o + i) * 3] = x.c.r; Cc[(o + i) * 3 + 1] = x.c.g; Cc[(o + i) * 3 + 2] = x.c.b; }
+      o += n; x.g.dispose();
+    });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
+    out.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+    out.computeBoundingSphere();
+    return out;
+  }
+  class Kit{
+    constructor(){ this.parts = []; this.stack = [new THREE.Matrix4()]; }
+    top(){ return this.stack[this.stack.length - 1]; }
+    push(x, y, z, ry, s){
+      const m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry || 0, 0)), new V3(s || 1, s || 1, s || 1));
+      this.stack.push(this.top().clone().multiply(m)); return this;
+    }
+    pop(){ this.stack.pop(); return this; }
+    add(geo, color, x, y, z, sx, sy, sz, rx, ry, rz){
+      const m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new V3(sx, sy, sz));
+      this.parts.push({geo: geo, c: new C3(color), m: this.top().clone().multiply(m)}); return this;
+    }
+    mesh(mat){ const m = new THREE.Mesh(mergeParts(this.parts), mat); this.parts = []; return m; }
+  }
+  const solid = new Kit(), glow = new Kit();
+  const SNOW = 0xffffff, WOOD = 0x8b5a2b, DARK = 0x3b2a1e;
+  const colliders = []; // pentru plimbarea liberă
+  const pr = (a, b) => Math.atan2(b.x - a.x, b.z - a.z); // rotația ca fața (+z) să privească spre b
+
+  function roof(k, W, D, H, RH, col){ // acoperiș în două ape, cu zăpadă
+    const hw = W / 2 + 0.35, a = Math.atan2(RH, hw), L = Math.hypot(hw, RH);
+    k.add(G.prism, col, 0, H + RH / 3, 0, hw / 0.866, RH / 1.5, D + 0.7);
+    k.add(G.box, SNOW, -hw / 2 - Math.sin(a) * 0.09, H + RH / 2 + Math.cos(a) * 0.09, 0, L, 0.16, D + 0.8, 0, 0, a);
+    k.add(G.box, SNOW, hw / 2 + Math.sin(a) * 0.09, H + RH / 2 + Math.cos(a) * 0.09, 0, L, 0.16, D + 0.8, 0, 0, -a);
+  }
+  function boots(k, x, z, col){
+    [-0.22, 0.22].forEach(dx => { k.add(G.box, col, x + dx, 0.09, z + 0.06, 0.22, 0.16, 0.36); k.add(G.box, col, x + dx, 0.33, z - 0.02, 0.2, 0.38, 0.2); k.add(G.box, SNOW, x + dx, 0.53, z - 0.02, 0.23, 0.06, 0.23); });
+  }
+  const WALLS = [0xfff4dd, 0xfde68a, 0xdbeafe, 0xfbcfe8, 0xd1fae5, 0xfed7aa], ROOFS = [0xb91c1c, 0x7c2d12, 0x1e40af, 0x9f1239, 0x047857, 0x92400e];
+  const houses = [];
+  function house(x, z, ry, wi, opt){
+    opt = opt || {};
+    const y = groundAt(x, z), W = opt.w || 4.4, D = opt.d || 3.8, H = 2.8, RH = W * 0.6;
+    solid.push(x, y, z, ry); glow.push(x, y, z, ry);
+    solid.add(G.box, opt.wall || WALLS[wi % 6], 0, H / 2 - 0.4, 0, W, H + 0.8, D);
+    solid.add(G.box, 0x94a3b8, 0, -0.1, 0, W + 0.2, 0.7, D + 0.2);
+    roof(solid, W, D, H, RH, opt.roof || ROOFS[wi % 6]);
+    solid.add(G.box, 0x9a3412, W * 0.22, H + RH * 0.55, -D * 0.12, 0.5, RH * 0.9, 0.5);
+    solid.add(G.box, SNOW, W * 0.22, H + RH + 0.02, -D * 0.12, 0.62, 0.14, 0.62);
+    solid.add(G.box, opt.door || 0x7c4a24, 0, 0.85, D / 2 + 0.02, 0.95, 1.75, 0.12);
+    solid.add(G.sph, 0xfbbf24, 0.3, 0.9, D / 2 + 0.1, 0.06, 0.06, 0.06);
+    [-1, 1].forEach(s => {
+      glow.add(G.box, 0xffd56b, s * W * 0.31, 1.55, D / 2 + 0.03, 0.8, 0.8, 0.08);
+      solid.add(G.box, 0xffffff, s * W * 0.31, 1.55, D / 2 + 0.06, 0.92, 0.1, 0.06);
+      solid.add(G.box, 0xffffff, s * W * 0.31, 1.55, D / 2 + 0.06, 0.1, 0.92, 0.06);
+      glow.add(G.box, 0xffd56b, s * (W / 2 + 0.03), 1.55, 0, 0.08, 0.8, 0.8);
+    });
+    if(opt.boots !== false) boots(solid, -0.85, D / 2 + 0.55, opt.bootCol || 0x7f1d1d);
+    solid.pop(); glow.pop();
+    colliders.push({x: x, z: z, r: Math.max(W, D) * 0.62});
+    const doorPos = new V3(x + Math.sin(ry) * (D / 2 + 0.9), y, z + Math.cos(ry) * (D / 2 + 0.9));
+    houses.push({x: x, z: z, ry: ry, y: y, door: doorPos, W: W, D: D, rebe: !!opt.rebe});
+    return houses[houses.length - 1];
+  }
+
+  // ---------- Căsuța lui Moș Nicolae (start) ----------
+  const d0 = routeDir(0), CAB = {x: START.x - d0.x * 6.5, z: START.z - d0.z * 6.5};
+  {
+    const ry = pr(CAB, START), y = groundAt(CAB.x, CAB.z);
+    solid.push(CAB.x, y, CAB.z, ry); glow.push(CAB.x, y, CAB.z, ry);
+    solid.add(G.box, 0x92400e, 0, 1.0, 0, 5.4, 3.2, 4.4);
+    for(let i = 0; i < 6; i++) solid.add(G.cyl6, i % 2 ? 0x7c2d12 : 0xa0522d, 0, 0.0 + i * 0.5, 2.22, 0.24, 5.5, 0.24, 0, 0, Math.PI / 2);
+    roof(solid, 5.4, 4.4, 2.6, 3.0, 0x7f1d1d);
+    solid.add(G.box, 0x57534e, 1.5, 4.6, -0.6, 0.6, 2.2, 0.6);
+    solid.add(G.box, 0x7c4a24, 0, 0.95, 2.36, 1.0, 1.9, 0.14);
+    glow.add(G.box, 0xffcf5a, -1.6, 1.5, 2.36, 0.9, 0.75, 0.08);
+    glow.add(G.box, 0xffcf5a, 1.6, 1.5, 2.36, 0.9, 0.75, 0.08);
+    solid.add(G.sph, 0xa16207, 2.4, 0.45, 3.2, 0.5, 0.55, 0.45);
+    solid.add(G.sph, 0xa16207, 2.9, 0.35, 2.7, 0.4, 0.42, 0.38);
+    solid.add(G.box, 0xdc2626, -2.4, 0.35, 3.3, 0.8, 0.18, 1.5);
+    solid.add(G.box, 0x44403c, -2.75, 0.15, 3.3, 0.08, 0.12, 1.7);
+    solid.add(G.box, 0x44403c, -2.05, 0.15, 3.3, 0.08, 0.12, 1.7);
+    solid.pop(); glow.pop();
+    colliders.push({x: CAB.x, z: CAB.z, r: 3.6});
+    CAB.y = y; CAB.ry = ry;
+  }
+
+  // ---------- Drumul (potecă bătătorită) ----------
+  {
+    const P = [], I = [], C = [], half = 1.25, cA = new C3(0xe7dccb), cB = new C3(0xd9ccb7);
+    for(let i = 0; i <= NS_; i += 2){
+      const p = rPts[i], q = rPts[Math.min(NS_, i + 2)], o = rPts[Math.max(0, i - 2)];
+      const dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+      P.push(p.x + nx * half, p.y + 0.07, p.z + nz * half, p.x - nx * half, p.y + 0.07, p.z - nz * half);
+      const c = (i / 2) % 6 < 3 ? cA : cB;
+      C.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    }
+    for(let k = 0; k < P.length / 6 - 1; k++){ const a = k * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+    scene.add(m);
+  }
+
+  // ---------- Lacul înghețat și râul ----------
+  const ice = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshPhongMaterial({color: 0xbfe7ff, specular: 0xffffff, shininess: 80}));
+  ice.rotation.x = -Math.PI / 2; ice.scale.set(LAKE.rx * 1.04, LAKE.rz * 1.04, 1); ice.position.set(LAKE.x, LAKE.y + 0.05, LAKE.z);
+  scene.add(ice);
+  for(let i = 0; i < 7; i++){
+    const a = rr(0, Math.PI * 2), q = rr(0.2, 0.8), s = new THREE.Mesh(new THREE.CircleGeometry(1, 12), new THREE.MeshLambertMaterial({color: 0xf8fbff}));
+    s.rotation.x = -Math.PI / 2; s.scale.set(rr(1, 2.6), rr(0.6, 1.4), 1);
+    s.position.set(LAKE.x + Math.cos(a) * q * LAKE.rx, LAKE.y + 0.07, LAKE.z + Math.sin(a) * q * LAKE.rz);
+    scene.add(s);
+  }
+  {
+    const P = [], I = [];
+    for(let z = -132, k = 0; z <= 132; z += 2, k++){
+      const x = riverX(z), y = baseH(x, z) - 1.15;
+      P.push(x - 3.2, y, z, x + 3.2, y, z);
+      if(k) I.push((k - 1) * 2, k * 2, (k - 1) * 2 + 1, (k - 1) * 2 + 1, k * 2, k * 2 + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g, new THREE.MeshPhongMaterial({color: 0x7cc6f2, specular: 0xffffff, shininess: 60, side: THREE.DoubleSide})));
+  }
+
+  // ---------- Podul ----------
+  let bridge = null;
+  for(let i = 1; i <= NS_; i++){
+    const a = rPts[i - 1], b = rPts[i];
+    if((a.x - riverX(a.z)) * (b.x - riverX(b.z)) <= 0){ bridge = {i: i, x: b.x, z: b.z, y: b.y, u: i / NS_}; break; }
+  }
+  if(bridge){
+    const d = routeDir(bridge.u), ry = Math.atan2(d.x, d.z);
+    bridge.ry = ry;
+    solid.push(bridge.x, bridge.y, bridge.z, ry);
+    solid.add(G.box, 0x92400e, 0, -0.12, 0, 3.4, 0.3, 10.5);
+    solid.add(G.box, SNOW, 0, 0.06, 0, 3.0, 0.06, 10.3);
+    [-1.6, 1.6].forEach(sx => {
+      for(let z = -5; z <= 5; z += 1.25) solid.add(G.box, 0x7c2d12, sx, 0.5, z, 0.16, 1.0, 0.16);
+      solid.add(G.box, 0x7c2d12, sx, 0.95, 0, 0.12, 0.12, 10.4);
+      solid.add(G.box, SNOW, sx, 1.04, 0, 0.16, 0.06, 10.4);
+    });
+    solid.pop();
+  }
+
+  // ---------- Moara de apă ----------
+  const MILL = {z: -9}; MILL.x = riverX(MILL.z) + 6.2;
+  MILL.y = groundAt(MILL.x, MILL.z);
+  solid.push(MILL.x, MILL.y, MILL.z, Math.PI / 2);
+  solid.add(G.box, 0x9ca3af, 0, 0.9, 0, 4.6, 2.4, 4.6);
+  solid.add(G.box, 0xa16207, 0, 3.2, 0, 4.4, 2.4, 4.4);
+  roof(solid, 4.4, 4.4, 4.4, 2.8, 0x7c2d12);
+  solid.add(G.box, 0x7c4a24, 0, 0.9, 2.32, 1.0, 1.8, 0.12);
+  solid.pop();
+  glow.push(MILL.x, MILL.y, MILL.z, Math.PI / 2); glow.add(G.box, 0xffd56b, 1.2, 3.3, 2.24, 0.8, 0.7, 0.08); glow.pop();
+  colliders.push({x: MILL.x, z: MILL.z, r: 3.6});
+  const wheel = new THREE.Group();
+  {
+    const k = new Kit();
+    k.add(G.torus, 0x7c2d12, 0, 0, 0, 1.9, 1.9, 1.6);
+    k.add(G.cyl, 0x57534e, 0, 0, 0, 0.18, 1.2, 0.18, Math.PI / 2, 0, 0);
+    for(let i = 0; i < 8; i++){ const a = i * Math.PI / 4; k.add(G.box, 0x92400e, Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0, 2.3, 0.14, 0.6, 0, 0, a); k.add(G.box, 0xa16207, Math.cos(a) * 2.05, Math.sin(a) * 2.05, 0, 0.5, 0.12, 0.9, 0, 0, a); }
+    wheel.add(k.mesh(new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true})));
+    wheel.position.set(riverX(MILL.z) + 2.5, baseH(riverX(MILL.z), MILL.z) - 1.15 + 1.25, MILL.z);
+    wheel.rotation.y = Math.PI / 2;
+    scene.add(wheel);
+  }
+
+  // ---------- Felinarele celor 50 de opriri ----------
+  const lampPos = [];
+  for(let i = 1; i <= TOTAL; i++){
+    const p = way[i], d = routeDir(wayU[i]);
+    const x = p.x + d.z * 1.85, z = p.z - d.x * 1.85, y = groundAt(x, z); // pe dreapta drumului
+    if(i === TOTAL){ lampPos.push(new V3(x, y - 50, z)); continue; } // la ultima oprire ne așteaptă casa lui Rebe
+    solid.add(G.cyl6, 0x5b3a1e, x, y + 0.8, z, 0.07, 1.6, 0.07);
+    solid.add(G.box, 0x1f2937, x, y + 1.62, z, 0.32, 0.06, 0.32);
+    solid.add(G.cone, 0x1f2937, x, y + 1.98, z, 0.24, 0.18, 0.24);
+    if(i % PER === 0) solid.add(G.box, 0xdc2626, x, y + 1.25, z, 0.5, 0.32, 0.05, 0, Math.atan2(d.x, d.z), 0);
+    lampPos.push(new V3(x, y + 1.8, z));
+  }
+  const lampMat = new THREE.MeshBasicMaterial({color: 0xffffff});
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), lampMat, TOTAL);
+  {
+    const m = new THREE.Matrix4();
+    lampPos.forEach((p, i) => { m.makeTranslation(p.x, p.y, p.z); lamps.setMatrixAt(i, m); lamps.setColorAt(i, new C3(0x64748b)); });
+    scene.add(lamps);
+  }
+
+  // ---------- Satul copiilor ----------
+  const lastDir = routeDir(1);
+  const REBE = {x: END.x + lastDir.x * 6.2, z: END.z + lastDir.z * 6.2};
+  house(REBE.x, REBE.z, pr(REBE, END), 3, {rebe: true, wall: 0xfce7f3, roof: 0xdb2777, door: 0xec4899, bootCol: 0xdb2777});
+  {
+    const h = houses[0], c = document.createElement('canvas');
+    c.width = 256; c.height = 80;
+    const g = c.getContext('2d');
+    g.fillStyle = '#7c4a24'; g.fillRect(0, 0, 256, 80);
+    g.fillStyle = '#fce7f3'; g.fillRect(6, 6, 244, 68);
+    g.fillStyle = '#be185d'; g.font = 'bold 46px Fredoka, "Comic Sans MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('Rebe 💖', 128, 43);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.53), new THREE.MeshBasicMaterial({map: t}));
+    const lz = h.D / 2 + 0.1;
+    sign.position.set(h.x + Math.sin(h.ry) * lz, h.y + 2.2, h.z + Math.cos(h.ry) * lz);
+    sign.rotation.y = h.ry;
+    scene.add(sign);
+  }
+  const SQUARE = (() => { const p = way[45], d = routeDir(wayU[45]); return {x: p.x - d.z * 12, z: p.z + d.x * 12}; })();
+  for(let k = 41; k <= 49; k++){
+    const p = way[k], d = routeDir(wayU[k]), side = k % 2 ? 1 : -1;
+    if(k === 45) continue;
+    const x = p.x - d.z * 7.6 * side + d.x * rr(-1, 1), z = p.z + d.x * 7.6 * side + d.z * rr(-1, 1);
+    house(x, z, pr({x, z}, p), k);
+    if(k % 2 === 0){
+      const x2 = p.x - d.z * 17 * side, z2 = p.z + d.x * 17 * side;
+      house(x2, z2, pr({x: x2, z: z2}, p) + rr(-0.3, 0.3), k + 3);
+    }
+    if(k % 2){ // felinar de stradă
+      const lx = p.x + d.z * 2.6 * side, lz = p.z - d.x * 2.6 * side, ly = groundAt(lx, lz);
+      solid.add(G.cyl6, 0x1f2937, lx, ly + 1.5, lz, 0.08, 3.0, 0.08);
+      glow.add(G.sph, 0xffe08a, lx, ly + 3.1, lz, 0.22, 0.22, 0.22);
+    }
+  }
+  // biserica de lemn și bradul mare din piață
+  {
+    const p = way[43], d = routeDir(wayU[43]), x = p.x - d.z * 19, z = p.z + d.x * 19, y = groundAt(x, z), ry = pr({x, z}, p);
+    solid.push(x, y, z, ry);
+    solid.add(G.box, 0x7c4a24, 0, 1.5, 0, 4.6, 3.6, 7.5);
+    roof(solid, 4.6, 7.5, 3.2, 4.2, 0x3f2a1d);
+    solid.add(G.box, 0x6b3f1f, 0, 4.8, 2.6, 1.8, 3.4, 1.8);
+    solid.add(G.cone, 0x3f2a1d, 0, 8.2, 2.6, 1.3, 3.6, 1.3);
+    solid.add(G.box, 0x7c4a24, 0, 1.1, 3.8, 1.2, 2.2, 0.12);
+    solid.pop();
+    glow.push(x, y, z, ry); glow.add(G.sph, 0xffd54a, 0, 10.2, 2.6, 0.32, 0.32, 0.32); glow.add(G.box, 0xffd56b, 1.6, 2.0, 3.77, 0.7, 1.0, 0.08); glow.add(G.box, 0xffd56b, -1.6, 2.0, 3.77, 0.7, 1.0, 0.08); glow.pop();
+    colliders.push({x: x, z: z, r: 4.8});
+  }
+
+  // ---------- Brazii (o singură „turmă” de brazi, desenată deodată) ----------
+  function pineGeo(){
+    const pts = [[0.02, 0.9], [1.7, 1.0], [0.55, 2.4], [1.3, 2.2], [0.4, 3.5], [0.95, 3.3], [0.02, 5.0]].map(p => new THREE.Vector2(p[0], p[1]));
+    const g = new THREE.LatheGeometry(pts, 7).toNonIndexed();
+    const pa = g.attributes.position, col = new Float32Array(pa.count * 3), cg = new C3(0x2f6b3a), cd = new C3(0x1f4d2b), cw = new C3(0xf4f8ff), c = new C3();
+    for(let i = 0; i < pa.count; i++){
+      const r = Math.hypot(pa.getX(i), pa.getZ(i)), y = pa.getY(i);
+      c.copy(y > 4.6 || (r > 0.85 && (Math.abs(y - 1.0) < 0.15 || Math.abs(y - 2.2) < 0.15 || Math.abs(y - 3.3) < 0.15)) ? cw : (i % 3 ? cg : cd));
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const PINE = pineGeo();
+  const trees = [];
+  {
+    const want = touchMode ? 340 : 520, occ = new Set();
+    let tries = 0;
+    while(trees.length < want && tries++ < 20000){
+      const fx = rnd() < 0.45, x = fx ? rr(-112, -10) : rr(-118, 118), z = fx ? rr(-110, -5) : rr(-118, 118);
+      if(Math.max(Math.abs(x), Math.abs(z)) > 112 && rnd() < 0.6) continue;
+      const nr = nearRoute(x, z, 6); if(nr) continue;
+      if(((x - LAKE.x) / (LAKE.rx + 4)) ** 2 + ((z - LAKE.z) / (LAKE.rz + 4)) ** 2 < 1) continue;
+      if(Math.abs(x - riverX(z)) < 5) continue;
+      if(Math.hypot(x - VIL.x, z - VIL.z) < VIL.r + 2) continue;
+      if(Math.hypot(x - CAB.x, z - CAB.z) < 9 || Math.hypot(x - MILL.x, z - MILL.z) < 8) continue;
+      if(Math.hypot(x - (HILL.x + 9), z - HILL.z) < 12) continue;
+      const ok = Math.floor(x / 2.6) + ',' + Math.floor(z / 2.6);
+      if(occ.has(ok)) continue;
+      occ.add(ok);
+      trees.push({x: x, z: z, s: rr(0.65, 1.45), r: rr(0, 6.28)});
+    }
+    const fol = new THREE.InstancedMesh(PINE, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), trees.length);
+    const tru = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.28, 1.2, 6), new THREE.MeshLambertMaterial({color: 0x6b4226}), trees.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    trees.forEach((t, i) => {
+      const y = groundAt(t.x, t.z) - 0.1;
+      q.setFromEuler(e.set(0, t.r, 0));
+      m.compose(new V3(t.x, y, t.z), q, new V3(t.s, t.s, t.s)); fol.setMatrixAt(i, m);
+      m.compose(new V3(t.x, y + 0.6 * t.s, t.z), q, new V3(t.s, t.s, t.s)); tru.setMatrixAt(i, m);
+      colliders.push({x: t.x, z: t.z, r: 0.55 * t.s});
+    });
+    scene.add(fol, tru);
+  }
+  // bradul mare din piața satului
+  const bigTree = new THREE.Mesh(PINE, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}));
+  SQUARE.y = groundAt(SQUARE.x, SQUARE.z);
+  bigTree.position.set(SQUARE.x, SQUARE.y - 0.1, SQUARE.z); bigTree.scale.setScalar(2.3);
+  scene.add(bigTree);
+  colliders.push({x: SQUARE.x, z: SQUARE.z, r: 3.2});
+  const treeLights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 4), new THREE.MeshBasicMaterial({color: 0xffffff}), 46);
+  {
+    const m = new THREE.Matrix4(), cols = [0xff3b3b, 0xffd23b, 0x3bb2ff, 0x5bff8a, 0xff6bd6];
+    for(let i = 0; i < 46; i++){
+      const t = i / 46, h = 1.2 + t * 8.6, r = (1 - t) * 3.7 + 0.4, a = i * 2.4;
+      m.makeTranslation(SQUARE.x + Math.cos(a) * r, SQUARE.y + h, SQUARE.z + Math.sin(a) * r);
+      treeLights.setMatrixAt(i, m); treeLights.setColorAt(i, new C3(cols[i % 5]));
+    }
+    scene.add(treeLights);
+    glow.add(G.ico, 0xffd700, SQUARE.x, SQUARE.y + 11.6, SQUARE.z, 0.55, 0.55, 0.55);
+  }
+
+  // ---------- Pietre, oameni de zăpadă și sănii pe deal ----------
+  {
+    const ROCK = new THREE.IcosahedronGeometry(1, 0), pa = ROCK.attributes.position, col = new Float32Array(pa.count * 3);
+    for(let i = 0; i < pa.count; i++){ const w = pa.getY(i) > 0.35; col[i * 3] = w ? 0.97 : 0.55; col[i * 3 + 1] = w ? 0.98 : 0.58; col[i * 3 + 2] = w ? 1 : 0.64; }
+    ROCK.setAttribute('color', new THREE.BufferAttribute(col, 3)); ROCK.computeVertexNormals();
+    const n = touchMode ? 50 : 80, rocks = new THREE.InstancedMesh(ROCK, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), n);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    let k = 0, tries = 0;
+    while(k < n && tries++ < 4000){
+      const x = rr(-120, 120), z = rr(-120, 120);
+      if(nearRoute(x, z, 5) || Math.hypot(x - VIL.x, z - VIL.z) < VIL.r || ((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2 < 1.3) continue;
+      const s = rr(0.4, 1.6);
+      q.setFromEuler(new THREE.Euler(rr(0, 3), rr(0, 3), rr(0, 3)));
+      m.compose(new V3(x, groundAt(x, z) - 0.2 * s, z), q, new V3(s * rr(0.8, 1.4), s * rr(0.5, 0.9), s));
+      rocks.setMatrixAt(k++, m);
+      if(s > 0.9) colliders.push({x: x, z: z, r: s});
+    }
+    rocks.count = k;
+    scene.add(rocks);
+  }
+  const snowmen = [];
+  [[HILL.x + 8, HILL.z - 4], [HILL.x + 11, HILL.z + 5], [CAB.x - d0.z * 6.5 - d0.x, CAB.z + d0.x * 6.5 - d0.z], [SQUARE.x + (SQUARE.x - way[45].x) * 0.5, SQUARE.z + (SQUARE.z - way[45].z) * 0.5]].forEach((p, i) => {
+    const x = p[0], z = p[1], y = groundAt(x, z), ry = rr(-1, 1);
+    solid.push(x, y, z, ry);
+    solid.add(G.ico, SNOW, 0, 0.75, 0, 0.85, 0.8, 0.85); solid.add(G.ico, SNOW, 0, 1.75, 0, 0.62, 0.6, 0.62); solid.add(G.ico, SNOW, 0, 2.5, 0, 0.44, 0.44, 0.44);
+    solid.add(G.cone, 0xf97316, 0, 2.5, 0.5, 0.07, 0.4, 0.07, Math.PI / 2, 0, 0);
+    [-0.15, 0.15].forEach(dx => solid.add(G.sph, 0x111827, dx, 2.62, 0.38, 0.05, 0.05, 0.05));
+    solid.add(G.cyl, 0x111827, 0, 2.95, 0, 0.32, 0.4, 0.32); solid.add(G.cyl, 0x111827, 0, 2.77, 0, 0.46, 0.05, 0.46);
+    solid.add(G.torus, [0xdc2626, 0x2563eb, 0x16a34a, 0xdb2777][i], 0, 2.13, 0, 0.5, 0.5, 0.5, Math.PI / 2, 0, 0);
+    solid.pop();
+    colliders.push({x: x, z: z, r: 0.9});
+    snowmen.push({x: x, z: z, y: y});
+  });
+  for(let i = 0; i < 4; i++){
+    const x = HILL.x + 6 + i * 2.6, z = HILL.z - 6 + i * 3.4, y = groundAt(x, z), ry = rr(0, 6);
+    solid.push(x, y, z, ry);
+    solid.add(G.box, [0xdc2626, 0x2563eb, 0xf59e0b, 0x16a34a][i], 0, 0.42, 0, 0.8, 0.12, 1.6);
+    [-0.34, 0.34].forEach(dx => { solid.add(G.box, 0x374151, dx, 0.12, 0, 0.07, 0.08, 1.8); solid.add(G.box, 0x374151, dx, 0.27, 0.5, 0.07, 0.3, 0.07); solid.add(G.box, 0x374151, dx, 0.27, -0.5, 0.07, 0.3, 0.07); });
+    solid.pop();
+  }
+
+  // piesele lipite: un singur obiect pentru tot ce stă pe loc + unul pentru ferestrele luminate
+  scene.add(solid.mesh(new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true})));
+  const glowMat = new THREE.MeshBasicMaterial({vertexColors: true});
+  scene.add(glow.mesh(glowMat));
+  setLoad(0.8);
+
+  // ---------- Moș Nicolae ----------
+  const mat = new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true});
+  const RED = 0xc81e3a, WHITE = 0xf8fafc, SKIN = 0xf5c6a5;
+  const mos = {root: new THREE.Group(), body: new THREE.Group(), phase: 0, walk: 0, jump: 0, shake: 0, beard: 0, wave: 0, turn: 0};
+  {
+    let k = new Kit();
+    k.add(new THREE.CylinderGeometry(0.25, 0.46, 1.1, 12), RED, 0, 0.62, 0, 1, 1, 1);
+    k.add(new THREE.CylinderGeometry(0.48, 0.5, 0.12, 12), WHITE, 0, 0.11, 0, 1, 1, 1);
+    k.add(G.box, WHITE, 0, 0.62, 0.37, 0.12, 1.02, 0.06, -0.19, 0, 0);
+    k.add(new THREE.CylinderGeometry(0.31, 0.32, 0.09, 12), 0x3b2a1e, 0, 0.98, 0, 1, 1, 1);
+    k.add(G.box, 0xf5b301, 0, 0.98, 0.315, 0.12, 0.09, 0.04);
+    k.add(G.sph, RED, 0, 1.2, 0, 0.3, 0.22, 0.27);
+    k.add(G.torus, WHITE, 0, 1.31, 0, 0.17, 0.17, 0.25, Math.PI / 2, 0, 0);
+    mos.body.add(k.mesh(mat));
+    // capul (se poate mișca singur: clatină din cap, își scutură barba)
+    mos.head = new THREE.Group(); mos.head.position.y = 1.32;
+    k = new Kit();
+    k.add(G.sph, SKIN, 0, 0.18, 0, 0.2, 0.2, 0.2);
+    k.add(G.sph, 0xf4a3a3, 0.1, 0.15, 0.15, 0.055, 0.045, 0.03); k.add(G.sph, 0xf4a3a3, -0.1, 0.15, 0.15, 0.055, 0.045, 0.03);
+    k.add(G.sph, 0xe98b8b, 0, 0.18, 0.2, 0.055, 0.05, 0.05);
+    k.add(G.sph, 0x111827, 0.07, 0.245, 0.175, 0.027, 0.03, 0.02); k.add(G.sph, 0x111827, -0.07, 0.245, 0.175, 0.027, 0.03, 0.02);
+    k.add(G.box, WHITE, 0.075, 0.295, 0.17, 0.08, 0.025, 0.03, 0, 0, -0.15); k.add(G.box, WHITE, -0.075, 0.295, 0.17, 0.08, 0.025, 0.03, 0, 0, 0.15);
+    k.add(G.sph, WHITE, 0.075, 0.12, 0.19, 0.09, 0.04, 0.05, 0, 0, 0.3); k.add(G.sph, WHITE, -0.075, 0.12, 0.19, 0.09, 0.04, 0.05, 0, 0, -0.3);
+    k.add(G.sph, WHITE, 0, 0.02, 0.1, 0.21, 0.24, 0.15);
+    k.add(G.cone, WHITE, 0, -0.2, 0.1, 0.17, 0.36, 0.13, Math.PI, 0, 0);
+    k.add(G.sph, WHITE, 0.17, 0.16, -0.02, 0.07, 0.1, 0.09); k.add(G.sph, WHITE, -0.17, 0.16, -0.02, 0.07, 0.1, 0.09);
+    k.add(G.cone, RED, 0, 0.5, -0.03, 0.21, 0.42, 0.21, -0.18, 0, 0);
+    k.add(G.torus, WHITE, 0, 0.33, -0.01, 0.2, 0.2, 0.25, Math.PI / 2, 0, 0);
+    k.add(G.sph, WHITE, 0, 0.7, -0.1, 0.07, 0.07, 0.07);
+    mos.head.add(k.mesh(mat));
+    mos.body.add(mos.head);
+    // brațele: stângul face cu mâna, dreptul ține toiagul
+    function arm(side){
+      const g = new THREE.Group(); g.position.set(side * 0.31, 1.24, 0);
+      const a = new Kit();
+      a.add(new THREE.CylinderGeometry(0.07, 0.095, 0.5, 8), RED, 0, -0.25, 0, 1, 1, 1);
+      a.add(G.cyl, WHITE, 0, -0.48, 0, 0.1, 0.08, 0.1);
+      a.add(G.sph, 0x166534, 0, -0.56, 0, 0.085, 0.085, 0.085);
+      if(side > 0){
+        a.add(G.cyl6, 0x7a4a24, 0, -0.5, 0.06, 0.025, 1.75, 0.025);
+        a.add(new THREE.TorusGeometry(0.09, 0.022, 6, 12, Math.PI), 0xf5b301, 0, 0.4, 0.06 + 0.09, 1, 1, 1, 0, Math.PI / 2, 0);
+      }
+      g.add(a.mesh(mat));
+      mos.body.add(g);
+      return g;
+    }
+    mos.armL = arm(-1); mos.armR = arm(1);
+    function boot(side){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.25), new THREE.MeshLambertMaterial({color: 0x1f2937})); m.position.set(side * 0.12, 0.05, 0.08); mos.root.add(m); return m; }
+    mos.bootL = boot(-1); mos.bootR = boot(1);
+    k = new Kit();
+    k.add(G.sph, 0xb07d48, 0, 0, 0, 0.33, 0.39, 0.27);
+    k.add(G.cyl, 0x8b5e34, 0, 0.38, -0.02, 0.09, 0.14, 0.09);
+    k.add(G.torus, 0xdc2626, 0, 0.33, -0.02, 0.1, 0.1, 0.18, Math.PI / 2, 0, 0);
+    k.add(G.box, 0x92400e, 0.12, -0.05, -0.25, 0.14, 0.14, 0.04);
+    mos.sack = k.mesh(mat); mos.sack.position.set(0, 1.04, -0.42);
+    mos.body.add(mos.sack);
+    mos.root.add(mos.body);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({color: 0x334155, transparent: true, opacity: 0.22, depthWrite: false}));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; mos.root.add(shadow);
+    scene.add(mos.root);
+  }
+
+  // ---------- Animale: căprioare lângă lac, iepurași în pădure ----------
+  const deer = [];
+  [[-12, -52.5, 0.4], [-3, -53, 2.6], [5, -50.5, 1.5]].forEach(p => {
+    const g = new THREE.Group(), k = new Kit(), B = 0xa0612b, D = 0x5b3a1e;
+    k.add(G.sph, B, 0, 0.95, 0, 0.55, 0.3, 0.24); k.add(G.sph, 0xf5f0e6, 0, 0.86, 0, 0.42, 0.18, 0.2);
+    [[0.35, 0.12], [0.35, -0.12], [-0.35, 0.12], [-0.35, -0.12]].forEach(l => k.add(G.cyl6, D, l[0], 0.42, l[1], 0.045, 0.84, 0.045));
+    k.add(G.cyl6, B, 0.48, 1.18, 0, 0.09, 0.45, 0.09, 0, 0, -0.6);
+    k.add(G.sph, 0xffffff, -0.55, 1.02, 0, 0.08, 0.08, 0.08);
+    g.add(k.mesh(mat));
+    const h = new THREE.Group(); h.position.set(0.62, 1.4, 0);
+    const hk = new Kit();
+    hk.add(G.sph, B, 0.08, 0, 0, 0.2, 0.12, 0.11); hk.add(G.sph, 0x111827, 0.27, -0.02, 0, 0.04, 0.04, 0.04);
+    hk.add(G.sph, B, -0.04, 0.12, 0.09, 0.03, 0.08, 0.05, 0.5, 0, 0); hk.add(G.sph, B, -0.04, 0.12, -0.09, 0.03, 0.08, 0.05, -0.5, 0, 0);
+    [0.07, -0.07].forEach(z => { hk.add(G.cyl6, 0x7c5a3a, 0, 0.26, z, 0.018, 0.3, 0.018, z > 0 ? 0.3 : -0.3, 0, 0); hk.add(G.cyl6, 0x7c5a3a, 0.05, 0.33, z * 1.6, 0.015, 0.14, 0.015, 0, 0, -0.8); });
+    h.add(hk.mesh(mat)); g.add(h);
+    g.position.set(p[0], groundAt(p[0], p[1]), p[1]); g.rotation.y = p[2];
+    scene.add(g);
+    deer.push({g: g, h: h, ph: rr(0, 6)});
+    colliders.push({x: p[0], z: p[1], r: 0.7});
+  });
+  const rabbits = [];
+  const rabbitSpots = [way[3], way[6], way[12], way[33]];
+  rabbitSpots.forEach((w, i) => {
+    const k = new Kit();
+    k.add(G.sph, 0xffffff, 0, 0.22, 0, 0.22, 0.2, 0.28); k.add(G.sph, 0xffffff, 0, 0.42, 0.2, 0.13, 0.13, 0.13);
+    k.add(G.sph, 0xfbcfe8, 0.05, 0.62, 0.17, 0.03, 0.12, 0.05); k.add(G.sph, 0xfbcfe8, -0.05, 0.62, 0.17, 0.03, 0.12, 0.05);
+    k.add(G.sph, 0x111827, 0.06, 0.45, 0.31, 0.02, 0.02, 0.02); k.add(G.sph, 0x111827, -0.06, 0.45, 0.31, 0.02, 0.02, 0.02);
+    k.add(G.sph, 0xffffff, 0, 0.25, -0.29, 0.07, 0.07, 0.07);
+    const m = k.mesh(mat), d = routeDir(wayU[[3, 6, 12, 33][i]]);
+    const c = {x: w.x - d.z * 5.5, z: w.z + d.x * 5.5};
+    scene.add(m);
+    rabbits.push({m: m, cx: c.x, cz: c.z, r: rr(1.2, 2.2), a: rr(0, 6), sp: rr(0.5, 0.9) * (i % 2 ? 1 : -1)});
+  });
+
+  // ---------- Cerul, stelele, luna și ninsoarea ----------
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms: {top: {value: new C3(0x5aa9ff)}, hor: {value: new C3(0xdff1ff)}},
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(hor, top, pow(clamp(h, 0.0, 1.0), 0.55)), 1.0);\n#include <colorspace_fragment>\n}',
+    side: THREE.BackSide, depthWrite: false, fog: false
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 12), skyMat);
+  sky.renderOrder = -2; scene.add(sky);
+  function dotTex(soft){
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(soft ? 0.25 : 0.55, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+  const DOT = dotTex(false), SOFT = dotTex(true);
+  const starPts = [];
+  for(let i = 0; i < 320; i++){ const a = rr(0, 6.28), e = rr(0.12, 1.45); starPts.push(Math.cos(a) * Math.cos(e) * 480, Math.sin(e) * 480, Math.sin(a) * Math.cos(e) * 480); }
+  const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPts, 3));
+  const starMat = new THREE.PointsMaterial({color: 0xffffff, size: 2.2, sizeAttenuation: false, map: DOT, transparent: true, opacity: 0, depthWrite: false, fog: false});
+  const stars3 = new THREE.Points(starGeo, starMat); stars3.renderOrder = -1; scene.add(stars3);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, color: 0xfff7d6, transparent: true, opacity: 0, depthWrite: false, fog: false}));
+  moon.scale.setScalar(46); scene.add(moon);
+  const SN = touchMode ? 700 : 1400, snowArr = new Float32Array(SN * 3), snowSp = new Float32Array(SN);
+  for(let i = 0; i < SN; i++){ snowArr[i * 3] = rr(-36, 36); snowArr[i * 3 + 1] = rr(-6, 26); snowArr[i * 3 + 2] = rr(-36, 36); snowSp[i] = rr(0.9, 2.1); }
+  const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
+  const snowMat = new THREE.PointsMaterial({color: 0xffffff, size: 0.2, map: DOT, transparent: true, opacity: 0.9, depthWrite: false});
+  const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false; scene.add(snow);
+  let snowBoost = 0;
+
+  // ---------- Fumul din hornuri ----------
+  const puffs = [];
+  [[CAB.x, CAB.y, CAB.z, CAB.ry, 1.5, 5.8, -0.6]].concat(houses.slice(0, 5).map(h => [h.x, h.y, h.z, h.ry, h.W * 0.22, 2.8 + h.W * 0.6 + 0.2, -h.D * 0.12])).forEach(c => {
+    const cx = c[0] + Math.cos(c[3]) * c[4] + Math.sin(c[3]) * c[6], cz = c[2] - Math.sin(c[3]) * c[4] + Math.cos(c[3]) * c[6];
+    for(let i = 0; i < 4; i++){
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, color: 0xe5e7eb, transparent: true, opacity: 0.5, depthWrite: false}));
+      scene.add(s);
+      puffs.push({s: s, x: cx, y: c[1] + c[5], z: cz, t: i / 4});
+    }
+  });
+
+  // ---------- Urmele lui Moș în zăpadă ----------
+  const L = curve.getLength(), STEP = 0.42, NFP = Math.floor(L / STEP);
+  const feet = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x9fb2cc, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), NFP);
+  {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V3(), d = new V3();
+    for(let i = 0; i < NFP; i++){
+      const u = (i * STEP + 0.3) / L, side = i % 2 ? 1 : -1;
+      routeAt(u, p); routeDir(u, d);
+      q.setFromEuler(e.set(0, Math.atan2(d.x, d.z), 0));
+      m.compose(new V3(p.x - d.z * 0.16 * side, p.y + 0.1, p.z + d.x * 0.16 * side), q, new V3(1, 1, 1.75));
+      feet.setMatrixAt(i, m);
+    }
+    feet.count = 0; scene.add(feet);
+  }
+
+  // ---------- Stâlpul de lumină de la următoarea oprire ----------
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 9, 18, 1, true), new THREE.MeshBasicMaterial({color: 0xffd34d, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide}));
+  scene.add(beacon);
+  function emojiTex(e){
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,248,200,0.95)'); gr.addColorStop(0.55, 'rgba(255,236,150,0.45)'); gr.addColorStop(1, 'rgba(255,236,150,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.font = '78px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const texCache = {};
+  const tex = e => texCache[e] || (texCache[e] = emojiTex(e));
+  const beaconStar = new THREE.Sprite(new THREE.SpriteMaterial({map: tex('⭐'), transparent: true, depthWrite: false}));
+  beaconStar.scale.setScalar(1.1); scene.add(beaconStar);
+
+  // ---------- Dulciurile de pe drum (se ating cu degetul) ----------
+  const TREATS = ['🍬', '🍭', '🍫', '🍊', '🍪', '🍎', '🌰'];
+  const treatsArr = [];
+  for(let i = 0; i < 8; i++){
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex('🍬'), transparent: true, depthWrite: false}));
+    s.visible = false; scene.add(s);
+    treatsArr.push({s: s, on: false, u: 0, base: new V3(), t: 0, got: 0, e: '🍬'});
+  }
+  // ---------- Steluțe de bucurie ----------
+  const SPK = 48, spkArr = new Float32Array(SPK * 3), spkVel = [];
+  const spkGeo = new THREE.BufferGeometry(); spkGeo.setAttribute('position', new THREE.BufferAttribute(spkArr, 3));
+  const spkMat = new THREE.PointsMaterial({color: 0xffd34d, size: 0.32, map: DOT, transparent: true, opacity: 0, depthWrite: false});
+  const sparks = new THREE.Points(spkGeo, spkMat); sparks.frustumCulled = false; scene.add(sparks);
+  let spkT = 9;
+  function burst(p, color){
+    spkMat.color.set(color || 0xffd34d); spkT = 0;
+    for(let i = 0; i < SPK; i++){ spkArr[i * 3] = p.x; spkArr[i * 3 + 1] = p.y; spkArr[i * 3 + 2] = p.z; spkVel[i] = new V3(rr(-1, 1), rr(0.4, 1.6), rr(-1, 1)).normalize().multiplyScalar(rr(2, 4.5)); }
+    spkGeo.attributes.position.needsUpdate = true;
+  }
+  // ---------- Bulgări de zăpadă (la plimbare) ----------
+  const balls = [];
+  for(let i = 0; i < 6; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshLambertMaterial({color: 0xffffff})); b.visible = false; scene.add(b); balls.push({m: b, v: new V3(), on: false}); }
+
+  // ---------- Lumini și momentele zilei (fiecare capitol e mai spre seară) ----------
+  const hemi = new THREE.HemisphereLight(0xeaf6ff, 0xa6bfdc, 2.0); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(sun); scene.add(sun.target);
+  const PAL = [
+    {top: 0x5aa9ff, hor: 0xe3f2ff, fog: 0xdcecff, sun: 0xfff4e0, si: 2.1, hs: 0xeaf6ff, hg: 0xa6bfdc, hi: 2.0, glow: 0.45, stars: 0, moon: 0, sd: [-0.5, 0.8, 0.3]},
+    {top: 0x3d8ef0, hor: 0xd8eeff, fog: 0xd2e8ff, sun: 0xffffff, si: 2.3, hs: 0xeef8ff, hg: 0xaac3e0, hi: 2.0, glow: 0.4, stars: 0, moon: 0, sd: [0.1, 1, 0.3]},
+    {top: 0x5b8fd6, hor: 0xffe2b8, fog: 0xf1e2cf, sun: 0xffdca0, si: 2.0, hs: 0xfff0dc, hg: 0xb9a8c8, hi: 1.8, glow: 0.55, stars: 0, moon: 0, sd: [0.6, 0.6, 0.3]},
+    {top: 0x4b4fa8, hor: 0xffa98a, fog: 0xe4b8b2, sun: 0xffb48a, si: 1.5, hs: 0xffd9c9, hg: 0x8a7fb0, hi: 1.6, glow: 0.8, stars: 0.25, moon: 0.3, sd: [0.9, 0.25, 0.2]},
+    {top: 0x101a45, hor: 0x4a3f86, fog: 0x2e2b5e, sun: 0xb7c5ff, si: 0.9, hs: 0x9aaeff, hg: 0x3a3670, hi: 1.5, glow: 1.0, stars: 1, moon: 1, sd: [-0.4, 0.7, -0.5]}
+  ];
+  const cA = new C3(), cB = new C3();
+  function mixHex(a, b, t, out){ return out.set(a).lerp(cB.set(b), t); }
+  let palT = 0, palOverride = null, glowBoost = 0;
+  function applyPalette(t){
+    let i, f;
+    if(palOverride != null){ i = palOverride; f = 0; }
+    else { const c = clamp(Math.floor(t / PER), 0, 4), fr = t - c * PER; i = c; f = c < 4 ? smooth(8, 10, fr) : 0; }
+    const A = PAL[i], B = PAL[Math.min(4, i + (f > 0 ? 1 : 0))];
+    mixHex(A.top, B.top, f, skyMat.uniforms.top.value);
+    mixHex(A.hor, B.hor, f, skyMat.uniforms.hor.value);
+    mixHex(A.fog, B.fog, f, scene.fog.color);
+    mixHex(A.sun, B.sun, f, sun.color); sun.intensity = lerp(A.si, B.si, f);
+    mixHex(A.hs, B.hs, f, hemi.color); mixHex(A.hg, B.hg, f, hemi.groundColor); hemi.intensity = lerp(A.hi, B.hi, f);
+    const g = clamp(lerp(A.glow, B.glow, f) + glowBoost, 0, 1.15);
+    glowMat.color.setScalar(g); lampMat.color.setScalar(Math.max(0.75, g));
+    treeLights.material.color.setScalar(0.35 + 0.65 * g);
+    starMat.opacity = lerp(A.stars, B.stars, f);
+    moon.material.opacity = lerp(A.moon, B.moon, f);
+    sun.position.set(lerp(A.sd[0], B.sd[0], f), lerp(A.sd[1], B.sd[1], f), lerp(A.sd[2], B.sd[2], f)).multiplyScalar(100);
+  }
+
+  // ---------- Starea lumii ----------
+  let mode = 'title', curT = Math.min(pos, TOTAL), curU = wayU[curT], ride = null, finaleT = -1, waitSide = 0;
+  const P = new V3(), D = new V3(), tmp = new V3(), tmp2 = new V3();
+  const camPos = new V3(), camLook = new V3(), tPos = new V3(), tLook = new V3();
+  let camInit = false;
+  const roam = {on: false, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, ground: true, yaw: 0, pitch: 0.36, dist: 8, inX: 0, inY: 0, jump: false, heading: 0};
+  const keys = {};
+
+  function placeMos(u){
+    routeAt(u, P); routeDir(u, D);
+    mos.root.position.set(P.x, P.y, P.z);
+    return Math.atan2(D.x, D.z);
+  }
+  function setLamps(n){
+    const c = new C3();
+    for(let i = 1; i <= TOTAL; i++) lamps.setColorAt(i - 1, c.set(i <= n ? 0xffc93c : i === n + 1 ? 0xff3355 : 0x64748b));
+    lamps.instanceColor.needsUpdate = true;
+    if(n < TOTAL){ const w = way[n + 1]; beacon.position.set(w.x, w.y + 4.2, w.z); beaconStar.position.set(w.x, w.y + 3.2, w.z); }
+  }
+  function setFeet(u){ feet.count = clamp(Math.floor((u * L - 0.3) / STEP), 0, NFP); }
+  function setStop(n){
+    curT = n; curU = wayU[n]; waitSide = 0;
+    if(n < TOTAL) treatsArr.forEach(t => { if(t.u === 9){ t.on = false; t.s.visible = false; } });
+    mos.root.rotation.y = placeMos(curU);
+    setFeet(curU); setLamps(n);
+  }
+  setStop(curT);
+
+  // ---------- Camera (ține cont de foaia cu problema care acoperă o parte din ecran) ----------
+  const BASE_FOV = 50;
+  let covB = 0, covR = 0, covT = 0, tB = 0, tR = 0, tT = 0, vw = 1, vh = 1;
+  function resize(){
+    vw = Math.max(1, canvas.clientWidth || window.innerWidth); vh = Math.max(1, canvas.clientHeight || window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchMode ? 1.5 : 2));
+    renderer.setSize(vw, vh, false);
+  }
+  function applyView(k){
+    covB += (tB - covB) * k; covR += (tR - covR) * k; covT += (tT - covT) * k;
+    if(Math.abs(tB - covB) < 0.5) covB = tB;
+    if(Math.abs(tR - covR) < 0.5) covR = tR;
+    if(Math.abs(tT - covT) < 0.5) covT = tT;
+    // centrul imaginii ajunge la mijlocul zonei libere dintre bara de sus și foaie
+    const sv = covB - covT, fw = vw + covR, fh = vh + Math.abs(sv);
+    camera.aspect = fw / fh;
+    camera.fov = 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) * fh / vh) * 180 / Math.PI;
+    camera.setViewOffset(fw, fh, covR, Math.max(0, sv), vw, vh);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function updateCamera(dt, T){
+    const up = mos.root.position;
+    if(mode === 'title'){
+      const a = T * 0.06 + 0.6;
+      tPos.set(CAB.x + Math.cos(a) * 23, CAB.y + 11, CAB.z + Math.sin(a) * 23); tLook.set(CAB.x, CAB.y + 2, CAB.z);
+    } else if(mode === 'wait'){
+      // cu foaia deschisă rămâne puțin loc sus: ne depărtăm ca Moș să încapă cu totul
+      routeDir(curU, D);
+      const dist = 5.2 * clamp(vh / Math.max(140, vh - covB - covT), 1, 2.4);
+      if(waitSide === 0){ // camera stă pe partea drumului unde terenul e mai jos, ca să nu intre în pantă
+        const gl = groundAt(up.x + (D.x - D.z * 0.42) * dist, up.z + (D.z + D.x * 0.42) * dist), gr = groundAt(up.x + (D.x + D.z * 0.42) * dist, up.z + (D.z - D.x * 0.42) * dist);
+        waitSide = gl <= gr + 1.5 ? 1 : -1; // felinarele sunt pe dreapta, așa că preferăm stânga
+      }
+      const sd = 0.42 * waitSide, cyw = Math.max(up.y + 1.0 + dist * 0.3, groundAt(up.x + (D.x - D.z * sd) * dist, up.z + (D.z + D.x * sd) * dist) + 2.2);
+      tPos.set(up.x + (D.x - D.z * sd) * dist, cyw, up.z + (D.z + D.x * sd) * dist);
+      tLook.set(up.x, up.y + 1.1, up.z);
+    } else if(mode === 'ride'){
+      routeDir(curU, D);
+      tPos.set(up.x - D.x * 6.6 - D.z * 1.4, up.y + 3.4, up.z - D.z * 6.6 + D.x * 1.4);
+      tLook.set(up.x + D.x * 3.5, up.y + 1.1, up.z + D.z * 3.5);
+    } else if(mode === 'finale'){
+      // din fața casei: se văd ușa, ghetuțele cu daruri (stânga) și Moș Nicolae (dreapta)
+      const h = houses[0], a = h.ry - 0.22 + Math.sin(T * 0.25) * 0.28, lx = -0.1, lz = h.D / 2 + 0.9;
+      const fx = h.x + Math.cos(h.ry) * lx + Math.sin(h.ry) * lz, fz = h.z - Math.sin(h.ry) * lx + Math.cos(h.ry) * lz;
+      tPos.set(fx + Math.sin(a) * 8.2, h.y + 3.4, fz + Math.cos(a) * 8.2);
+      tLook.set(fx, h.y + 1.2, fz);
+    } else if(mode === 'roam'){
+      const cp = Math.cos(roam.pitch);
+      tPos.set(up.x + Math.sin(roam.yaw) * roam.dist * cp, up.y + 1.2 + Math.sin(roam.pitch) * roam.dist, up.z + Math.cos(roam.yaw) * roam.dist * cp);
+      tLook.set(up.x, up.y + 1.3, up.z);
+    }
+    const k = camInit ? 1 - Math.exp(-dt * (mode === 'roam' ? 9 : 3.2)) : 1;
+    camInit = true;
+    camPos.lerp(tPos, k); camLook.lerp(tLook, k);
+    const gy = groundAt(camPos.x, camPos.z) + 0.7;
+    if(camPos.y < gy) camPos.y = gy;
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    applyView(1 - Math.exp(-dt * 7));
+  }
+
+  const lerpAngle = (a, b, t) => { const d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };
+
+  // ---------- Animația lui Moș Nicolae ----------
+  function animMos(dt, T, speed){
+    mos.walk += (clamp(speed / 1.3, 0, 1) - mos.walk) * (1 - Math.exp(-dt * 8));
+    mos.phase += dt * (2 + speed * 4.4);
+    const w = mos.walk, s = Math.sin(mos.phase), c = Math.cos(mos.phase);
+    mos.body.position.y = Math.abs(s) * 0.05 * w + Math.sin(T * 2.2) * 0.008 * (1 - w);
+    mos.body.rotation.z = s * 0.045 * w;
+    mos.armL.rotation.x = s * 0.6 * w;
+    mos.armR.rotation.x = -s * 0.18 * w;
+    mos.bootL.position.z = 0.08 + s * 0.16 * w; mos.bootL.position.y = 0.05 + Math.max(0, c) * 0.06 * w;
+    mos.bootR.position.z = 0.08 - s * 0.16 * w; mos.bootR.position.y = 0.05 + Math.max(0, -c) * 0.06 * w;
+    mos.sack.rotation.x = s * 0.06 * w;
+    if(mos.wave > 0){ mos.wave -= dt; mos.armL.rotation.z = -2.5 + Math.sin(T * 12) * 0.35; mos.armL.rotation.x = 0; }
+    else mos.armL.rotation.z += (-0.08 - mos.armL.rotation.z) * Math.min(1, dt * 8);
+    if(mos.jump > 0){ mos.jump = Math.max(0, mos.jump - dt); mos.body.position.y += Math.sin((1 - mos.jump / 0.7) * Math.PI) * 0.45; }
+    if(mos.shake > 0){ mos.shake -= dt; mos.head.rotation.y = Math.sin(T * 22) * 0.35 * Math.min(1, mos.shake * 3); } else mos.head.rotation.y *= 0.88;
+    if(mos.beard > 0){ mos.beard -= dt; mos.head.rotation.z = Math.sin(T * 28) * 0.22 * Math.min(1, mos.beard * 2.5); } else mos.head.rotation.z *= 0.85;
+  }
+
+  // ---------- Mersul de 5 secunde ----------
+  function spawnTreats(u0, u1){
+    treatsArr.forEach(t => { t.on = false; t.s.visible = false; });
+    for(let i = 0; i < 4; i++){
+      const t = treatsArr[i], u = lerp(u0, u1, 0.3 + i * 0.19), off = rr(0.7, 1.5) * (i % 2 ? 1 : -1);
+      routeAt(u, P); routeDir(u, D);
+      t.base.set(P.x - D.z * off, P.y + rr(1.35, 2.0), P.z + D.x * off);
+      t.u = u; t.on = true; t.got = 0; t.t = rr(0, 6); t.e = choice(TREATS);
+      t.s.material.map = tex(t.e); t.s.material.opacity = 1; t.s.material.needsUpdate = true;
+      t.s.visible = true; t.s.scale.setScalar(0.95); t.s.position.copy(t.base);
+    }
+  }
+  function updateTreats(dt){
+    treatsArr.forEach(t => {
+      if(!t.on) return;
+      t.t += dt;
+      if(t.got > 0){
+        t.got += dt;
+        const k = t.got / 0.45;
+        t.s.position.y += dt * 3; t.s.scale.setScalar(0.95 + k * 0.9); t.s.material.opacity = Math.max(0, 1 - k);
+        if(k >= 1){ t.on = false; t.s.visible = false; }
+        return;
+      }
+      t.s.position.set(t.base.x, t.base.y + Math.sin(t.t * 3) * 0.15, t.base.z);
+      t.s.material.rotation = Math.sin(t.t * 2) * 0.25;
+      if(t.u === 9) return; // darurile din ghetuțele lui Rebe rămân
+      if(!ride || (curU - t.u) * L > 4.5){ // după mers (sau după ce le-am depășit) dulciurile se topesc
+        t.s.material.opacity -= dt * 2.5;
+        if(t.s.material.opacity <= 0){ t.on = false; t.s.visible = false; }
+      }
+    });
+  }
+  function tapTreat(cx, cy){
+    const rect = canvas.getBoundingClientRect(), R = touchMode ? 66 : 50;
+    let best = null, bd = R * R;
+    treatsArr.forEach(t => {
+      if(!t.on || t.got || t.s.material.opacity < 0.5) return;
+      tmp.copy(t.s.position).project(camera);
+      if(tmp.z > 1) return;
+      const sx = rect.left + (tmp.x + 1) / 2 * rect.width, sy = rect.top + (1 - tmp.y) / 2 * rect.height, d = (sx - cx) ** 2 + (sy - cy) ** 2;
+      if(d < bd){ bd = d; best = {t: t, x: sx, y: sy}; }
+    });
+    if(!best) return null;
+    best.t.got = 0.0001;
+    burst(best.t.s.position, 0xffe066);
+    return {e: best.t.e, x: best.x, y: best.y};
+  }
+  function updateRide(dt){
+    ride.t += dt;
+    const k = clamp(ride.t / ride.dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, prevU = curU;
+    curU = lerp(ride.u0, ride.u1, e); curT = lerp(ride.t0, ride.t1, e);
+    const yaw = placeMos(curU);
+    mos.root.rotation.y = lerpAngle(mos.root.rotation.y, yaw, 1 - Math.exp(-dt * 9));
+    setFeet(curU);
+    const speed = Math.abs(curU - prevU) * L / Math.max(dt, 1e-4);
+    if(k >= 1){
+      const r = ride; ride = null;
+      setStop(r.t1);
+      if(r.done) r.done();
+    }
+    return speed;
+  }
+
+  // ---------- Finalul: Moș Nicolae ajunge la casa lui Rebe ----------
+  let finaleDone = null;
+  const fin = {from: new V3(), to: new V3(), gifts: 0};
+  function updateFinale(dt){
+    if(finaleT < 0) return 0;
+    finaleT += dt;
+    const h = houses[0];
+    let speed = 0;
+    if(finaleT < 2.4){
+      const k = clamp(finaleT / 2.4, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const prev = tmp2.copy(mos.root.position);
+      mos.root.position.lerpVectors(fin.from, fin.to, e);
+      mos.root.position.y = groundAt(mos.root.position.x, mos.root.position.z);
+      mos.root.rotation.y = lerpAngle(mos.root.rotation.y, Math.atan2(fin.to.x - fin.from.x, fin.to.z - fin.from.z), 1 - Math.exp(-dt * 8));
+      speed = prev.distanceTo(mos.root.position) / Math.max(dt, 1e-4);
+    } else {
+      mos.root.rotation.y = lerpAngle(mos.root.rotation.y, h.ry + Math.PI, 1 - Math.exp(-dt * 5));
+      const bx = h.x + Math.cos(h.ry) * -0.85 + Math.sin(h.ry) * (h.D / 2 + 0.55), bz = h.z - Math.sin(h.ry) * -0.85 + Math.cos(h.ry) * (h.D / 2 + 0.55);
+      const GIFTS = ['🍊', '🍬', '🍫', '🎁', '🍭', '🍪'];
+      while(fin.gifts < 6 && finaleT > 2.7 + fin.gifts * 0.45){
+        const t = treatsArr[fin.gifts], e = GIFTS[fin.gifts];
+        t.on = true; t.got = 0; t.u = 9; t.e = e; t.t = 0;
+        t.s.material.map = tex(e); t.s.material.opacity = 1; t.s.material.needsUpdate = true;
+        t.base.set(bx + (fin.gifts % 2 ? 0.25 : -0.25), h.y + 0.75 + Math.floor(fin.gifts / 2) * 0.42, bz + 0.1);
+        t.s.position.copy(t.base); t.s.scale.setScalar(0.62); t.s.visible = true;
+        burst(t.base, fin.gifts % 2 ? 0xff8fb1 : 0xffe066);
+        if(api.onGift) api.onGift(fin.gifts);
+        fin.gifts++;
+        if(fin.gifts === 1) mos.wave = 2.6;
+      }
+      glowBoost = Math.min(0.25, glowBoost + dt * 0.12);
+      if(finaleT > 6.8 && finaleDone){ const d = finaleDone; finaleDone = null; d(); }
+    }
+    treatsArr.forEach(t => { if(t.on && t.u === 9){ t.t += dt; t.s.position.y = t.base.y + Math.sin(t.t * 2.5) * 0.05; } });
+    return speed;
+  }
+
+  // ---------- Plimbarea liberă ----------
+  let lastLook = 0;
+  function updateRoam(dt){
+    let ix = roam.inX + ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+    let iy = roam.inY + ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
+    const m = Math.hypot(ix, iy);
+    if(m > 1){ ix /= m; iy /= m; }
+    const fx = -Math.sin(roam.yaw), fz = -Math.cos(roam.yaw), sx = Math.cos(roam.yaw), sz = -Math.sin(roam.yaw);
+    const sp = (keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 6;
+    const onIce = ((roam.x - LAKE.x) / LAKE.rx) ** 2 + ((roam.z - LAKE.z) / LAKE.rz) ** 2 < 1;
+    const acc = onIce ? 1.4 : 11;
+    roam.vx += ((fx * iy + sx * ix) * sp - roam.vx) * Math.min(1, acc * dt);
+    roam.vz += ((fz * iy + sz * ix) * sp - roam.vz) * Math.min(1, acc * dt);
+    let nx = roam.x + roam.vx * dt, nz = roam.z + roam.vz * dt;
+    for(const c of colliders){
+      const dx = nx - c.x, dz = nz - c.z, r = c.r + 0.35, d2 = dx * dx + dz * dz;
+      if(d2 < r * r && d2 > 1e-6){ const d = Math.sqrt(d2); nx = c.x + dx / d * r; nz = c.z + dz / d * r; }
+    }
+    roam.x = clamp(nx, -114, 114); roam.z = clamp(nz, -114, 114);
+    let gy = groundAt(roam.x, roam.z);
+    if(bridge){
+      const dx = roam.x - bridge.x, dz = roam.z - bridge.z, ca = Math.cos(bridge.ry), sa = Math.sin(bridge.ry);
+      if(Math.abs(dx * ca - dz * sa) < 1.7 && Math.abs(dx * sa + dz * ca) < 5.3) gy = Math.max(gy, bridge.y + 0.09);
+    }
+    if(onIce) gy = Math.max(gy, LAKE.y + 0.06);
+    roam.vy -= 22 * dt;
+    roam.y += roam.vy * dt;
+    if(roam.y <= gy || (roam.ground && roam.vy <= 0 && roam.y - gy < 0.35)){ roam.y = gy; roam.vy = 0; roam.ground = true; } else roam.ground = false;
+    if(roam.jump && roam.ground){ roam.vy = 7.6; roam.ground = false; }
+    roam.jump = false;
+    const spd = Math.hypot(roam.vx, roam.vz);
+    if(spd > 0.4 && (m > 0.1 || !onIce)) roam.heading = lerpAngle(roam.heading, Math.atan2(roam.vx, roam.vz), 1 - Math.exp(-dt * 10));
+    if(iy > 0.3 && performance.now() - lastLook > 1600) roam.yaw = lerpAngle(roam.yaw, roam.heading + Math.PI, 1 - Math.exp(-dt * 1.6));
+    mos.root.position.set(roam.x, roam.y, roam.z);
+    mos.root.rotation.y = roam.heading;
+    return onIce && m < 0.1 ? 0 : spd;
+  }
+  function throwBall(){
+    const b = balls.find(x => !x.on) || balls[0], fx = -Math.sin(roam.yaw), fz = -Math.cos(roam.yaw);
+    roam.heading = Math.atan2(fx, fz);
+    b.on = true; b.m.visible = true;
+    b.m.position.set(roam.x + fx * 0.6, roam.y + 1.55, roam.z + fz * 0.6);
+    b.v.set(fx * 12 + roam.vx, 5.5, fz * 12 + roam.vz);
+    mos.armR.rotation.x = -1.4;
+  }
+
+  // ---------- Bucla de desenare ----------
+  let last = performance.now(), lastRender = 0, T = 0, running = true;
+  const lampC = new C3();
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!running){ last = now; return; }
+    if(mode === 'wait' && touchMode && !ride && now - lastRender < 31) return; // cât rezolvăm, 30 de cadre pe secundă sunt destule
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now; lastRender = now; T += dt;
+    let speed = 0;
+    if(ride) speed = updateRide(dt);
+    else if(mode === 'roam') speed = updateRoam(dt);
+    else if(mode === 'finale') speed = updateFinale(dt);
+    else if(mode === 'wait'){
+      routeDir(curU, D);
+      const py = Math.atan2(D.x, D.z), cy = Math.atan2(camPos.x - mos.root.position.x, camPos.z - mos.root.position.z);
+      mos.root.rotation.y = lerpAngle(mos.root.rotation.y, lerpAngle(py, cy, 0.55), 1 - Math.exp(-dt * 3));
+    }
+    animMos(dt, T, speed);
+    updateTreats(dt);
+    // steluțe
+    if(spkT < 1.3){
+      spkT += dt;
+      for(let i = 0; i < SPK; i++){ const v = spkVel[i]; v.y -= 4 * dt; spkArr[i * 3] += v.x * dt; spkArr[i * 3 + 1] += v.y * dt; spkArr[i * 3 + 2] += v.z * dt; }
+      spkGeo.attributes.position.needsUpdate = true;
+      spkMat.opacity = Math.max(0, 1 - spkT / 1.3);
+    }
+    // ninsoarea urmează camera
+    snowBoost = Math.max(0, snowBoost - dt * 0.4);
+    const cx = camera.position.x, cyy = camera.position.y, cz = camera.position.z, fall = dt * (1 + snowBoost * 2);
+    for(let i = 0; i < SN; i++){
+      const j = i * 3;
+      snowArr[j] = cx - 36 + ((snowArr[j] + Math.sin(T * 0.7 + i) * 0.4 * dt - cx + 36) % 72 + 72) % 72;
+      snowArr[j + 1] = cyy - 10 + ((snowArr[j + 1] - snowSp[i] * fall - cyy + 10) % 34 + 34) % 34;
+      snowArr[j + 2] = cz - 36 + ((snowArr[j + 2] - cz + 36) % 72 + 72) % 72;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+    snowMat.size = 0.2 + snowBoost * 0.08;
+    // fum, roata morii, animale, stâlpul de lumină
+    puffs.forEach(p => { p.t += dt * 0.22; if(p.t > 1) p.t -= 1; p.s.position.set(p.x + Math.sin(p.t * 3 + p.x) * 0.3, p.y + p.t * 3.2, p.z); p.s.scale.setScalar(0.5 + p.t * 1.7); p.s.material.opacity = 0.5 * (1 - p.t); });
+    wheel.children[0].rotation.z -= dt * 0.9;
+    deer.forEach(d => { const k = Math.sin(T * 0.5 + d.ph); d.h.rotation.z = -0.95 * smooth(0.2, 0.6, k); });
+    rabbits.forEach(r => {
+      r.a += r.sp * dt;
+      const x = r.cx + Math.cos(r.a) * r.r, z = r.cz + Math.sin(r.a) * r.r;
+      r.m.position.set(x, groundAt(x, z) + Math.abs(Math.sin(T * 6 + r.cx)) * 0.22, z);
+      r.m.rotation.y = Math.atan2(-Math.sin(r.a) * r.sp, Math.cos(r.a) * r.sp);
+    });
+    balls.forEach(b => {
+      if(!b.on) return;
+      b.v.y -= 18 * dt; b.m.position.addScaledVector(b.v, dt);
+      if(b.m.position.y < groundAt(b.m.position.x, b.m.position.z) + 0.1){ b.on = false; b.m.visible = false; burst(b.m.position, 0xffffff); }
+    });
+    beacon.visible = beaconStar.visible = mode === 'ride' && curT < TOTAL;
+    if(beacon.visible){
+      const bd = Math.hypot(mos.root.position.x - beacon.position.x, mos.root.position.z - beacon.position.z), bf = smooth(1.2, 4.5, bd);
+      beacon.material.opacity = (0.16 + 0.09 * Math.sin(T * 3)) * bf;
+      beaconStar.material.opacity = 0.3 + 0.7 * bf;
+      beaconStar.position.y = beacon.position.y - 1 + Math.sin(T * 2) * 0.25;
+      beaconStar.material.rotation = Math.sin(T) * 0.3;
+    }
+    if(!ride && mode === 'wait' && curT < TOTAL){ // felinarul următoarei opriri clipește
+      lamps.setColorAt(Math.round(curT), lampC.set(0xff3355).lerp(cB.set(0xffffff), 0.5 + 0.5 * Math.sin(T * 5)));
+      lamps.instanceColor.needsUpdate = true;
+    }
+    applyPalette(mode === 'roam' || mode === 'finale' ? TOTAL : curT);
+    sky.position.copy(camera.position); stars3.position.copy(camera.position);
+    moon.position.set(camera.position.x - 160, camera.position.y + 170, camera.position.z - 260);
+    updateCamera(dt, T);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; });
+  canvas.addEventListener('webglcontextrestored', () => { running = true; });
+
+  // ---------- Ce poate face restul jocului cu lumea ----------
+  const api = {
+    ok: true,
+    setStop: setStop,
+    setMode(m){ mode = m; if(m !== 'roam') roam.on = false; },
+    walk(from, to, dur, done){
+      mode = 'ride';
+      ride = {u0: wayU[from], u1: wayU[to], t0: from, t1: to, t: 0, dur: dur, done: done};
+      spawnTreats(ride.u0, ride.u1);
+      mos.beard = 0.9; snowBoost = 1;
+    },
+    tap: tapTreat,
+    celebrate(){ mos.jump = 0.7; mos.wave = 1.6; burst(tmp.copy(mos.root.position).setY(mos.root.position.y + 1.7)); },
+    oops(){ mos.shake = 0.6; },
+    wave(){ mos.wave = 1.8; },
+    cover(b, r, t){ tB = b; tR = r; tT = t || 0; },
+    finale(done){
+      mode = 'finale'; finaleT = 0; finaleDone = done; fin.gifts = 0; glowBoost = 0;
+      setStop(TOTAL);
+      const h = houses[0];
+      fin.from.copy(mos.root.position);
+      const lx = 1.05, lz = h.D / 2 + 1.2;
+      fin.to.set(h.x + Math.cos(h.ry) * lx + Math.sin(h.ry) * lz, h.y, h.z - Math.sin(h.ry) * lx + Math.cos(h.ry) * lz);
+      treatsArr.forEach(t => { t.on = false; t.s.visible = false; });
+    },
+    roamStart(){
+      mode = 'roam'; roam.on = true;
+      const p = mos.root.position;
+      roam.x = p.x; roam.z = p.z; roam.y = p.y; roam.vx = roam.vz = roam.vy = 0;
+      roam.heading = mos.root.rotation.y; roam.yaw = roam.heading + Math.PI; roam.pitch = 0.36;
+      beacon.visible = beaconStar.visible = false; tB = tR = 0;
+    },
+    roamInput(x, y){ roam.inX = x; roam.inY = y; },
+    roamJump(){ roam.jump = true; },
+    roamLook(dx, dy){ roam.yaw -= dx * 0.0065; roam.pitch = clamp(roam.pitch + dy * 0.004, 0.06, 1.15); lastLook = performance.now(); },
+    roamZoom(f){ roam.dist = clamp(roam.dist * f, 4.5, 16); },
+    throwBall: throwBall,
+    keys: keys,
+    setNight(b){ palOverride = b == null ? null : b ? 4 : 1; },
+    place(){
+      const p = mos.root.position, h = houses[0], d = (x, z) => Math.hypot(p.x - x, p.z - z);
+      if(d(h.door.x, h.door.z) < 4.5) return 'rebe';
+      if(d(SQUARE.x, SQUARE.z) < 8) return 'tree';
+      if(((p.x - LAKE.x) / LAKE.rx) ** 2 + ((p.z - LAKE.z) / LAKE.rz) ** 2 < 1) return 'ice';
+      if(d(CAB.x, CAB.z) < 8) return 'cabin';
+      if(d(MILL.x, MILL.z) < 8) return 'mill';
+      if(bridge && d(bridge.x, bridge.z) < 5.5) return 'bridge';
+      if(d(HILL.x, HILL.z) < 7) return 'hill';
+      return null;
+    },
+    mosXZ(){ return [mos.root.position.x, mos.root.position.z]; },
+    curU(){ return curU; },
+    wayU: wayU,
+    pause(b){ running = !b; if(!b) last = performance.now(); },
+    reset(){
+      ride = null; finaleT = -1; finaleDone = null; glowBoost = 0; palOverride = null; snowBoost = 0;
+      roam.on = false; roam.inX = roam.inY = 0; roam.jump = false;
+      for(const k in keys) keys[k] = false;
+      mos.wave = mos.jump = mos.shake = mos.beard = 0;
+      treatsArr.forEach(t => { t.on = false; t.s.visible = false; });
+      balls.forEach(b => { b.on = false; b.m.visible = false; });
+    },
+    map: {
+      route: rPts.map((p, i) => [p.x, p.z, i / NS_]).filter((p, i) => i % 4 === 0 || i === NS_),
+      way: way.map(p => [p.x, p.z]),
+      lake: {x: LAKE.x, z: LAKE.z, rx: LAKE.rx, rz: LAKE.rz},
+      river: Array.from({length: 67}, (_, i) => { const z = -132 + i * 4; return [riverX(z), z]; }),
+      trees: trees.filter((t, i) => i % 2 === 0).map(t => [t.x, t.z]),
+      houses: houses.map(h => [h.x, h.z, h.rebe ? 1 : 0]),
+      hill: [HILL.x, HILL.z], mill: [MILL.x, MILL.z], bridge: bridge ? [bridge.x, bridge.z] : null,
+      cabin: [CAB.x, CAB.z], square: [SQUARE.x, SQUARE.z], size: 120
+    }
+  };
+  return api;
+}
+
+
+
+// =====================================================================
+//  Partea 3: povestea expediției — ecrane, hartă, mersul și plimbarea
+// =====================================================================
+const ov = $('ov'), ovCard = $('ovCard'), rideTip = $('rideTip');
+let state = 'loading';
+function setState(v){ state = v; document.body.dataset.state = v; }
+rideTip.textContent = touchMode ? 'Atinge dulciurile ca să le pui în sac! 🍬' : 'Dă click pe dulciuri ca să le pui în sac! 🍬';
+function openCard(nodes, cls){
+  ovCard.className = 'card' + (cls ? ' ' + cls : '');
+  ovCard.replaceChildren.apply(ovCard, nodes);
+  ov.hidden = false; ov.scrollTop = 0;
+}
+function closeCard(){ ov.hidden = true; }
+function btnRow(list){ const b = el('div', 'btns'); list.forEach(x => b.appendChild(x)); return b; }
+const landscape = () => window.matchMedia('(orientation:landscape) and (min-width:520px)').matches;
+function updateCover(){
+  if(!W) return;
+  const up = !sheet.classList.contains('down');
+  W.cover(up && !landscape() ? sheet.offsetHeight : 0, up && landscape() ? sheet.offsetWidth : 0, up ? $('hud').getBoundingClientRect().bottom : 0);
+}
+if(window.ResizeObserver) new ResizeObserver(updateCover).observe(sheet);
+window.addEventListener('resize', () => { updateCover(); drawMini(); });
+
+// ---------- Harta (mică, în colț, și mare) ----------
+const mini = $('minimap');
+function drawMap(cv, big){
+  const g = cv.getContext('2d'), S = cv.width, m = W && W.map;
+  g.clearRect(0, 0, S, S);
+  const bg = g.createLinearGradient(0, 0, 0, S);
+  bg.addColorStop(0, '#f8fbff'); bg.addColorStop(1, '#e3eefb');
+  g.fillStyle = bg; g.fillRect(0, 0, S, S);
+  if(!m) return;
+  const X = x => (x + 125) / 250 * S, Y = z => (z + 125) / 250 * S, k = S / 250;
+  g.fillStyle = '#c7d2e3';
+  for(let i = 0; i < 26; i++){
+    const t = i / 26 * S;
+    [[t, 0, 1], [t, S, -1]].forEach(p => { g.beginPath(); g.moveTo(p[0] - 9 * k, p[1]); g.lineTo(p[0], p[1] + p[2] * 15 * k); g.lineTo(p[0] + 9 * k, p[1]); g.fill(); });
+    [[0, t, 1], [S, t, -1]].forEach(p => { g.beginPath(); g.moveTo(p[0], p[1] - 9 * k); g.lineTo(p[0] + p[2] * 15 * k, p[1]); g.lineTo(p[0], p[1] + 9 * k); g.fill(); });
+  }
+  g.fillStyle = 'rgba(167,216,255,.9)';
+  g.beginPath(); g.ellipse(X(m.lake.x), Y(m.lake.z), m.lake.rx * k, m.lake.rz * k, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#7cc6f2'; g.lineWidth = Math.max(2, 4 * k); g.lineCap = 'round';
+  g.beginPath(); m.river.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  g.fillStyle = 'rgba(203,213,225,.7)';
+  g.beginPath(); g.arc(X(m.hill[0]), Y(m.hill[1]), 13 * k, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#3f7d4e';
+  m.trees.forEach(t => { const x = X(t[0]), y = Y(t[1]); g.beginPath(); g.moveTo(x, y - 2.6 * k); g.lineTo(x + 1.8 * k, y + 1.6 * k); g.lineTo(x - 1.8 * k, y + 1.6 * k); g.fill(); });
+  m.houses.forEach(h => { g.fillStyle = h[2] ? '#ec4899' : '#b45309'; g.fillRect(X(h[0]) - 2.2 * k, Y(h[1]) - 2.2 * k, 4.4 * k, 4.4 * k); });
+  const u = W.curU();
+  g.setLineDash([5 * k, 4 * k]); g.strokeStyle = '#94a3b8'; g.lineWidth = Math.max(1.5, 2.2 * k);
+  g.beginPath(); m.route.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  g.setLineDash([]); g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(2.5, 3.6 * k);
+  const mp = W.mosXZ();
+  g.beginPath();
+  let started = false;
+  for(const p of m.route){ if(p[2] > u) break; if(started) g.lineTo(X(p[0]), Y(p[1])); else { g.moveTo(X(p[0]), Y(p[1])); started = true; } }
+  if(started && state !== 'roam'){ g.lineTo(X(mp[0]), Y(mp[1])); g.stroke(); }
+  if(big){
+    m.way.forEach((w, i) => {
+      if(!i) return;
+      g.fillStyle = i <= pos ? '#f59e0b' : i === pos + 1 ? '#ef4444' : '#ffffff';
+      g.strokeStyle = '#475569'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(X(w[0]), Y(w[1]), (i % PER === 0 ? 4.2 : 2.8) * k, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
+    g.font = `${Math.round(13 * k)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    [['🏔️', m.cabin, -9], ['🧊', [m.lake.x, m.lake.z], 0], ['🌉', m.bridge, -8], ['🌾', m.mill, 8], ['🛷', m.hill, 0], ['🎄', m.square, 0]].forEach(l => {
+      if(l[1]) g.fillText(l[0], X(l[1][0]) + l[2] * k, Y(l[1][1]) - 8 * k);
+    });
+    g.font = `${Math.round(9 * k)}px Fredoka, sans-serif`; g.fillStyle = '#1e3a8a';
+    RP.CHAPTERS.forEach((c, i) => { const w = m.way[i * PER + 5]; g.fillText(c.icon + ' ' + (i + 1), X(w[0]), Y(w[1]) + 10 * k); });
+  }
+  const em = (s, x, y, sz) => { g.font = `${Math.round(sz)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+  const reb = m.houses.find(h => h[2]);
+  if(reb) em('🏠', X(reb[0]), Y(reb[1]) - (big ? 10 : 4) * k * 2, big ? 26 * k : Math.max(14, 30 * k));
+  g.fillStyle = '#fff'; g.strokeStyle = '#dc2626'; g.lineWidth = big ? 3 : 2.5;
+  g.beginPath(); g.arc(X(mp[0]), Y(mp[1]), big ? 6.5 * k : Math.max(5, 9 * k), 0, Math.PI * 2); g.fill(); g.stroke();
+  em('🎅', X(mp[0]), Y(mp[1]) - (big ? 13 * k : 0), big ? 22 * k : Math.max(12, 18 * k));
+}
+let miniT = 0;
+function drawMini(){
+  if(!W){ mini.style.display = 'none'; $('minimapLbl').style.display = 'none'; return; }
+  const d = Math.min(2, window.devicePixelRatio || 1), s = Math.round(mini.clientWidth * d) || 96;
+  if(mini.width !== s){ mini.width = s; mini.height = s; }
+  drawMap(mini, false);
+}
+function miniLoop(t){
+  if(state === 'ride' || state === 'roam' || state === 'finale'){ if(t - miniT > 140){ miniT = t; drawMini(); } requestAnimationFrame(miniLoop); }
+}
+function openMap(back, title){
+  const cv = el('canvas'), wrap = el('div', 'mapwrap');
+  cv.width = cv.height = 720;
+  wrap.appendChild(cv);
+  const left = TOTAL - pos;
+  const txt = pos >= TOTAL ? 'Moș Nicolae a ajuns la copii! 🎉' : pos === 0 ? `Moș Nicolae pleacă din căsuța din munți. Are de trecut prin ${RP.de(TOTAL, 'opriri')} până la copii! 🏘️`
+    : `Moș Nicolae a trecut de ${RP.de(pos, pos === 1 ? 'oprire' : 'opriri')}. Mai are ${RP.de(left, left === 1 ? 'oprire' : 'opriri')} până la copii! 🏘️`;
+  openCard([el('h2', null, title || '🗺️ Harta expediției'), wrap, el('p', 'maptxt', txt),
+    el('p', null, '🔴 Linia roșie: pe unde a mers Moș Nicolae. ⚪ Punctele albe: opririle care urmează.'),
+    btnRow([btn('btn green', state === 'ride' ? 'Mergem mai departe! ▶' : state === 'roam' || state === 'problem' ? 'Închide harta ✖' : '◀ Înapoi', () => { if(back) back(); else closeCard(); })])]);
+  if(W) drawMap(cv, true);
+}
+$('tripBtn').addEventListener('click', () => {
+  if(state === 'problem') openMap(closeCard);
+  else if(state === 'roam') roamMenu();
+});
+mini.addEventListener('click', () => $('tripBtn').click());
+$('muteBtn').addEventListener('click', () => { muted = !muted; lsSet('rebe_muted', muted ? '1' : '0'); renderHUD(); if(!muted) snd.tick(); });
+
+// ---------- Ecranul de start ----------
+function showTitle(){
+  setState('title');
+  document.body.classList.remove('roaming');
+  showSheet(false); hush(); rideTip.classList.remove('on');
+  if(W){ W.setMode('title'); W.setStop(pos); }
+  updateCover(); renderHUD(); drawMini();
+  const done = pos >= TOTAL, list = [];
+  if(done && !finishedOnce){ // problema 50 e rezolvată, dar Moș n-a apucat să umple ghetuțele (ex. pagina s-a reîncărcat)
+    list.push(btn('btn green', '🎁 Mergem la Rebe acasă!', begin));
+    list.push(btn('btn white', '🗺️ Harta expediției', () => openMap(showTitle)));
+  } else if(done){
+    list.push(btn('btn green', '🚶 Plimbă-te prin lume', startRoam));
+    list.push(btn('btn blue', '🗺️ Harta expediției', () => openMap(showTitle)));
+    list.push(btn('btn white', '🔁 Pornește o expediție nouă', confirmReset));
+  } else if(pos > 0){
+    list.push(btn('btn green', `▶ Continuăm (oprirea ${pos + 1} din ${TOTAL})`, begin));
+    list.push(btn('btn blue', '🗺️ Harta expediției', () => openMap(showTitle)));
+    if(finishedOnce) list.push(btn('btn white', '🚶 Plimbă-te prin lume', startRoam));
+    list.push(btn('btn white', '🔁 Începem de la capăt', confirmReset));
+  } else {
+    list.push(btn('btn green', '▶ Pornim la drum!', begin));
+    if(finishedOnce) list.push(btn('btn white', '🚶 Plimbă-te prin lume', startRoam));
+  }
+  openCard([el('div', 'big', '🎅'), el('h1', null, 'Expediția lui Moș Nicolae'),
+    el('p', null, 'În noaptea de 5 spre 6 decembrie, Moș Nicolae pleacă din căsuța lui din munți ca să umple ghetuțele copiilor. Drumul are 50 de opriri: prin pădure, pe lângă lacul înghețat, peste pod, peste dealul cu sănii, până în satul copiilor.'),
+    el('p', null, 'La fiecare oprire, Rebe îl ajută rezolvând o problemă. Apoi Moș Nicolae merge mai departe! ❄️'),
+    btnRow(list)]);
+}
+function confirmReset(){
+  openCard([el('div', 'big', '🔁'), el('h2', null, 'Pornim o expediție nouă?'),
+    el('p', null, 'Moș Nicolae se întoarce la căsuța din munți, iar problemele vor fi altele. Stelele câștigate rămân ale tale! ⭐'),
+    btnRow([btn('btn green', 'Da, pornim!', doReset), btn('btn white', 'Nu, înapoi', showTitle)])]);
+}
+function doReset(){
+  pos = 0; firstTry = 0; gameStars = 0; treats = 0;
+  lsSet('rebe12_pos', 0); lsSet('rebe12_first', 0); lsSet('rebe12_stars', 0); lsSet('rebe12_treats', 0);
+  renderHUD();
+  begin();
+}
+function begin(){
+  closeCard();
+  document.body.classList.remove('roaming');
+  snd.bells();
+  if(W){ W.setMode('wait'); W.setStop(pos); }
+  if(pos >= TOTAL){ finale(); return; }
+  if(pos % PER === 0) showChapter();
+  else { say('Bine ai revenit, Rebe! Hai să continuăm! 🎅', 3500); nextProblem(); }
+}
+function showChapter(){
+  setState('chapter');
+  const c = Math.floor(pos / PER), ch = RP.CHAPTERS[c];
+  showSheet(false); updateCover();
+  if(W) W.setMode('wait');
+  const ul = el('ul');
+  ch.tips.forEach(t => ul.appendChild(el('li', null, t)));
+  const nodes = [el('div', 'big', ch.icon), el('h2', null, `Capitolul ${c + 1} din 5: ${ch.name}`), el('p', null, ch.title + ' 🤔'), ul];
+  if(c === 0){
+    nodes.push(el('p', null, 'La fiecare problemă facem la fel:'));
+    const g = el('div', 'steps4');
+    ['1️⃣ Citim problema', '2️⃣ Alegem operația', '3️⃣ Calculăm', '4️⃣ Scriem răspunsul'].forEach(t => g.appendChild(el('div', null, t)));
+    nodes.push(g);
+  }
+  nodes.push(btnRow([btn('btn green', 'Am înțeles! ▶', () => { closeCard(); nextProblem(); }), btn('btn white', '🗺️ Unde suntem pe hartă?', () => openMap(showChapter))]));
+  openCard(nodes);
+}
+function nextProblem(){
+  setState('problem');
+  if(W){ W.setStop(pos); W.setMode('wait'); }
+  renderHUD(); drawMini();
+  startProblem();
+  updateCover();
+  maybeBonus(500);
+}
+
+// ---------- Mersul de 5 secunde ----------
+goBtn.addEventListener('click', () => {
+  if(state !== 'problem' || !locked) return;
+  startRide();
+});
+function startRide(){
+  setState('ride');
+  showSheet(false); updateCover();
+  if(!W){ afterRide(); return; }
+  rideTip.classList.add('on');
+  snd.bells();
+  say(choice(['Ho-ho-ho! Mergem mai departe! ❄️', 'Îmi scutur barba… și ninge! ❄️', 'Hai, la drum! Copiii ne așteaptă! 🎁']), 2600);
+  requestAnimationFrame(miniLoop);
+  W.walk(pos - 1, pos, 5, () => { rideTip.classList.remove('on'); afterRide(); });
+}
+function afterRide(){
+  drawMini();
+  if(pos >= TOTAL){ finale(); return; }
+  if(pos % PER === 0){
+    snd.fanfare();
+    openMap(showChapter, `🎉 Am trecut de ${RP.CHAPTERS[pos / PER - 1].name}!`);
+  } else nextProblem();
+}
+function flyToSack(e, x, y){
+  const f = el('div', 'fly', e), t = $('sackPill').getBoundingClientRect();
+  f.style.left = (x - 17) + 'px'; f.style.top = (y - 20) + 'px';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    f.style.transform = `translate(${t.left + t.width / 2 - x}px, ${t.top + t.height / 2 - y}px) scale(.45)`;
+    f.style.opacity = '0.3';
+  }));
+  setTimeout(() => { f.remove(); renderHUD(); bump($('sackPill')); }, 720);
+}
+function collectTreat(r){
+  treats++;
+  lsSet('rebe12_treats', treats);
+  snd.pop();
+  flyToSack(r.e, r.x, r.y);
+  if(treats % 10 === 0){ addStars(1); say('Sacul cu dulciuri s-a umplut! +1 ⭐', 2600); }
+}
+
+// ---------- Finalul și diploma ----------
+function finale(){
+  setState('finale');
+  showSheet(false); updateCover();
+  if(!W){ showDiploma(); return; }
+  say('Am ajuns la casa lui Rebe! Să umplem ghetuțele! 🎁', 5000);
+  W.onGift = () => snd.pop();
+  requestAnimationFrame(miniLoop);
+  W.finale(() => { snd.fanfare(); showDiploma(); });
+}
+function showDiploma(){
+  finishedOnce = true;
+  lsSet('rebe12_done', '1');
+  const st = el('div', 'stats');
+  [`✅ ${firstTry} din ${TOTAL} din prima`, `⭐ ${gameStars} stele`, `🍬 ${treats} dulciuri strânse`].forEach(t => st.appendChild(el('span', null, t)));
+  const home = el('a', 'btn white', '🏠 Înapoi la jocuri');
+  home.href = 'rebe.html'; home.style.textDecoration = 'none';
+  openCard([el('div', 'big', '🎅🎁'), el('h1', null, 'Diplomă de ajutor al lui Moș Nicolae'),
+    el('p', null, 'Rebe l-a ajutat pe Moș Nicolae să ajungă la toți copiii din sat. Toate ghetuțele sunt pline de daruri! Mulțumesc, Rebe! 💖'),
+    st, btnRow([btn('btn green', '🚶 Plimbă-te prin lume', startRoam), btn('btn blue', '🔁 Pornește o expediție nouă', confirmReset), home])], 'diploma');
+  maybeBonus(1200);
+}
+
+// ---------- Plimbarea liberă ----------
+const PLACES = {rebe: 'Ghetuțele lui Rebe sunt pline de daruri! 🎁', tree: 'Ce brad frumos! Luminițele strălucesc! 🎄', ice: 'Pe gheață alunecăm! ⛸️',
+  cabin: 'Aici e căsuța lui Moș Nicolae! 🏔️', mill: 'Roata morii se învârte! 🌾', bridge: 'Podul de lemn peste râu! 🌉', hill: 'Ce priveliște de pe deal! 🛷'};
+let night = true, lastPlace = null, placeT = 0;
+function startRoam(){
+  closeCard();
+  if(!W){ showTitle(); return; }
+  setState('roam');
+  document.body.classList.add('roaming');
+  showSheet(false); hush();
+  W.setStop(TOTAL);
+  W.setNight(night);
+  W.roamStart();
+  updateCover(); drawMini();
+  requestAnimationFrame(miniLoop);
+  const tip = $('roamTip');
+  tip.textContent = touchMode ? 'Trage de cerc ca să mergi · glisează pe ecran ca să te uiți' : 'W A S D sau săgețile: mergi · Space: sari · F: bulgăre · mouse: privești';
+  tip.style.opacity = '1';
+  setTimeout(() => { tip.style.opacity = '0'; }, 7000);
+  say('Acum te poți plimba prin lume! Atinge 🎅 sus ca să te întorci. ❄️', 5000);
+}
+function roamMenu(){
+  openCard([el('div', 'big', '🚶'), el('h2', null, 'Plimbarea prin lume'),
+    btnRow([
+      btn('btn green', '▶ Continuă plimbarea', closeCard),
+      btn('btn blue', night ? '☀️ Fă să fie zi' : '🌙 Fă să fie noapte', () => { night = !night; W.setNight(night); closeCard(); }),
+      btn('btn white', '🗺️ Harta', () => openMap(roamMenu)),
+      btn('btn white', '🏁 Înapoi la expediție', () => { if(W){ W.setNight(null); } showTitle(); })
+    ])]);
+}
+function roamPlaces(){
+  if(state !== 'roam' || !W) return;
+  const p = W.place();
+  if(p && p !== lastPlace && performance.now() - placeT > 2500){ say(PLACES[p], 3500); placeT = performance.now(); }
+  lastPlace = p;
+}
+setInterval(roamPlaces, 500);
+// joystick
+const joy = $('joy'), knob = $('joyKnob');
+let joyId = null, jcx = 0, jcy = 0;
+function moveJoy(e){
+  let dx = e.clientX - jcx, dy = e.clientY - jcy;
+  const R = 46, m = Math.hypot(dx, dy);
+  if(m > R){ dx *= R / m; dy *= R / m; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  if(W) W.roamInput(dx / R, -dy / R);
+}
+joy.addEventListener('pointerdown', e => {
+  e.preventDefault(); joyId = e.pointerId;
+  try{ joy.setPointerCapture(joyId); }catch(err){}
+  const r = joy.getBoundingClientRect(); jcx = r.left + r.width / 2; jcy = r.top + r.height / 2;
+  moveJoy(e);
+});
+joy.addEventListener('pointermove', e => { if(e.pointerId === joyId) moveJoy(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => joy.addEventListener(ev, e => {
+  if(e.pointerId !== joyId) return;
+  joyId = null; knob.style.transform = '';
+  if(W) W.roamInput(0, 0);
+}));
+$('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); if(W) W.roamJump(); });
+$('ballBtn').addEventListener('pointerdown', e => { e.preventDefault(); if(W){ W.throwBall(); tone(300, 0.12, 'triangle', 0.08); } });
+// atingeri pe lume: dulciuri în timpul mersului, privit în jur la plimbare
+const canvasEl = $('world'), drags = new Map();
+canvasEl.addEventListener('pointerdown', e => {
+  if(!W) return;
+  if(state === 'ride'){ const r = W.tap(e.clientX, e.clientY); if(r) collectTreat(r); return; }
+  if(state === 'roam'){ drags.set(e.pointerId, {x: e.clientX, y: e.clientY}); try{ canvasEl.setPointerCapture(e.pointerId); }catch(err){} }
+});
+canvasEl.addEventListener('pointermove', e => {
+  const d = drags.get(e.pointerId);
+  if(!d || state !== 'roam') return;
+  W.roamLook(e.clientX - d.x, e.clientY - d.y);
+  d.x = e.clientX; d.y = e.clientY;
+});
+['pointerup', 'pointercancel'].forEach(ev => canvasEl.addEventListener(ev, e => drags.delete(e.pointerId)));
+canvasEl.addEventListener('wheel', e => { if(state === 'roam' && W){ e.preventDefault(); W.roamZoom(e.deltaY > 0 ? 1.1 : 0.9); } }, {passive: false});
+const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
+document.addEventListener('keydown', e => {
+  if(state !== 'roam' || !W || !ov.hidden) return;
+  if(GAME_KEYS.indexOf(e.code) >= 0){ W.keys[e.code] = true; e.preventDefault(); }
+  if(e.code === 'Space'){ W.roamJump(); e.preventDefault(); }
+  if(e.code === 'KeyF' && !e.repeat){ W.throwBall(); tone(300, 0.12, 'triangle', 0.08); }
+});
+document.addEventListener('keyup', e => { if(W && GAME_KEYS.indexOf(e.code) >= 0) W.keys[e.code] = false; });
+window.addEventListener('blur', () => { if(W) GAME_KEYS.forEach(k => { W.keys[k] = false; }); });
+
+// ---------- Pentru teste, din consola browserului ----------
+// mos.nivel(23) – sari la oprirea 23 · mos.capitol(3) – începutul capitolului 3 · mos.final() – finalul · mos.nivel() – unde suntem
+function jumpTo(p){
+  if(W) W.reset();
+  rideTip.classList.remove('on');
+  document.body.classList.remove('roaming');
+  closeCard(); hush();
+  pos = Math.max(0, Math.min(TOTAL, p));
+  lsSet('rebe12_pos', pos);
+  if(W){ W.setMode('wait'); W.setStop(pos); }
+  renderHUD(); drawMini();
+  if(pos >= TOTAL) finale();
+  else if(pos % PER === 0) showChapter();
+  else nextProblem();
+}
+window.mos = {
+  nivel(n){
+    if(n == null){ console.info(`🎅 Moș Nicolae e la oprirea ${Math.min(pos + 1, TOTAL)} din ${TOTAL}${pos >= TOTAL ? ' (expediția e gata)' : ''}.`); return Math.min(pos + 1, TOTAL); }
+    n = Math.round(Number(n));
+    if(!(n >= 1 && n <= TOTAL)){ console.warn(`Alege o oprire de la 1 la ${TOTAL}. Pentru final: mos.final()`); return; }
+    jumpTo(n - 1);
+    return `Oprirea ${n} din ${TOTAL}`;
+  },
+  capitol(c){
+    c = Math.round(Number(c));
+    if(!(c >= 1 && c <= RP.CHAPTERS.length)){ console.warn(`Alege un capitol de la 1 la ${RP.CHAPTERS.length}.`); return; }
+    jumpTo((c - 1) * PER);
+    return `Capitolul ${c}: ${RP.CHAPTERS[c - 1].name}`;
+  },
+  final(){ jumpTo(TOTAL); return 'Moș Nicolae ajunge la casa lui Rebe 🎁'; }
+};
+console.info('%c🎅 Teste: mos.nivel(23) – oprirea 23 · mos.capitol(3) – capitolul 3 · mos.final() – finalul · mos.nivel() – unde suntem', 'color:#b91c1c;font-weight:bold');
+
+// ---------- Pornirea ----------
+renderHUD();
+drawMini();
+showTitle();
+
+</script>
+</body>
+</html>
