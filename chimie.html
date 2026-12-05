@@ -449,7 +449,7 @@
   <div class="mc-win tab-win" role="dialog" aria-modal="true">
     <div class="win-head"><span class="win-title">🧩 Tabelul periodic extins (din cer)</span><button type="button" class="x-btn" id="tableClose" title="Închide (Esc)">✖</button></div>
     <div class="attach-bar">
-      <div class="rd" style="font-size:14px">Alege un element sau o substanță din rucsac, apoi atinge <b>locul lui corect</b>: elementele în căsuța lor din tabel, substanțele pe rândul clasei lor.</div>
+      <div class="rd" style="font-size:14px">Alege un element sau o substanță din rucsac, apoi atinge <b>locul lui corect</b>: elementele în căsuța lor din tabel, substanțele pe rândul clasei lor. Căsuțele sunt <b>goale</b> – simbolul apare abia când pui elementul unde trebuie!</div>
       <div class="chips" id="attachList" style="margin-top:6px"></div>
       <div class="attach-msg" id="attachMsg"></div>
     </div>
@@ -483,7 +483,7 @@
     <h3>🧩 Tabelul din cer</h3>
     <ul>
       <li>Sus, pe cer, plutește <b>Tabelul periodic extins</b>. Atașează-i toate cele 49 de elemente ale lumii și cele 52 de substanțe din Caiet (tasta <kbd>T</kbd>).</li>
-      <li>Elementul îl pui în căsuța lui (perioadă + grupă), substanța pe rândul clasei ei (oxid, acid, bază, sare…). Când îl completezi… se întâmplă ceva!</li>
+      <li>Căsuțele tabelului sunt goale: trebuie să știi unde stă fiecare element (perioadă + grupă). Simbolul apare abia după ce îl pui corect. Substanța o pui pe rândul clasei ei (oxid, acid, bază, sare…). Când îl completezi… se întâmplă ceva!</li>
     </ul>
     <h3>🖱️ Comenzi</h3>
     <ul>
@@ -1971,10 +1971,11 @@ function drawSkyTable(){
     if(lit){g.fillStyle=CATS[catOf(z)].c;g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.7)';g.stroke();}
     else if(e){g.fillStyle='#2a2c48';g.fill();g.setLineDash([10,8]);g.lineWidth=3;g.strokeStyle='#8a8cc0';g.stroke();g.setLineDash([]);}
     else {g.fillStyle='rgba(40,42,64,.55)';g.fill();}
-    g.fillStyle=lit?'#1c1c28':e?'#7a7cb0':'rgba(120,122,150,.35)';
-    g.font='bold 44px Fredoka, sans-serif';g.fillText(PT_SYM[z-1],x+w/2,y+h/2+4);
-    g.font='20px Fredoka, sans-serif';g.textAlign='left';g.fillText(String(z),x+8,y+18);g.textAlign='center';
-    if(lit){g.font='15px Fredoka, sans-serif';g.fillText(PT_NAME[z-1],x+w/2,y+h-14);}
+    if(lit){
+      g.fillStyle='#1c1c28';g.font='bold 44px Fredoka, sans-serif';g.fillText(PT_SYM[z-1],x+w/2,y+h/2+4);
+      g.font='20px Fredoka, sans-serif';g.textAlign='left';g.fillText(String(z),x+8,y+18);g.textAlign='center';
+      g.font='15px Fredoka, sans-serif';g.fillText(PT_NAME[z-1],x+w/2,y+h-14);
+    } else if(e){g.fillStyle='#5a5c88';g.font='bold 40px Fredoka, sans-serif';g.fillText('?',x+w/2,y+h/2+4);}
   }
   // locul pentru perioada 8
   if(show119){
@@ -3097,11 +3098,12 @@ function renderTableUI(){
   for(let z=1;z<=118;z++){
     const [row,col]=ptPos(z), e=EL_BY_Z[z], c=el('button','pc');c.type='button';
     c.style.gridRow=String(row===9?9:row===10?10:row);c.style.gridColumn=String(col);
-    c.appendChild(el('span','z',String(z)));c.appendChild(el('span','s',PT_SYM[z-1]));
-    if(e&&P.attEl[e.sym]||P.done){c.style.background=CATS[catOf(z)].c;c.classList.add('got');c.appendChild(el('span','nm',PT_NAME[z-1]));}
-    else if(e) c.classList.add('slot');
+    if(e&&P.attEl[e.sym]||P.done){
+      c.appendChild(el('span','z',String(z)));c.appendChild(el('span','s',PT_SYM[z-1]));
+      c.style.background=CATS[catOf(z)].c;c.classList.add('got');c.appendChild(el('span','nm',PT_NAME[z-1]));
+      c.title=PT_NAME[z-1]+' (Z = '+z+')';
+    } else if(e){c.classList.add('slot');c.appendChild(el('span','s','?'));}
     else c.classList.add('ghost');
-    c.title=PT_NAME[z-1]+' (Z = '+z+')'+(e?'':' – nu există în lumea aceasta');
     c.addEventListener('click',()=>cellClick(z,c));
     grid.appendChild(c);
   }
@@ -3128,7 +3130,9 @@ function cellClick(z,cell){
   const e=EL_BY_Z[z];
   if(!attachSel||ITEMS[attachSel].kind!=='el'){
     if(attachSel) {setAttachMsg('Substanțele se atașează pe rândurile de jos, după clasa lor.');return;}
-    setAttachMsg(PT_NAME[z-1]+' ('+PT_SYM[z-1]+'), Z = '+z+' · '+CATS[catOf(z)].n+(e?' · 📍 '+e.where+(P.attEl[e.sym]?' · 🔗 atașat':''):' · nu există în lumea aceasta'));return;
+    if((e&&P.attEl[e.sym])||P.done){setAttachMsg(PT_NAME[z-1]+' ('+PT_SYM[z-1]+'), Z = '+z+' · '+CATS[catOf(z)].n+(e?' · 📍 '+e.where+' · 🔗 atașat':''));return;}
+    const pg=periodGroup(z);
+    setAttachMsg(e?'O căsuță goală: perioada '+pg.per+', grupa '+pg.grp+'. Ce element crezi că stă aici?':'Elementul din căsuța aceasta nu există în lumea ChimCraft.');return;
   }
   const it=ITEMS[attachSel], ez=it.el.z;
   if(z===ez){doAttach(attachSel,cell);return;}
