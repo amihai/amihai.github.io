@@ -117,8 +117,9 @@
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
     try{
-      if(!audio) audio = new AC();
-      if(audio.state === 'suspended') audio.resume();
+      // dacă jocul a deblocat deja sunetul (ex. pe iPhone), îl folosim pe același
+      if(!audio) audio = window.rebeAudioCtx || new AC();
+      if(audio.state !== 'running') audio.resume();
       var t0 = audio.currentTime + (delay || 0);
       var o = audio.createOscillator(), g = audio.createGain();
       o.type = type || 'sine';

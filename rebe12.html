@@ -407,14 +407,41 @@ let bonusPending = false;
 let W = null; // lumea 3D (dacă browserul o poate desena)
 
 // ---------- Sunete ----------
-let audio = null;
-function tone(freq, dur, type, vol, delay){
+// Pe telefon sunetul pornește abia după o atingere. Pe iPhone, Web Audio tace când telefonul e pe „silențios”:
+// îi spunem browserului că e sunet de joc („playback”); pe iPhone-urile vechi ținem pornit un sunet mut, în buclă.
+let audio = null, silentEl = null;
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function silentWav(){
+  const n = 2205, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 22050, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  for(let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], {type: 'audio/wav'}));
+}
+function unlockAudio(){
   if(muted) return;
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) return;
+  try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
+  if(!audio){ try{ audio = new AC(); window.rebeAudioCtx = audio; }catch(e){ return; } }
+  if(audio.state !== 'running'){ // și după o întrerupere (apel, alt sunet, ecran stins)
+    try{ audio.resume(); }catch(e){}
+    try{ const s = audio.createBufferSource(); s.buffer = audio.createBuffer(1, 1, 22050); s.connect(audio.destination); s.start(0); }catch(e){}
+  }
+  if(isIOS && !navigator.audioSession && !document.hidden){
+    if(!silentEl){ silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+    if(silentEl.paused) silentEl.play().catch(() => {});
+  }
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, {capture: true, passive: true}));
+document.addEventListener('visibilitychange', () => { if(document.hidden && silentEl) silentEl.pause(); });
+function tone(freq, dur, type, vol, delay){
+  if(muted) return;
+  if(!audio || audio.state !== 'running') unlockAudio();
+  if(!audio) return;
   try{
-    if(!audio) audio = new AC();
-    if(audio.state === 'suspended') audio.resume();
     const t0 = audio.currentTime + (delay || 0), o = audio.createOscillator(), g = audio.createGain();
     o.type = type || 'sine';
     o.frequency.value = freq;
@@ -980,6 +1007,12 @@ function buildWorld(){
   }
   const START = rPts[0], END = rPts[NS_];
   const VIL = {x: 80, z: 78, r: 32};
+  // locuri speciale de pe traseu (copacii și pietrele le lasă libere); off > 0 = în dreapta lui Moș când merge, off < 0 = în stânga lui
+  const atWay = (i, off, along) => { const p = way[i], d = routeDir(wayU[i]); return {x: p.x - d.z * off + d.x * (along || 0), z: p.z + d.x * off + d.z * (along || 0)}; };
+  const CAVE = atWay(6, 6.8), FAIR = atWay(23, -4.6), FIELD = atWay(37, 10);
+  const SPOTS = [{x: CAVE.x, z: CAVE.z, r: 7}, {x: FAIR.x, z: FAIR.z, r: 10.5}, {x: FIELD.x, z: FIELD.z, r: 9}];
+  const inSpot = (x, z) => SPOTS.some(s => (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
+  const occAll = new Set(), occKey = (x, z) => Math.floor(x / 2.6) + ',' + Math.floor(z / 2.6);
   let pathW = 0, riverW = 0;
   function finalH(x, z){
     let h = baseH(x, z);
@@ -1029,7 +1062,8 @@ function buildWorld(){
   const G = {
     box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), cyl6: new THREE.CylinderGeometry(1, 1, 1, 6),
     cone: new THREE.ConeGeometry(1, 1, 10), sph: new THREE.SphereGeometry(1, 12, 8), ico: new THREE.IcosahedronGeometry(1, 1),
-    prism: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2), torus: new THREE.TorusGeometry(1, 0.22, 6, 16)
+    prism: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2), torus: new THREE.TorusGeometry(1, 0.22, 6, 16),
+    ico0: new THREE.IcosahedronGeometry(1, 0), cone4: new THREE.ConeGeometry(1, 1, 4), cyl4: new THREE.CylinderGeometry(1, 1, 1, 4)
   };
   function mergeParts(parts){
     let count = 0;
@@ -1215,7 +1249,7 @@ function buildWorld(){
   const lampPos = [];
   for(let i = 1; i <= TOTAL; i++){
     const p = way[i], d = routeDir(wayU[i]);
-    const x = p.x + d.z * 1.85, z = p.z - d.x * 1.85, y = groundAt(x, z); // pe dreapta drumului
+    const x = p.x + d.z * 1.85, z = p.z - d.x * 1.85, y = groundAt(x, z); // în stânga lui Moș (în dreapta imaginii când îl privim din față)
     if(i === TOTAL){ lampPos.push(new V3(x, y - 50, z)); continue; } // la ultima oprire ne așteaptă casa lui Rebe
     solid.add(G.cyl6, 0x5b3a1e, x, y + 0.8, z, 0.07, 1.6, 0.07);
     solid.add(G.box, 0x1f2937, x, y + 1.62, z, 0.32, 0.06, 0.32);
@@ -1236,14 +1270,12 @@ function buildWorld(){
   const REBE = {x: END.x + lastDir.x * 6.2, z: END.z + lastDir.z * 6.2};
   house(REBE.x, REBE.z, pr(REBE, END), 3, {rebe: true, wall: 0xfce7f3, roof: 0xdb2777, door: 0xec4899, bootCol: 0xdb2777});
   {
-    const h = houses[0], c = document.createElement('canvas');
-    c.width = 256; c.height = 80;
-    const g = c.getContext('2d');
-    g.fillStyle = '#7c4a24'; g.fillRect(0, 0, 256, 80);
-    g.fillStyle = '#fce7f3'; g.fillRect(6, 6, 244, 68);
-    g.fillStyle = '#be185d'; g.font = 'bold 46px Fredoka, "Comic Sans MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('Rebe 💖', 128, 43);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const h = houses[0], t = textTex(256, 80, g => {
+      g.fillStyle = '#7c4a24'; g.fillRect(0, 0, 256, 80);
+      g.fillStyle = '#fce7f3'; g.fillRect(6, 6, 244, 68);
+      g.fillStyle = '#be185d'; g.font = 'bold 46px Fredoka, "Comic Sans MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('Rebe 💖', 128, 43);
+    });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.53), new THREE.MeshBasicMaterial({map: t}));
     const lz = h.D / 2 + 0.1;
     sign.position.set(h.x + Math.sin(h.ry) * lz, h.y + 2.2, h.z + Math.cos(h.ry) * lz);
@@ -1281,23 +1313,24 @@ function buildWorld(){
   }
 
   // ---------- Brazii (o singură „turmă” de brazi, desenată deodată) ----------
-  function pineGeo(){
-    const pts = [[0.02, 0.9], [1.7, 1.0], [0.55, 2.4], [1.3, 2.2], [0.4, 3.5], [0.95, 3.3], [0.02, 5.0]].map(p => new THREE.Vector2(p[0], p[1]));
+  function pineGeo(prof, rims, top){
+    const pts = prof.map(p => new THREE.Vector2(p[0], p[1]));
     const g = new THREE.LatheGeometry(pts, 7).toNonIndexed();
     const pa = g.attributes.position, col = new Float32Array(pa.count * 3), cg = new C3(0x2f6b3a), cd = new C3(0x1f4d2b), cw = new C3(0xf4f8ff), c = new C3();
     for(let i = 0; i < pa.count; i++){
       const r = Math.hypot(pa.getX(i), pa.getZ(i)), y = pa.getY(i);
-      c.copy(y > 4.6 || (r > 0.85 && (Math.abs(y - 1.0) < 0.15 || Math.abs(y - 2.2) < 0.15 || Math.abs(y - 3.3) < 0.15)) ? cw : (i % 3 ? cg : cd));
+      c.copy(y > top || (r > 0.5 && rims.some(ry => Math.abs(y - ry) < 0.15)) ? cw : (i % 3 ? cg : cd));
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
     return g;
   }
-  const PINE = pineGeo();
+  const PINE = pineGeo([[0.02, 0.9], [1.7, 1.0], [0.55, 2.4], [1.3, 2.2], [0.4, 3.5], [0.95, 3.3], [0.02, 5.0]], [1.0, 2.2, 3.3], 4.6);
+  const FIR = pineGeo([[0.02, 0.8], [1.2, 0.9], [0.38, 2.1], [1.0, 1.95], [0.3, 3.2], [0.8, 3.05], [0.24, 4.3], [0.6, 4.15], [0.02, 6.4]], [0.9, 1.95, 3.05, 4.15], 5.9);
   const trees = [];
   {
-    const want = touchMode ? 340 : 520, occ = new Set();
+    const want = touchMode ? 340 : 520;
     let tries = 0;
     while(trees.length < want && tries++ < 20000){
       const fx = rnd() < 0.45, x = fx ? rr(-112, -10) : rr(-118, 118), z = fx ? rr(-110, -5) : rr(-118, 118);
@@ -1307,23 +1340,27 @@ function buildWorld(){
       if(Math.abs(x - riverX(z)) < 5) continue;
       if(Math.hypot(x - VIL.x, z - VIL.z) < VIL.r + 2) continue;
       if(Math.hypot(x - CAB.x, z - CAB.z) < 9 || Math.hypot(x - MILL.x, z - MILL.z) < 8) continue;
-      if(Math.hypot(x - (HILL.x + 9), z - HILL.z) < 12) continue;
-      const ok = Math.floor(x / 2.6) + ',' + Math.floor(z / 2.6);
-      if(occ.has(ok)) continue;
-      occ.add(ok);
-      trees.push({x: x, z: z, s: rr(0.65, 1.45), r: rr(0, 6.28)});
+      if(Math.hypot(x - (HILL.x + 9), z - HILL.z) < 12 || inSpot(x, z)) continue;
+      const ok = occKey(x, z);
+      if(occAll.has(ok)) continue;
+      occAll.add(ok);
+      trees.push({x: x, z: z, s: rr(0.65, 1.45), r: rr(0, 6.28), k: rnd() < 0.32 ? 1 : 0});
     }
-    const fol = new THREE.InstancedMesh(PINE, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), trees.length);
+    const pineMat = new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), nFir = trees.filter(t => t.k).length;
+    const fol = new THREE.InstancedMesh(PINE, pineMat, trees.length - nFir), fir = new THREE.InstancedMesh(FIR, pineMat, Math.max(1, nFir));
+    let iP = 0, iF = 0;
     const tru = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.28, 1.2, 6), new THREE.MeshLambertMaterial({color: 0x6b4226}), trees.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     trees.forEach((t, i) => {
       const y = groundAt(t.x, t.z) - 0.1;
       q.setFromEuler(e.set(0, t.r, 0));
-      m.compose(new V3(t.x, y, t.z), q, new V3(t.s, t.s, t.s)); fol.setMatrixAt(i, m);
+      m.compose(new V3(t.x, y, t.z), q, new V3(t.s, t.s, t.s));
+      if(t.k) fir.setMatrixAt(iF++, m); else fol.setMatrixAt(iP++, m);
       m.compose(new V3(t.x, y + 0.6 * t.s, t.z), q, new V3(t.s, t.s, t.s)); tru.setMatrixAt(i, m);
       colliders.push({x: t.x, z: t.z, r: 0.55 * t.s});
     });
-    scene.add(fol, tru);
+    fir.count = iF;
+    scene.add(fol, fir, tru);
   }
   // bradul mare din piața satului
   const bigTree = new THREE.Mesh(PINE, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}));
@@ -1353,7 +1390,7 @@ function buildWorld(){
     let k = 0, tries = 0;
     while(k < n && tries++ < 4000){
       const x = rr(-120, 120), z = rr(-120, 120);
-      if(nearRoute(x, z, 5) || Math.hypot(x - VIL.x, z - VIL.z) < VIL.r || ((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2 < 1.3) continue;
+      if(nearRoute(x, z, 5) || inSpot(x, z) || Math.hypot(x - VIL.x, z - VIL.z) < VIL.r || ((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2 < 1.3) continue;
       const s = rr(0.4, 1.6);
       q.setFromEuler(new THREE.Euler(rr(0, 3), rr(0, 3), rr(0, 3)));
       m.compose(new V3(x, groundAt(x, z) - 0.2 * s, z), q, new V3(s * rr(0.8, 1.4), s * rr(0.5, 0.9), s));
@@ -1382,6 +1419,282 @@ function buildWorld(){
     solid.add(G.box, [0xdc2626, 0x2563eb, 0xf59e0b, 0x16a34a][i], 0, 0.42, 0, 0.8, 0.12, 1.6);
     [-0.34, 0.34].forEach(dx => { solid.add(G.box, 0x374151, dx, 0.12, 0, 0.07, 0.08, 1.8); solid.add(G.box, 0x374151, dx, 0.27, 0.5, 0.07, 0.3, 0.07); solid.add(G.box, 0x374151, dx, 0.27, -0.5, 0.07, 0.3, 0.07); });
     solid.pop();
+  }
+
+  // =====================================================================
+  //  Mai multă viață în lume: alți copaci și tufe, târgul de iarnă, bârlogul ursului, pescarul,
+  //  fântâna cu cumpănă, colindătorii, sania cu cal, garduri, ghirlande, căpițe și indicatoare
+  // =====================================================================
+  const geoOf = k => { const g = mergeParts(k.parts); k.parts = []; return g; };
+  const onLake = (x, z, m) => ((x - LAKE.x) / (LAKE.rx + (m || 0))) ** 2 + ((z - LAKE.z) / (LAKE.rz + (m || 0))) ** 2 < 1;
+  const freeLand = (x, z, rRoute) => !nearRoute(x, z, rRoute) && !onLake(x, z, 2.5) && Math.abs(x - riverX(z)) > 5 &&
+    Math.hypot(x - VIL.x, z - VIL.z) > VIL.r + 2 && !inSpot(x, z) && Math.hypot(x - CAB.x, z - CAB.z) > 9 &&
+    Math.hypot(x - MILL.x, z - MILL.z) > 8 && Math.hypot(x - (HILL.x + 9), z - HILL.z) > 12 && Math.max(Math.abs(x), Math.abs(z)) < 108;
+  function scatter(n, pick, ok, own){ // own: ocupă locul (copacii nu cresc unul în altul)
+    const out = [];
+    for(let t = 0; out.length < n && t < n * 80; t++){
+      const p = pick();
+      if(!ok(p.x, p.z)) continue;
+      if(own){ const key = occKey(p.x, p.z); if(occAll.has(key)) continue; occAll.add(key); }
+      out.push(p);
+    }
+    return out;
+  }
+  const nearPath = (a, b, dMin, dMax) => () => { const r = rPts[Math.floor(rr(NS_ * a, NS_ * b))], an = rr(0, 6.28), d = rr(dMin, dMax); return {x: r.x + Math.cos(an) * d, z: r.z + Math.sin(an) * d}; };
+  const vegMat = new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true});
+  function plant(geo, list, sMin, sMax, colR){
+    const im = new THREE.InstancedMesh(geo, vegMat, Math.max(1, list.length)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    list.forEach((p, i) => {
+      const s = rr(sMin, sMax);
+      q.setFromEuler(e.set(0, rr(0, 6.28), 0));
+      m.compose(new V3(p.x, groundAt(p.x, p.z) - 0.06, p.z), q, new V3(s, s, s));
+      im.setMatrixAt(i, m);
+      if(colR) colliders.push({x: p.x, z: p.z, r: colR * s});
+    });
+    im.count = list.length;
+    scene.add(im);
+  }
+  const branch = (k, col, h, a, tilt, len, r) => k.add(G.cyl4, col, Math.cos(a) * len * 0.42 * Math.sin(tilt), h + len * 0.45 * Math.cos(tilt), Math.sin(a) * len * 0.42 * Math.sin(tilt), r, len, r, Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
+  // mesteacăn: trunchi alb cu dungi negre, crengi subțiri cu zăpadă
+  const BIRCH = (() => {
+    const k = new Kit();
+    for(let i = 0; i < 3; i++){ const r = 0.13 - i * 0.025; k.add(G.cyl6, 0xf1f5f9, 0, i * 1.5 + 0.65, 0, r, 1.3, r); k.add(G.cyl6, 0x334155, 0, i * 1.5 + 1.38, 0, r - 0.004, 0.16, r - 0.004); }
+    [[2.3, 0.4, 0.6], [2.9, 2.5, 0.55], [3.4, 4.3, 0.6], [3.8, 1.4, 0.45], [4.2, 3.4, 0.4]].forEach(b => {
+      branch(k, 0x6b5b4b, b[0], b[1], b[2], 1.3, 0.035);
+      k.add(G.ico0, 0xffffff, Math.cos(b[1]) * 0.75, b[0] + 1.05, Math.sin(b[1]) * 0.75, 0.12, 0.06, 0.12);
+    });
+    return geoOf(k);
+  })();
+  // fag: păstrează iarna frunze ruginii
+  const BEECH = (() => {
+    const k = new Kit();
+    k.add(new THREE.CylinderGeometry(0.16, 0.3, 2.8, 6), 0x5b4636, 0, 1.4, 0, 1, 1, 1);
+    [[0.3, 0.75], [2.4, 0.7], [4.3, 0.8]].forEach(b => {
+      branch(k, 0x5b4636, 2.6, b[0], b[1], 2.0, 0.08);
+      k.add(G.ico0, [0xb45309, 0xc2410c, 0x9a3412][Math.round(b[0]) % 3], Math.cos(b[0]) * 1.25, 4.15, Math.sin(b[0]) * 1.25, 0.6, 0.42, 0.6);
+      k.add(G.ico0, 0xffffff, Math.cos(b[0]) * 1.2, 4.42, Math.sin(b[0]) * 1.2, 0.42, 0.12, 0.42);
+    });
+    k.add(G.ico0, 0xc2410c, 0, 4.55, 0, 0.72, 0.5, 0.72);
+    k.add(G.ico0, 0xffffff, 0, 4.88, 0, 0.5, 0.14, 0.5);
+    return geoOf(k);
+  })();
+  // tufă înzăpezită
+  const BUSH = (() => {
+    const k = new Kit();
+    k.add(G.ico0, 0x2f5d3a, 0, 0.45, 0, 0.8, 0.58, 0.75); k.add(G.ico0, 0x3b6e46, 0.55, 0.35, 0.22, 0.52, 0.42, 0.52); k.add(G.ico0, 0x2f5d3a, -0.5, 0.32, -0.15, 0.5, 0.4, 0.5);
+    k.add(G.ico0, 0xffffff, 0, 0.82, 0, 0.66, 0.22, 0.6); k.add(G.ico0, 0xffffff, 0.55, 0.64, 0.22, 0.4, 0.14, 0.4);
+    return geoOf(k);
+  })();
+  // măceș cu fructe roșii
+  const ROSE = (() => {
+    const k = new Kit();
+    for(let i = 0; i < 6; i++) branch(k, 0x7c2d12, 0, i * 1.05, 0.55, 1.0, 0.025);
+    for(let i = 0; i < 10; i++){ const a = i * 2.4, r = 0.2 + (i % 3) * 0.14; k.add(G.ico0, 0xdc2626, Math.cos(a) * r, 0.4 + (i % 4) * 0.16, Math.sin(a) * r, 0.07, 0.08, 0.07); }
+    k.add(G.ico0, 0xffffff, 0, 0.9, 0, 0.34, 0.1, 0.34);
+    return geoOf(k);
+  })();
+  // fire de iarbă uscată și stuf
+  const GRASS = (() => {
+    const k = new Kit();
+    for(let i = 0; i < 5; i++){ const a = i * 1.26; k.add(G.cone4, i % 2 ? 0xca8a04 : 0xa16207, Math.cos(a) * 0.1, 0.38 + (i % 3) * 0.08, Math.sin(a) * 0.1, 0.05, 0.8 + (i % 3) * 0.18, 0.05, Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22); }
+    return geoOf(k);
+  })();
+  plant(BIRCH, scatter(touchMode ? 45 : 75, () => {
+    if(rnd() < 0.6){ const a = rr(0, 6.28), q = rr(1.35, 2.6); return {x: LAKE.x + Math.cos(a) * LAKE.rx * q, z: LAKE.z + Math.sin(a) * LAKE.rz * q * 1.5}; }
+    return {x: rr(-45, 60), z: rr(-75, 20)};
+  }, (x, z) => freeLand(x, z, 4.5), true), 0.85, 1.25, 0.25);
+  plant(BEECH, scatter(touchMode ? 28 : 45, () => ({x: rr(10, 108), z: rr(-30, 108)}), (x, z) => freeLand(x, z, 5.5), true), 0.75, 1.15, 0.35);
+  const okBush = (x, z) => !nearRoute(x, z, 2.8) && !onLake(x, z, 1) && Math.abs(x - riverX(z)) > 4 && !inSpot(x, z) &&
+    Math.hypot(x - VIL.x, z - VIL.z) > VIL.r && Math.hypot(x - CAB.x, z - CAB.z) > 7 && Math.hypot(x - MILL.x, z - MILL.z) > 6;
+  plant(BUSH, scatter(touchMode ? 55 : 90, nearPath(0, 1, 3.2, 10), okBush, false), 0.6, 1.2, 0);
+  plant(ROSE, scatter(touchMode ? 22 : 34, nearPath(0.3, 0.85, 3, 8), okBush, false), 0.8, 1.2, 0);
+  plant(GRASS, scatter(touchMode ? 130 : 220, () => {
+    if(rnd() < 0.45){ const a = rr(0, 6.28), q = rr(1.02, 1.45); return {x: LAKE.x + Math.cos(a) * LAKE.rx * q, z: LAKE.z + Math.sin(a) * LAKE.rz * q}; }
+    return nearPath(0, 1, 2.4, 14)();
+  }, (x, z) => !nearRoute(x, z, 2.2) && !onLake(x, z, 0) && Math.abs(x - riverX(z)) > 3.2 && Math.hypot(x - VIL.x, z - VIL.z) > VIL.r - 6, false), 0.7, 1.3, 0);
+
+  // texte pe tăblițe (le redesenăm când s-a încărcat fontul jocului)
+  function textTex(w, h, draw){
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const paint = () => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; };
+    paint();
+    if(document.fonts && document.fonts.load) document.fonts.load('bold 40px Fredoka').then(paint).catch(() => {});
+    return t;
+  }
+  const plankTex = (txt, bg, fg) => textTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#7c4a24'; g.fillRect(0, 0, w, h);
+    g.fillStyle = bg || '#fef3c7'; g.fillRect(8, 8, w - 16, h - 16);
+    g.fillStyle = fg || '#7c2d12'; g.font = 'bold 50px Fredoka, "Comic Sans MS", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 4, w - 40);
+  });
+  function plank(x, y, z, ry, w, h, txt, bg, fg){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({map: plankTex(txt, bg, fg)}));
+    m.position.set(x, y, z); m.rotation.y = ry;
+    scene.add(m);
+  }
+  // indicatoare la începutul fiecărui capitol
+  [[1, '🌲 Pădurea de brazi'], [11, '🦌 Spre lacul înghețat'], [21, '🌉 Spre pod și moară'], [31, '🛷 Spre dealul cu sănii'], [41, '🏘️ Satul copiilor']].forEach(sg => {
+    const p = atWay(sg[0], 3.4, -1.2), d = routeDir(wayU[sg[0]]), y = groundAt(p.x, p.z), ry = Math.atan2(-d.x, -d.z);
+    solid.push(p.x, y, p.z, ry);
+    solid.add(G.box, 0x6b3f1f, 0, 1.0, -0.07, 0.12, 2.0, 0.12);
+    solid.add(G.box, 0x7c4a24, 0, 1.9, -0.07, 2.3, 0.62, 0.08);
+    solid.add(G.box, SNOW, 0, 2.24, -0.07, 2.36, 0.06, 0.14);
+    solid.pop();
+    plank(p.x, y + 1.9, p.z, ry, 2.2, 0.55, sg[1]);
+    colliders.push({x: p.x, z: p.z, r: 0.3});
+  });
+
+  // copii (pentru colindători, patinatori și săniuțe): privesc spre +z
+  function kid(k, x, z, coat, hat){
+    k.add(G.cone, coat, x, 0.42, z, 0.3, 0.84, 0.3);
+    k.add(G.sph, 0xf5c6a5, x, 0.98, z, 0.17, 0.17, 0.17);
+    k.add(G.ico0, 0x111827, x + 0.06, 1.0, z + 0.15, 0.025, 0.025, 0.02); k.add(G.ico0, 0x111827, x - 0.06, 1.0, z + 0.15, 0.025, 0.025, 0.02);
+    k.add(G.cone, hat, x, 1.2, z, 0.16, 0.3, 0.16); k.add(G.ico0, 0xffffff, x, 1.36, z, 0.055, 0.055, 0.055);
+    k.add(G.torus, 0xffffff, x, 0.82, z, 0.16, 0.16, 0.2, Math.PI / 2, 0, 0);
+  }
+
+  // târgul de iarnă de lângă pod
+  const dF = routeDir(wayU[23]), wF = way[23];
+  function stall(along, c1, c2, goods){
+    const x = FAIR.x + dF.x * along, z = FAIR.z + dF.z * along, y = groundAt(x, z), ry = pr({x, z}, {x: wF.x + dF.x * along, z: wF.z + dF.z * along});
+    if(Math.abs(x - riverX(z)) < 5.5) return; // nu punem tarabe pe malul râului
+    solid.push(x, y, z, ry); glow.push(x, y, z, ry);
+    solid.add(G.box, 0x8b5a2b, 0, 0.55, 0.2, 2.4, 1.1, 0.9);
+    solid.add(G.box, 0xa16207, 0, 1.13, 0.25, 2.55, 0.08, 1.05);
+    [[-1.15, -0.3], [1.15, -0.3], [-1.15, 0.7], [1.15, 0.7]].forEach(q => solid.add(G.box, 0x6b3f1f, q[0], 1.25, q[1], 0.1, 2.5, 0.1));
+    for(let i = 0; i < 6; i++) solid.add(G.box, i % 2 ? c2 : c1, -1.05 + i * 0.42, 2.55, 0.28, 0.42, 0.08, 1.75, 0.32, 0, 0);
+    goods(solid);
+    for(let i = 0; i < 7; i++) glow.add(G.ico0, [0xff4d4d, 0xffd23b, 0x4dd2ff, 0x7dff7a][i % 4], -1.2 + i * 0.4, 2.18, 1.14, 0.07, 0.07, 0.07);
+    solid.pop(); glow.pop();
+    colliders.push({x: x, z: z, r: 1.6});
+  }
+  stall(-5.4, 0xdc2626, 0xffffff, k => { for(let i = 0; i < 7; i++) k.add(G.ico0, 0xf97316, -0.9 + i * 0.3, 1.27, 0.3 + (i % 2) * 0.2, 0.12, 0.12, 0.12); });
+  stall(-1.8, 0x16a34a, 0xffffff, k => { for(let i = 0; i < 5; i++){ k.add(G.box, 0x92400e, -0.8 + i * 0.4, 1.22, 0.3, 0.28, 0.1, 0.26); k.add(G.box, 0xffffff, -0.8 + i * 0.4, 1.28, 0.3, 0.18, 0.02, 0.06); } });
+  stall(1.8, 0x2563eb, 0xffffff, k => { for(let i = 0; i < 6; i++){ k.add(G.cyl6, i % 2 ? 0xdc2626 : 0xfef3c7, -0.85 + i * 0.34, 1.32, 0.3, 0.06, 0.32, 0.06); k.add(G.cone4, 0xf5b301, -0.85 + i * 0.34, 1.26, 0.6, 0.08, 0.16, 0.08); } });
+  stall(5.4, 0xdb2777, 0xffffff, k => { for(let i = 0; i < 4; i++) k.add(G.torus, 0xb45309, -0.75 + i * 0.5, 1.22, 0.35, 0.16, 0.16, 0.3, Math.PI / 2, 0, 0); k.add(G.cyl6, 0xffffff, 0.9, 1.3, 0.6, 0.1, 0.22, 0.1); });
+  {
+    const ry = pr(FAIR, wF), y = groundAt(FAIR.x, FAIR.z);
+    solid.push(FAIR.x, y, FAIR.z, ry);
+    [-1.5, 1.5].forEach(x => solid.add(G.box, 0x6b3f1f, x, 1.8, 1.35, 0.12, 3.6, 0.12));
+    solid.add(G.box, 0x7c4a24, 0, 3.35, 1.28, 3.2, 0.7, 0.08);
+    solid.pop();
+    plank(FAIR.x + Math.sin(ry) * 1.35, y + 3.35, FAIR.z + Math.cos(ry) * 1.35, ry, 3.1, 0.62, '🎪 Târgul de iarnă', '#fff1f2', '#be123c');
+  }
+
+  // bârlogul ursulețului Bubu (ursul doarme în fața lui; îl adăugăm mai jos, pentru că respiră)
+  const BEARP = (() => {
+    const y = groundAt(CAVE.x, CAVE.z), ry = pr(CAVE, way[6]);
+    solid.push(CAVE.x, y, CAVE.z, ry);
+    [[0, 1.2, -0.6, 3.2, 2.4, 2.6], [-2.3, 0.8, -0.2, 1.8, 1.6, 2.0], [2.4, 0.9, -0.3, 1.9, 1.8, 2.1], [0.4, 2.8, -1.2, 2.0, 1.2, 1.8], [-1.4, 2.2, -1.3, 1.5, 1.1, 1.5]].forEach(r => {
+      solid.add(G.ico, 0x78716c, r[0], r[1], r[2], r[3], r[4], r[5]);
+      solid.add(G.ico, SNOW, r[0], r[1] + r[4] * 0.62, r[2], r[3] * 0.85, r[4] * 0.35, r[5] * 0.85);
+    });
+    solid.add(G.sph, 0x1c1917, 0, 0.95, 1.2, 1.25, 1.05, 0.62);
+    solid.pop();
+    colliders.push({x: CAVE.x, z: CAVE.z, r: 3.4});
+    return {x: CAVE.x + Math.sin(ry) * 2.5, z: CAVE.z + Math.cos(ry) * 2.5, y: groundAt(CAVE.x + Math.sin(ry) * 2.5, CAVE.z + Math.cos(ry) * 2.5), ry: ry};
+  })();
+
+  // pescarul cu copca din gheață
+  const HUT = {x: LAKE.x + 7.5, z: LAKE.z - 2.2};
+  {
+    const y = LAKE.y + 0.05;
+    solid.push(HUT.x, y, HUT.z, 0.6);
+    solid.add(G.box, 0x92400e, 0, 0.8, 0, 1.6, 1.6, 1.5);
+    roof(solid, 1.6, 1.5, 1.6, 0.9, 0x7f1d1d);
+    solid.add(G.box, 0x7c4a24, 0, 0.6, 0.76, 0.6, 1.1, 0.06);
+    solid.add(G.cyl, 0x0f2a44, 1.9, 0.03, 1.25, 0.42, 0.04, 0.42);
+    solid.add(G.box, 0x6b3f1f, 1.9, 0.25, 0.45, 0.45, 0.5, 0.45);
+    solid.add(G.cyl, 0x166534, 1.9, 0.85, 0.45, 0.24, 0.7, 0.24);
+    solid.add(G.sph, 0xf5c6a5, 1.9, 1.38, 0.47, 0.18, 0.18, 0.18);
+    solid.add(G.cyl, 0x78350f, 1.9, 1.56, 0.47, 0.2, 0.16, 0.2);
+    solid.add(G.cyl4, 0x44403c, 1.9, 1.05, 0.95, 0.02, 1.4, 0.02, 1.0, 0, 0);
+    solid.pop();
+    colliders.push({x: HUT.x, z: HUT.z, r: 1.4});
+  }
+
+  // în sat: fântâna cu cumpănă, colindătorii cu Steaua, sania cu calul alb
+  const WELL = atWay(45, 6.5, -2.5), CAROL = atWay(45, 7.6, 3.2);
+  {
+    const y = groundAt(WELL.x, WELL.z), ry = pr(WELL, way[45]);
+    solid.push(WELL.x, y, WELL.z, ry);
+    solid.add(G.cyl, 0x9ca3af, 0, 0.45, 0, 0.75, 0.9, 0.75);
+    solid.add(G.cyl, 0x1e293b, 0, 0.91, 0, 0.6, 0.02, 0.6);
+    solid.add(G.torus, SNOW, 0, 0.92, 0, 0.72, 0.72, 0.5, Math.PI / 2, 0, 0);
+    solid.add(G.box, 0x6b3f1f, -2.4, 1.7, 0, 0.18, 3.4, 0.18);
+    solid.add(G.box, 0x7c4a24, -2.58, 3.27, 0, 5.6, 0.12, 0.12, 0, 0, 0.42);
+    solid.add(G.cyl4, 0x57534e, 0, 3.0, 0, 0.015, 2.8, 0.015);
+    solid.add(G.cyl, 0x78350f, 0, 1.5, 0, 0.16, 0.25, 0.16);
+    solid.add(G.ico0, 0x78716c, -5.1, 1.95, 0, 0.32, 0.32, 0.32);
+    solid.pop();
+    colliders.push({x: WELL.x, z: WELL.z, r: 1.0}, {x: WELL.x - Math.cos(ry) * 2.4, z: WELL.z + Math.sin(ry) * 2.4, r: 0.3});
+  }
+  {
+    const y = groundAt(CAROL.x, CAROL.z), ry = pr(CAROL, way[45]);
+    solid.push(CAROL.x, y, CAROL.z, ry); glow.push(CAROL.x, y, CAROL.z, ry);
+    [[-0.95, 0, 0x2563eb, 0xdc2626], [-0.32, 0.25, 0xdc2626, 0x16a34a], [0.32, 0.25, 0x7c3aed, 0xf59e0b], [0.95, 0, 0x16a34a, 0xdb2777]].forEach(c => kid(solid, c[0], c[1], c[2], c[3]));
+    solid.add(G.cyl4, 0x6b3f1f, 0.55, 1.15, 0.45, 0.02, 1.7, 0.02);
+    glow.add(G.ico0, 0xffd54a, 0.55, 2.05, 0.45, 0.26, 0.26, 0.08);
+    for(let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; glow.add(G.cone4, 0xffd54a, 0.55 + Math.sin(a) * 0.3, 2.05 + Math.cos(a) * 0.3, 0.45, 0.08, 0.22, 0.04, 0, 0, -a); }
+    solid.pop(); glow.pop();
+    colliders.push({x: CAROL.x, z: CAROL.z, r: 1.4});
+  }
+  {
+    const p = atWay(48, 3.9), d = routeDir(wayU[48]), ry = Math.atan2(d.x, d.z), y = groundAt(p.x, p.z), HW = 0xf1f5f9;
+    solid.push(p.x, y, p.z, ry);
+    solid.add(G.box, 0xb91c1c, 0, 0.6, -1.4, 1.3, 0.55, 1.6);
+    solid.add(G.box, 0x991b1b, 0, 0.98, -2.1, 1.3, 0.62, 0.22);
+    solid.add(G.box, 0xfbbf24, 0, 0.9, -1.4, 1.36, 0.06, 1.66);
+    [-0.6, 0.6].forEach(sx => { solid.add(G.box, 0xfbbf24, sx, 0.18, -1.3, 0.07, 0.07, 2.2); solid.add(G.box, 0x6b3f1f, sx * 0.55, 0.85, 0.3, 0.06, 0.06, 1.7); });
+    solid.add(G.box, HW, 0, 1.25, 1.4, 0.55, 0.6, 1.4);
+    [[-0.2, 0.9], [0.2, 0.9], [-0.2, 1.9], [0.2, 1.9]].forEach(l => solid.add(G.cyl6, 0xe2e8f0, l[0], 0.48, l[1], 0.07, 0.95, 0.07));
+    solid.add(G.box, HW, 0, 1.75, 2.15, 0.3, 0.75, 0.35, -0.6, 0, 0);
+    solid.add(G.box, HW, 0, 2.05, 2.45, 0.28, 0.3, 0.6);
+    solid.add(G.box, 0x9ca3af, 0, 1.95, 2.0, 0.08, 0.6, 0.3, -0.6, 0, 0);
+    solid.add(G.box, 0x9ca3af, 0, 1.2, 0.62, 0.1, 0.6, 0.12, 0.5, 0, 0);
+    solid.add(G.ico0, 0x111827, 0.12, 2.12, 2.6, 0.035, 0.035, 0.035); solid.add(G.ico0, 0x111827, -0.12, 2.12, 2.6, 0.035, 0.035, 0.035);
+    solid.add(G.box, 0xdc2626, 0, 1.58, 1.4, 0.6, 0.1, 0.5);
+    solid.pop();
+    colliders.push({x: p.x, z: p.z, r: 1.1}, {x: p.x + d.x * 1.6, z: p.z + d.z * 1.6, r: 1.0}, {x: p.x - d.x * 1.4, z: p.z - d.z * 1.4, r: 1.0});
+  }
+  // garduri în fața caselor și ghirlande colorate pe streșini
+  houses.forEach((h, i) => {
+    glow.push(h.x, h.y, h.z, h.ry);
+    for(let j = 0; j < 9; j++){ const x = -h.W / 2 + (j + 0.5) * h.W / 9, sag = Math.sin((j + 0.5) / 9 * Math.PI) * 0.18; glow.add(G.ico0, [0xff4d4d, 0xffd23b, 0x4dd2ff, 0x7dff7a][(j + i) % 4], x, 2.72 - sag, h.D / 2 + 0.42, 0.08, 0.08, 0.08); }
+    glow.pop();
+    if(h.rebe) return;
+    solid.push(h.x, h.y, h.z, h.ry);
+    const zf = h.D / 2 + 1.25;
+    [[-h.W / 2 - 0.4, -0.75], [0.75, h.W / 2 + 0.4]].forEach(sg => {
+      for(let x = sg[0]; x <= sg[1] + 0.01; x += 0.42) solid.add(G.box, 0x8b5a2b, x, 0.45, zf, 0.09, 0.9, 0.06);
+      [0.3, 0.7].forEach(yy => solid.add(G.box, 0x7c4a24, (sg[0] + sg[1]) / 2, yy, zf - 0.04, sg[1] - sg[0], 0.07, 0.04));
+      solid.add(G.box, SNOW, (sg[0] + sg[1]) / 2, 0.92, zf, sg[1] - sg[0] + 0.1, 0.05, 0.1);
+    });
+    solid.pop();
+  });
+  // căpițe de fân pe câmp
+  for(let i = 0; i < 5; i++){
+    const a = i * 1.3 + 0.4, r = 2 + (i % 3) * 2, x = FIELD.x + Math.cos(a) * r, z = FIELD.z + Math.sin(a) * r, y = groundAt(x, z);
+    solid.add(G.cone, 0xc8a24a, x, y + 1.05, z, 1.2, 2.2, 1.2);
+    solid.add(G.cone, SNOW, x, y + 1.85, z, 0.78, 0.9, 0.78);
+    solid.add(G.cyl4, 0x6b3f1f, x, y + 2.4, z, 0.04, 1.0, 0.04);
+    colliders.push({x: x, z: z, r: 1.3});
+  }
+  // bufnița pe un trunchi bătrân, la intrarea în sat (ochii ei strălucesc seara)
+  {
+    const p = atWay(40, 4.8), y = groundAt(p.x, p.z), ry = pr(p, way[40]);
+    solid.push(p.x, y, p.z, ry);
+    solid.add(new THREE.CylinderGeometry(0.26, 0.36, 2.4, 7), 0x5b4636, 0, 1.2, 0, 1, 1, 1);
+    solid.add(G.cyl, SNOW, 0, 2.42, 0, 0.27, 0.05, 0.27);
+    solid.add(G.sph, 0x8b6b4a, 0, 2.78, 0, 0.27, 0.34, 0.24);
+    solid.add(G.sph, 0xe7d3b5, 0, 2.86, 0.12, 0.2, 0.2, 0.12);
+    solid.add(G.cone4, 0x8b6b4a, 0.14, 3.12, 0, 0.06, 0.16, 0.06); solid.add(G.cone4, 0x8b6b4a, -0.14, 3.12, 0, 0.06, 0.16, 0.06);
+    solid.add(G.cone4, 0xf59e0b, 0, 2.8, 0.26, 0.03, 0.08, 0.03, Math.PI / 2, 0, 0);
+    solid.pop();
+    glow.push(p.x, y, p.z, ry); glow.add(G.ico0, 0xffd23b, 0.08, 2.91, 0.23, 0.045, 0.045, 0.03); glow.add(G.ico0, 0xffd23b, -0.08, 2.91, 0.23, 0.045, 0.045, 0.03); glow.pop();
+    colliders.push({x: p.x, z: p.z, r: 0.45});
   }
 
   // piesele lipite: un singur obiect pentru tot ce stă pe loc + unul pentru ferestrele luminate
@@ -1485,6 +1798,130 @@ function buildWorld(){
     scene.add(m);
     rabbits.push({m: m, cx: c.x, cz: c.z, r: rr(1.2, 2.2), a: rr(0, 6), sp: rr(0.5, 0.9) * (i % 2 ? 1 : -1)});
   });
+
+  // ---------- Viață care se mișcă: patinatori, săniuțe, veverițe, vulpea, ursul care doarme, nori, păsări ----------
+  const skaters = [];
+  [[0xdc2626, 0xfbbf24, 7.5, 3.4, 0.55], [0x2563eb, 0xf472b6, 5.2, 2.4, -0.72], [0x16a34a, 0xffffff, 9.5, 4.6, 0.42]].forEach((c, i) => {
+    const k = new Kit();
+    kid(k, 0, 0, c[0], c[1]);
+    k.add(G.cyl4, c[0], 0.28, 0.66, 0, 0.05, 0.5, 0.05, 0, 0, 1.25); k.add(G.cyl4, c[0], -0.28, 0.66, 0, 0.05, 0.5, 0.05, 0, 0, -1.25);
+    const m = k.mesh(mat); scene.add(m);
+    skaters.push({m: m, rx: c[2], rz: c[3], sp: c[4], a: i * 2.1});
+  });
+  const sledders = [];
+  [[[HILL.x + 6, HILL.z + 5], [HILL.x + 18, HILL.z + 10], 0xf59e0b, 0xdc2626, 0], [[HILL.x + 5, HILL.z - 9], [HILL.x + 16, HILL.z - 15], 0x2563eb, 0x16a34a, 3.5]].forEach(c => {
+    const k = new Kit();
+    k.add(G.box, 0xdc2626, 0, 0.32, 0, 0.75, 0.12, 1.4);
+    [-0.32, 0.32].forEach(dx => k.add(G.box, 0x374151, dx, 0.1, 0, 0.06, 0.07, 1.6));
+    k.push(0, 0.38, -0.1, 0); kid(k, 0, 0, c[2], c[3]); k.pop();
+    const m = k.mesh(mat); scene.add(m);
+    sledders.push({m: m, a: {x: c[0][0], z: c[0][1]}, b: {x: c[1][0], z: c[1][1]}, t: c[4]});
+  });
+  const critters = [];
+  function squirrel(){
+    const k = new Kit(), O = 0xc2410c;
+    k.add(G.sph, O, 0, 0.2, 0, 0.14, 0.16, 0.2); k.add(G.sph, 0xfed7aa, 0, 0.17, 0.08, 0.1, 0.12, 0.1);
+    k.add(G.sph, O, 0, 0.36, 0.17, 0.1, 0.1, 0.1);
+    k.add(G.cone4, O, 0.05, 0.47, 0.15, 0.025, 0.07, 0.025); k.add(G.cone4, O, -0.05, 0.47, 0.15, 0.025, 0.07, 0.025);
+    k.add(G.ico0, 0x111827, 0.045, 0.38, 0.26, 0.018, 0.018, 0.015); k.add(G.ico0, 0x111827, -0.045, 0.38, 0.26, 0.018, 0.018, 0.015);
+    k.add(G.sph, 0xea580c, 0, 0.42, -0.2, 0.11, 0.24, 0.1, -0.4, 0, 0);
+    return k.mesh(mat);
+  }
+  [[2, -4.5], [5, 5], [9, -5.2], [14, 6]].forEach((c, i) => {
+    const p = atWay(c[0], c[1]), m = squirrel(); scene.add(m);
+    critters.push({m: m, cx: p.x, cz: p.z, r: rr(0.7, 1.2), a: rr(0, 6), sp: rr(0.9, 1.4) * (i % 2 ? 1 : -1), hop: 9, h: 0.16});
+  });
+  {
+    const k = new Kit(), O = 0xea580c;
+    k.add(G.sph, O, 0, 0.5, 0, 0.22, 0.2, 0.48); k.add(G.sph, 0xffffff, 0, 0.44, 0.25, 0.14, 0.14, 0.16);
+    k.add(G.sph, O, 0, 0.66, 0.5, 0.17, 0.16, 0.18); k.add(G.cone4, O, 0, 0.62, 0.7, 0.07, 0.2, 0.07, Math.PI / 2, 0, 0);
+    k.add(G.ico0, 0x111827, 0, 0.62, 0.8, 0.035, 0.035, 0.035);
+    k.add(G.cone4, O, 0.09, 0.84, 0.48, 0.05, 0.14, 0.05); k.add(G.cone4, O, -0.09, 0.84, 0.48, 0.05, 0.14, 0.05);
+    [[0.11, 0.3], [-0.11, 0.3], [0.11, -0.3], [-0.11, -0.3]].forEach(l => k.add(G.cyl4, 0x1f2937, l[0], 0.2, l[1], 0.035, 0.4, 0.035));
+    k.add(G.sph, O, 0, 0.55, -0.6, 0.12, 0.12, 0.34, -0.35, 0, 0); k.add(G.sph, 0xffffff, 0, 0.62, -0.88, 0.07, 0.07, 0.1, -0.35, 0, 0);
+    const m = k.mesh(mat); scene.add(m);
+    critters.push({m: m, cx: FIELD.x, cz: FIELD.z, r: 7.2, a: 0, sp: 1.3, hop: 11, h: 0.05});
+  }
+  const bear = (() => {
+    const k = new Kit(), B = 0x6b4226;
+    k.add(G.sph, B, 0, 0.55, 0, 0.75, 0.55, 1.0); k.add(G.sph, B, 0, 0.55, 0.95, 0.42, 0.38, 0.4);
+    k.add(G.sph, 0xc4a484, 0, 0.47, 1.28, 0.18, 0.14, 0.16); k.add(G.ico0, 0x111827, 0, 0.53, 1.43, 0.06, 0.05, 0.05);
+    k.add(G.sph, B, 0.3, 0.88, 0.9, 0.12, 0.12, 0.08); k.add(G.sph, B, -0.3, 0.88, 0.9, 0.12, 0.12, 0.08);
+    k.add(G.box, 0x111827, 0.14, 0.66, 1.3, 0.1, 0.022, 0.02); k.add(G.box, 0x111827, -0.14, 0.66, 1.3, 0.1, 0.022, 0.02);
+    k.add(G.sph, B, 0.45, 0.22, 0.85, 0.2, 0.15, 0.3); k.add(G.sph, B, -0.45, 0.22, 0.85, 0.2, 0.15, 0.3);
+    const m = k.mesh(mat);
+    m.position.set(BEARP.x, BEARP.y, BEARP.z); m.rotation.y = BEARP.ry + Math.PI / 2;
+    scene.add(m);
+    colliders.push({x: BEARP.x, z: BEARP.z, r: 1.2});
+    return m;
+  })();
+  const zzz = new THREE.Sprite(new THREE.SpriteMaterial({map: emojiTex('💤'), transparent: true, depthWrite: false}));
+  zzz.scale.setScalar(0.9); scene.add(zzz);
+  const clouds = (() => {
+    const k = new Kit();
+    [[0, 0, 0, 3.2, 1.6, 2.2], [2.6, -0.3, 0.4, 2.4, 1.3, 1.8], [-2.7, -0.4, -0.2, 2.3, 1.2, 1.7], [0.8, 0.9, -0.3, 2.2, 1.3, 1.6], [-1.0, 0.6, 0.8, 1.8, 1.0, 1.4]].forEach(c => k.add(G.ico, 0xffffff, c[0], c[1], c[2], c[3], c[4], c[5]));
+    const n = 12, im = new THREE.InstancedMesh(geoOf(k), new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true, emissive: 0x94a3b8, emissiveIntensity: 0.35}), n);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for(let i = 0; i < n; i++){
+      const a = i / n * Math.PI * 2 + rr(-0.2, 0.2), r = rr(25, 100), s = rr(1.2, 2.4);
+      q.setFromEuler(new THREE.Euler(0, rr(0, 6.28), 0));
+      m.compose(new V3(Math.cos(a) * r, rr(36, 56), Math.sin(a) * r), q, new V3(s, s * 0.8, s));
+      im.setMatrixAt(i, m);
+    }
+    scene.add(im);
+    return im;
+  })();
+  const NBIRD = 14, birds = (() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, -0.75, 0.2, -0.1, 0, 0, -0.2, 0, 0, 0.25, 0, 0, -0.2, 0.75, 0.2, -0.1], 3));
+    const im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({color: 0x334155, side: THREE.DoubleSide}), NBIRD);
+    im.frustumCulled = false;
+    scene.add(im);
+    return im;
+  })();
+  const FLOCKS = [{cx: -45, cz: -40, r: 26, y: 24, sp: 0.16}, {cx: 62, cz: 48, r: 30, y: 27, sp: -0.13}];
+  const birdM = new THREE.Matrix4(), birdQ = new THREE.Quaternion(), birdE = new THREE.Euler(), birdP = new V3(), birdS = new V3();
+  function updateLife(dt, T){
+    skaters.forEach(s => {
+      s.a += s.sp * dt;
+      const x = LAKE.x - 3 + Math.cos(s.a) * s.rx, z = LAKE.z + 0.5 + Math.sin(s.a) * s.rz;
+      s.m.position.set(x, LAKE.y + 0.06, z);
+      s.m.rotation.set(0, Math.atan2(-Math.sin(s.a) * s.rx * s.sp, Math.cos(s.a) * s.rz * s.sp), Math.sign(s.sp) * 0.14);
+    });
+    sledders.forEach(s => {
+      s.t = (s.t + dt) % 7;
+      // coboară 3,6 s, stă puțin jos, dispare și reapare sus, pe deal
+      const k = clamp(s.t / 3.6, 0, 1), e = s.t < 5.9 ? k * k : 0;
+      const x = lerp(s.a.x, s.b.x, e), z = lerp(s.a.z, s.b.z, e);
+      s.m.position.set(x, groundAt(x, z) + 0.04, z);
+      s.m.rotation.y = Math.atan2(s.b.x - s.a.x, s.b.z - s.a.z);
+      s.m.scale.setScalar(s.t < 5.6 ? 1 : s.t < 5.9 ? 1 - (s.t - 5.6) / 0.3 : s.t > 6.7 ? (s.t - 6.7) / 0.3 : 0.001);
+    });
+    critters.forEach(c => {
+      c.a += c.sp * dt / Math.max(0.5, c.r);
+      const x = c.cx + Math.cos(c.a) * c.r, z = c.cz + Math.sin(c.a) * c.r;
+      c.m.position.set(x, groundAt(x, z) + Math.abs(Math.sin(T * c.hop + c.cx)) * c.h, z);
+      c.m.rotation.y = Math.atan2(-Math.sin(c.a) * c.sp, Math.cos(c.a) * c.sp);
+    });
+    const br = 1 + Math.sin(T * 1.6) * 0.035;
+    bear.scale.set(1, br, 1);
+    const zt = (T % 2.6) / 2.6;
+    zzz.position.set(BEARP.x + Math.cos(BEARP.ry) * 0.95, BEARP.y + 1.3 + zt * 1.3, BEARP.z - Math.sin(BEARP.ry) * 0.95);
+    zzz.material.opacity = Math.sin(zt * Math.PI);
+    zzz.scale.setScalar(0.6 + zt * 0.5);
+    clouds.rotation.y += dt * 0.004;
+    for(let i = 0; i < NBIRD; i++){
+      const f = FLOCKS[i % 2], j = Math.floor(i / 2), a = T * f.sp + j * 0.05 * Math.sign(f.sp);
+      const row = Math.ceil(j / 2), side = j % 2 ? 1 : -1;
+      const hx = -Math.sin(a) * Math.sign(f.sp), hz = Math.cos(a) * Math.sign(f.sp);
+      birdP.set(f.cx + Math.cos(a) * f.r - hx * row * 1.4 + hz * side * row * 1.2, f.y + Math.sin(T * 0.6 + i) * 0.6, f.cz + Math.sin(a) * f.r - hz * row * 1.4 - hx * side * row * 1.2);
+      birdQ.setFromEuler(birdE.set(0, Math.atan2(hx, hz), 0));
+      birdS.set(1, Math.sin(T * 9 + i) * 1.1, 1);
+      birdM.compose(birdP, birdQ, birdS);
+      birds.setMatrixAt(i, birdM);
+    }
+    birds.instanceMatrix.needsUpdate = true;
+  }
 
   // ---------- Cerul, stelele, luna și ninsoarea ----------
   const skyMat = new THREE.ShaderMaterial({
@@ -1645,6 +2082,9 @@ function buildWorld(){
 
   // ---------- Camera (ține cont de foaia cu problema care acoperă o parte din ecran) ----------
   const BASE_FOV = 50;
+  // ecranul înalt și îngust al telefonului ar arăta doar un culoar: lărgim unghiul (cel puțin 34° pe orizontală)
+  const baseFov = () => { const a = vw / vh; return a >= 1 ? BASE_FOV : clamp(2 * Math.atan(Math.tan(17 * Math.PI / 180) / a) * 180 / Math.PI, BASE_FOV, 66); };
+  const zoomK = () => 0.5 + 0.5 * Math.tan(BASE_FOV * Math.PI / 360) / Math.tan(baseFov() * Math.PI / 360);
   let covB = 0, covR = 0, covT = 0, tB = 0, tR = 0, tT = 0, vw = 1, vh = 1;
   function resize(){
     vw = Math.max(1, canvas.clientWidth || window.innerWidth); vh = Math.max(1, canvas.clientHeight || window.innerHeight);
@@ -1659,7 +2099,7 @@ function buildWorld(){
     // centrul imaginii ajunge la mijlocul zonei libere dintre bara de sus și foaie
     const sv = covB - covT, fw = vw + covR, fh = vh + Math.abs(sv);
     camera.aspect = fw / fh;
-    camera.fov = 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) * fh / vh) * 180 / Math.PI;
+    camera.fov = 2 * Math.atan(Math.tan(baseFov() * Math.PI / 360) * fh / vh) * 180 / Math.PI;
     camera.setViewOffset(fw, fh, covR, Math.max(0, sv), vw, vh);
     camera.updateProjectionMatrix();
   }
@@ -1674,7 +2114,7 @@ function buildWorld(){
     } else if(mode === 'wait'){
       // cu foaia deschisă rămâne puțin loc sus: ne depărtăm ca Moș să încapă cu totul
       routeDir(curU, D);
-      const dist = 5.2 * clamp(vh / Math.max(140, vh - covB - covT), 1, 2.4);
+      const dist = 5.2 * clamp(vh / Math.max(140, vh - covB - covT), 1, 2.4) * zoomK();
       if(waitSide === 0){ // camera stă pe partea drumului unde terenul e mai jos, ca să nu intre în pantă
         const gl = groundAt(up.x + (D.x - D.z * 0.42) * dist, up.z + (D.z + D.x * 0.42) * dist), gr = groundAt(up.x + (D.x + D.z * 0.42) * dist, up.z + (D.z - D.x * 0.42) * dist);
         waitSide = gl <= gr + 1.5 ? 1 : -1; // felinarele sunt pe dreapta, așa că preferăm stânga
@@ -1684,7 +2124,8 @@ function buildWorld(){
       tLook.set(up.x, up.y + 1.1, up.z);
     } else if(mode === 'ride'){
       routeDir(curU, D);
-      tPos.set(up.x - D.x * 6.6 - D.z * 1.4, up.y + 3.4, up.z - D.z * 6.6 + D.x * 1.4);
+      const zk = zoomK();
+      tPos.set(up.x - D.x * 6.6 * zk - D.z * 0.5, up.y + 3.4 * zk, up.z - D.z * 6.6 * zk + D.x * 0.5);
       tLook.set(up.x + D.x * 3.5, up.y + 1.1, up.z + D.z * 3.5);
     } else if(mode === 'finale'){
       // din fața casei: se văd ușa, ghetuțele cu daruri (stânga) și Moș Nicolae (dreapta)
@@ -1921,6 +2362,7 @@ function buildWorld(){
       r.m.position.set(x, groundAt(x, z) + Math.abs(Math.sin(T * 6 + r.cx)) * 0.22, z);
       r.m.rotation.y = Math.atan2(-Math.sin(r.a) * r.sp, Math.cos(r.a) * r.sp);
     });
+    updateLife(dt, T);
     balls.forEach(b => {
       if(!b.on) return;
       b.v.y -= 18 * dt; b.m.position.addScaledVector(b.v, dt);
@@ -1996,6 +2438,11 @@ function buildWorld(){
       if(d(CAB.x, CAB.z) < 8) return 'cabin';
       if(d(MILL.x, MILL.z) < 8) return 'mill';
       if(bridge && d(bridge.x, bridge.z) < 5.5) return 'bridge';
+      if(d(CAVE.x, CAVE.z) < 7) return 'cave';
+      if(d(FAIR.x, FAIR.z) < 9) return 'fair';
+      if(d(HUT.x, HUT.z) < 4.5) return 'fish';
+      if(d(CAROL.x, CAROL.z) < 4) return 'carol';
+      if(d(WELL.x, WELL.z) < 3.5) return 'well';
       if(d(HILL.x, HILL.z) < 7) return 'hill';
       return null;
     },
@@ -2019,7 +2466,8 @@ function buildWorld(){
       trees: trees.filter((t, i) => i % 2 === 0).map(t => [t.x, t.z]),
       houses: houses.map(h => [h.x, h.z, h.rebe ? 1 : 0]),
       hill: [HILL.x, HILL.z], mill: [MILL.x, MILL.z], bridge: bridge ? [bridge.x, bridge.z] : null,
-      cabin: [CAB.x, CAB.z], square: [SQUARE.x, SQUARE.z], size: 120
+      cabin: [CAB.x, CAB.z], square: [SQUARE.x, SQUARE.z], size: 120,
+      poi: [['🐻', CAVE.x, CAVE.z], ['🎪', FAIR.x, FAIR.z], ['🎣', HUT.x, HUT.z], ['🌾', FIELD.x, FIELD.z]]
     }
   };
   return api;
@@ -2093,7 +2541,7 @@ function drawMap(cv, big){
     });
     g.font = `${Math.round(13 * k)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    [['🏔️', m.cabin, -9], ['🧊', [m.lake.x, m.lake.z], 0], ['🌉', m.bridge, -8], ['🌾', m.mill, 8], ['🛷', m.hill, 0], ['🎄', m.square, 0]].forEach(l => {
+    [['🏔️', m.cabin, -9], ['🧊', [m.lake.x, m.lake.z], 0], ['🌉', m.bridge, -8], ['⚙️', m.mill, 8], ['🛷', m.hill, 0], ['🎄', m.square, 0]].concat(m.poi.map(q => [q[0], [q[1], q[2]], 0])).forEach(l => {
       if(l[1]) g.fillText(l[0], X(l[1][0]) + l[2] * k, Y(l[1][1]) - 8 * k);
     });
     g.font = `${Math.round(9 * k)}px Fredoka, sans-serif`; g.fillStyle = '#1e3a8a';
@@ -2133,7 +2581,7 @@ $('tripBtn').addEventListener('click', () => {
   else if(state === 'roam') roamMenu();
 });
 mini.addEventListener('click', () => $('tripBtn').click());
-$('muteBtn').addEventListener('click', () => { muted = !muted; lsSet('rebe_muted', muted ? '1' : '0'); renderHUD(); if(!muted) snd.tick(); });
+$('muteBtn').addEventListener('click', () => { muted = !muted; lsSet('rebe_muted', muted ? '1' : '0'); renderHUD(); if(muted){ if(silentEl) silentEl.pause(); } else snd.tick(); });
 
 // ---------- Ecranul de start ----------
 function showTitle(){
@@ -2276,6 +2724,8 @@ function showDiploma(){
 
 // ---------- Plimbarea liberă ----------
 const PLACES = {rebe: 'Ghetuțele lui Rebe sunt pline de daruri! 🎁', tree: 'Ce brad frumos! Luminițele strălucesc! 🎄', ice: 'Pe gheață alunecăm! ⛸️',
+  cave: 'Ssst! Ursulețul Bubu doarme iarna… 🐻💤', fair: 'Târgul de iarnă: turtă dulce, clopoței și portocale! 🎪', fish: 'Pescarul prinde pește la copca din gheață! 🎣',
+  carol: 'Colindătorii cântă „Steaua sus răsare”! ⭐🎶', well: 'Fântâna cu cumpănă din mijlocul satului! 💧',
   cabin: 'Aici e căsuța lui Moș Nicolae! 🏔️', mill: 'Roata morii se învârte! 🌾', bridge: 'Podul de lemn peste râu! 🌉', hill: 'Ce priveliște de pe deal! 🛷'};
 let night = true, lastPlace = null, placeT = 0;
 function startRoam(){
