@@ -210,6 +210,9 @@
     background:radial-gradient(circle at 50% 70%,#fff 0 15%,var(--fc,#4aa8ff) 45%,transparent 70%);filter:blur(1px);}
   .flame.on{opacity:1;animation:flick .18s ease-in-out infinite alternate;}
   @keyframes flick{to{transform:scaleY(1.15) translateY(-2px);}}
+  .want{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:6px 8px;background:#fff7c2;border:2px solid #c98a00;border-radius:3px;
+    font-family:var(--rd);font-size:15px;font-weight:700;color:#5a3a00;}
+  .want select{flex:1;min-width:180px;max-width:100%;font-family:var(--rd);font-size:15px;padding:3px;}
   .reac-slots{flex:1;min-height:64px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;padding:6px;border:3px dashed #8a8a8a;background:#f4f4f4;}
   .reac-slots .empty{font-family:var(--rd);font-size:14px;color:#777;}
   .conds{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px;}
@@ -406,6 +409,7 @@
       </div>
       <div class="panel sunk">
         <h3>⚗️ Eprubeta</h3>
+        <div class="want">🎯 Vreau să obțin: <select id="tgtSel" aria-label="Ce vrei să obții"></select></div>
         <div class="tube">
           <div class="flask" id="flask"><div class="neck"></div><div class="body"><div class="liq" id="flLiq"></div><div class="ppt" id="flPpt"></div><div id="flBub"></div></div>
             <div class="flame" id="flFlame"></div><div class="fx" id="flFx"></div></div>
@@ -476,7 +480,8 @@
     </ul>
     <h3>🧪 Laboratoarele</h3>
     <ul>
-      <li>Laboratoarele sunt cuburile albe cu raza verde. Pune substanțele în eprubetă, alege condițiile (🔥 încălzire, 🌋 cuptor, ⚡ curent, 🗜️ presiune, ☀️ lumină, 💧 soluție) și catalizatorul.</li>
+      <li>Laboratoarele sunt cuburile albe cu raza verde. Alegi întâi <b>ce vrei să obții</b> (🎯), apoi pui substanțele în eprubetă, alegi condițiile (🔥 încălzire, 🌋 cuptor, ⚡ curent, 🗜️ presiune, ☀️ lumină, 💧 soluție) și catalizatorul.</li>
+      <li>Dacă n-ai pus ce trebuie, laboratorul îți spune doar că <b>nu a ieșit</b> substanța dorită – fără alte indicii. Indiciile le ceri din Caiet.</li>
       <li>Toate reacțiile sunt <b>reale</b>. Prima dată când descoperi o reacție trebuie s-o <b>egalezi</b> (coeficienții!). După aceea o poți repeta din Caiet.</li>
       <li>În Caiet vezi doar <b>numele</b> substanțelor de obținut – formula trebuie s-o deduci tu din nume (ex. „azotat de potasiu” → KNO₃). Primul indiciu 💡 îți spune formula, al doilea ideea, al treilea rețeta.</li>
       <li>⚡ îți trebuie o <b>pilă Volta</b>, 🗜️ o <b>autoclavă</b> – le faci în atelier (tasta <kbd>E</kbd>).</li>
@@ -2680,7 +2685,30 @@ function updateSpectro(dt){
 //  Laboratorul
 // =====================================================================
 const labScr=$('labScr'), labMsg=$('labMsg'), balBox=$('balBox');
-let labSel=[], labConds={h:0,f:0,e:0,p:0,l:0,a:0}, labCat='', labInvTab='all', labSideTab='goals', labFails={}, balState=null;
+let labSel=[], labConds={h:0,f:0,e:0,p:0,l:0,a:0}, labCat='', labInvTab='all', labSideTab='goals', labFails={}, balState=null, labTarget='';
+const PRODUCT_IDS=[...new Set(RX.flatMap(r=>r.P.map(p=>p.id)))];
+function tgtName(id){const it=ITEMS[id];if(it.kind==='el') return it.name+' ('+it.disp+')';return fKnown(id)?it.disp+' – '+it.name:it.name;}
+function renderTgt(){
+  const s=$('tgtSel');s.replaceChildren();
+  const o0=el('option',null,'— alege ce vrei să obții —');o0.value='';s.appendChild(o0);
+  const groups=[];
+  for(let lv=1;lv<=5;lv++) groups.push(['🎯 Obiective – nivelul '+lv,TARGETS.filter(t=>t.lv===lv).map(t=>t.id)]);
+  groups.push(['🧪 Alte substanțe',PRODUCT_IDS.filter(id=>ITEMS[id].kind==='sub'&&!ITEMS[id].lv).sort((a,b)=>ITEMS[a].name.localeCompare(ITEMS[b].name,'ro'))]);
+  groups.push(['⚛️ Elemente',PRODUCT_IDS.filter(id=>ITEMS[id].kind==='el').sort((a,b)=>ITEMS[a].el.z-ITEMS[b].el.z)]);
+  groups.forEach(([lab,ids])=>{
+    if(!ids.length) return;
+    const g=document.createElement('optgroup');g.label=lab;
+    ids.forEach(id=>{const it=ITEMS[id], pre=it.lv?(P.attSub[id]?'🔗 ':(P.made[id]||cnt(id))?'✅ ':''):'';const o=el('option',null,pre+tgtName(id));o.value=id;g.appendChild(o);});
+    s.appendChild(g);
+  });
+  s.value=labTarget;
+}
+function setLabTarget(id){
+  labTarget=id;balState=null;balBox.hidden=true;
+  renderTgt();setFlask(null);
+  if(id){setMsg('🎯 Vrei să obții <b>'+esc(tgtName(id))+'</b>. Pune în eprubetă ce crezi că trebuie, alege condițiile și apasă <b>Reacționează!</b>','');tone(820,0.08,'sine',0.06);}
+}
+$('tgtSel').addEventListener('change',e=>setLabTarget(e.target.value));
 RX.forEach(r=>{r.eqm=/Haber|Contact|Esterificarea|Brin/.test(r.name);});
 function spEq(x){return (x.n>1?x.n+' ':'')+ITEMS[x.id].disp;}
 function eqText(r,mult){
@@ -2714,10 +2742,10 @@ function invIds(filter){
 function openLab(){
   if(!openOverlay(labScr,'lab')) return;
   balState=null;balBox.hidden=true;
-  setMsg('Pune substanțele în eprubetă, alege condițiile și apasă <b>Reacționează!</b> Fiecare reacție e una reală.','');
+  setMsg(labTarget?'🎯 Vrei să obții <b>'+esc(tgtName(labTarget))+'</b>. Pune în eprubetă ce crezi că trebuie și apasă <b>Reacționează!</b>':'🎯 Alege întâi, sus, <b>ce vrei să obții</b>. Apoi pune în eprubetă ce crezi că trebuie, alege condițiile și apasă <b>Reacționează!</b>','');
   setFlask(null);renderLab();
 }
-function renderLab(){renderLabInv();renderSlots();renderConds();renderCat();renderLabSide();}
+function renderLab(){renderTgt();renderLabInv();renderSlots();renderConds();renderCat();renderLabSide();}
 function renderLabInv(){
   const tabs=$('labInvTabs');tabs.replaceChildren();
   [['all','Toate'],['el','Elemente'],['sub','Substanțe']].forEach(t=>{
@@ -2795,54 +2823,31 @@ function setFlask(r,fx){
   else if(kind==='spark'){show('⚡');noise(0.3,6000,0.6,0.1);tone(90,0.4,'sawtooth',0.05);}
   else show('⚗️');
 }
-function noReactionHint(sel){
-  const syms=sel.map(id=>ITEMS[id].kind==='el'?ITEMS[id].el.sym:null);
-  if(syms.some(s=>['He','Ne','Ar','Kr'].includes(s))) return 'Gazele nobile (He, Ne, Ar, Kr) nu reacționează: au ultimul strat de electroni complet. (Doar xenonul, cel mai greu, se lasă convins de fluor.)';
-  if(syms.some(s=>s==='Au'||s==='Pt')&&!(sel.includes('HNO3')&&sel.includes('HCl'))) return 'Aurul și platina sunt metale nobile: nu reacționează cu oxigenul și nici cu un singur acid. Doar „apa regală” (HNO₃ + HCl) le dizolvă!';
-  const set=new Set(sel);
-  const sup=RX.filter(r=>r.L.length>sel.length&&sel.every(id=>r.L.some(x=>x.id===id)));
-  if(sup.length){const k=labFails['sup'+sel.join()]=(labFails['sup'+sel.join()]||0)+1;
-    const r=sup.sort((a,b)=>a.L.length-b.L.length)[0], miss=r.L.length-sel.length;
-    return 'Ești pe drumul bun… dar '+(miss===1?'mai lipsește o substanță':'mai lipsesc '+miss+' substanțe')+'.'+(k>=2?' Indiciu: una dintre ele este '+sName(r.L.find(x=>!set.has(x.id)).id)+'.':'');}
-  const sub=RX.filter(r=>r.L.length<sel.length&&r.L.every(x=>set.has(x.id)));
-  if(sub.length) return 'Ai pus prea multe lucruri în eprubetă. Încearcă doar cu o parte dintre ele.';
-  return 'Nicio reacție cunoscută între aceste substanțe. 📓 Caietul are indicii pentru fiecare obiectiv.';
-}
 function react(){
+  if(!labTarget){setMsg('🎯 Alege întâi, sus, <b>ce vrei să obții</b>.','bad');beep(false);$('tgtSel').focus();return;}
   if(!labSel.length){setMsg('Pune întâi ceva în eprubetă.','bad');beep(false);return;}
   const key=[...labSel].sort().join('+'), cands=RX_BY_KEY[key]||[];
-  if(!cands.length){setMsg(esc(noReactionHint(labSel)),'bad');beep(false);setFlask(null);return;}
   const eff=new Set(COND_KEYS.filter(k=>labConds[k]&&equipOK(k)));if(eff.has('f')) eff.add('h');
   const catOK=r=>!r.cat.length||(r.cat.includes(labCat)&&cnt(labCat)>0);
-  const ok=cands.filter(r=>r.need.every(k=>eff.has(k))&&r.no.every(k=>!eff.has(k))&&catOK(r));
-  if(!ok.length){
+  const hit=cands.filter(r=>r.P.some(p=>p.id===labTarget)&&r.need.every(k=>eff.has(k))&&r.no.every(k=>!eff.has(k))&&catOK(r))
+    .sort((a,b)=>b.need.length-a.need.length)[0];
+  if(!hit){
     const ng=cands.find(r=>r.P.some(p=>p.id==='NG'));
     if(ng&&eff.has('h')){
       labSel.forEach(id=>removeItem(id,1));
       setFlask(ng,'boom2');setMsg('💥 <b>BUM!</b> Ai încălzit nitroglicerina în timp ce se forma! Nitrarea glicerinei se face numai la RECE (sub 10 °C). Ai pierdut câte o unitate din reactanți.','bad');
       shakeT=0.5;shakeA=0.3;renderLab();return;
     }
-    const r=cands.slice().sort((a,b)=>b.need.length-a.need.length)[0];
-    const f=labFails[key]=(labFails[key]||0)+1;
-    const miss=r.need.filter(k=>!eff.has(k)), bad=r.no.filter(k=>eff.has(k));
-    let t='Nu se întâmplă nimic… ';
-    if(bad.length) t='Așa nu merge: reacția dorită se face <b>la rece</b> – oprește încălzirea. ';
-    else {
-      const noEq=miss.filter(k=>!equipOK(k));
-      if(noEq.length) t+='Îți trebuie '+noEq.map(k=>COND[k].e+' '+COND[k].n.toLowerCase()+(k==='e'?' (construiește o <b>pilă Volta</b> în atelier, tasta E)':k==='p'?' (construiește o <b>autoclavă</b> în atelier)':' (ia apă cu eprubeta)')).join(', ')+'. ';
-      else if(miss.length) t+=f>=2?'Condiții necesare: <b>'+miss.map(k=>COND[k].e+' '+COND[k].n).join(', ')+'</b>. ':'Gândește-te la condiții: căldură? lumină? curent? presiune? apă? ';
-      if(r.cat.length&&!catOK(r)){
-        const have=r.cat.find(c=>cnt(c)>0);
-        t+=f>=2||have?'Îți trebuie un <b>catalizator</b>: '+r.cat.map(c=>catLabel(c)+(cnt(c)?'':' – nu ai')).join(' sau ')+'. ':'Poate un <b>catalizator</b>? ';
-      }
-      const it=r.P.find(p=>ITEMS[p.id].lv);
-      if(f>=3&&it&&ITEMS[it.id].h1) t+='<br>💡 '+esc(ITEMS[it.id].h1);
-    }
-    setMsg(t,'bad');beep(false);setFlask(null);return;
+    const f=labFails[labTarget]=(labFails[labTarget]||0)+1;
+    let t='❌ Nu a ieșit <b>'+esc(tgtName(labTarget))+'</b>.';
+    const locked=COND_KEYS.filter(k=>!equipOK(k));
+    if(locked.length&&f>=2) t+='<br><span class="muted">'+locked.map(k=>COND[k].e+' e blocat'+(k==='e'?' (îți trebuie pila Volta)':k==='p'?' (îți trebuie autoclava)':' (îți trebuie apă)')).join(' · ')+'</span>';
+    if(f>=3) t+='<br>📓 Te-ai blocat? Cere un indiciu în lista 🎯 Obiective sau în Caiet.';
+    setMsg(t,'bad');beep(false);setFlask(null);
+    const fk=$('flask');fk.classList.remove('shake');void fk.offsetWidth;fk.classList.add('shake');
+    return;
   }
-  ok.sort((a,b)=>b.need.length-a.need.length);
-  const r=ok[0];
-  if(!P.known[r.id]) startBalance(r); else runReaction(r,1);
+  if(!P.known[hit.id]) startBalance(hit); else runReaction(hit,1);
 }
 $('reactBtn').addEventListener('click',react);
 $('clearBtn').addEventListener('click',()=>{labSel=[];balState=null;balBox.hidden=true;setFlask(null);renderLab();setMsg('Eprubeta e curată. 🧽','');});
@@ -2850,7 +2855,7 @@ $('clearBtn').addEventListener('click',()=>{labSel=[];balState=null;balBox.hidde
 function startBalance(r){
   const sp=r.L.map(x=>({id:x.id,n:x.n,side:0})).concat(r.P.map(x=>({id:x.id,n:x.n,side:1})));
   balState={r,sp,c:sp.map(()=>1),lock:sp.map(()=>false),hints:0,tries:0};
-  setMsg('🎉 Reacția merge! <b>'+esc(r.name)+'</b>. Prima dată trebuie s-o <b>egalezi</b>: alege coeficienții, ca numărul de atomi din fiecare element să fie același în stânga și în dreapta.','ok');
+  setMsg('🎉 Merge – iese <b>'+esc(tgtName(labTarget||r.P[0].id))+'</b>! ('+esc(r.name)+') Prima dată trebuie s-o <b>egalezi</b>: alege coeficienții, ca numărul de atomi din fiecare element să fie același în stânga și în dreapta.','ok');
   setFlask(r);renderBalance();
 }
 function atomTally(){
@@ -2957,6 +2962,7 @@ function renderGoals(box,compact){
         const hb=btn('hb',h===0?'💡 formula':h===1?'💡 indiciu':'💡 rețeta',()=>{P.hints[t.id]=h+1;saveSoon();box.replaceChildren();renderGoals(box,compact);});
         tn.appendChild(hb);
       }
+      if(compact){const tb=btn('hb','🎯 vreau asta',()=>setLabTarget(t.id));tb.style.background='#3c8527';tb.style.marginLeft='4px';tn.appendChild(tb);}
       row.appendChild(tn);box.appendChild(row);
     });
   }
