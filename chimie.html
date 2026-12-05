@@ -256,6 +256,10 @@
   .recipe .need{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;}
   .need span{padding:0 5px;border-radius:3px;background:#eee;border:1px solid #999;font-size:13px;}
   .need span.miss{background:#ffe0de;border-color:#b3312c;}
+  .inv-bar{display:flex;gap:3px;padding:3px;background:#3a3a3a;border:2px solid #000;width:fit-content;max-width:100%;flex-wrap:wrap;margin:4px 0 6px;}
+  .inv-bar .hb-slot{--s:46px;color:#fff;}
+  .inv-bar .hb-slot:disabled{opacity:.55;}
+  .bar-tip{font-family:var(--rd);font-size:14px;line-height:1.4;margin:2px 0 8px;color:#333;}
   .info-box{font-family:var(--rd);font-size:14px;line-height:1.4;padding:8px;background:#fff;border:2px solid #999;margin-top:6px;min-height:40px;}
   .el-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px;}
   .el-card{display:flex;gap:6px;align-items:center;padding:4px;background:#f4f4f4;border:2px solid #999;font-family:var(--rd);font-size:13px;}
@@ -437,7 +441,7 @@
     <div class="win-head"><span class="win-title">🎒 Rucsac & atelier</span><button type="button" class="x-btn" id="invClose" title="Închide (Esc)">✖</button></div>
     <div class="tabs" id="invTabs"></div>
     <div id="invBody"></div>
-    <div class="info-box" id="invInfo">Atinge un obiect ca să afli ce e. Ca să-l pui în bara de jos, alege întâi o căsuță din bară, apoi atinge obiectul.</div>
+    <div class="info-box" id="invInfo">Atinge un obiect ca să afli ce e.</div>
   </div>
 </div>
 
@@ -2366,6 +2370,7 @@ function fKnown(id){const it=ITEMS[id];if(!it||!it.lv) return true;return !!(P.s
 function sName(id){const it=ITEMS[id];return fKnown(id)?it.disp:it.name;}
 function catLabel(c){return fKnown(c)?ITEMS[c].disp+' ('+ITEMS[c].name+')':ITEMS[c].name;}
 function itemLabel(id){const it=ITEMS[id];return it?(it.kind==='el'?it.name+' ('+it.disp+')':it.kind==='sub'?it.name+' – '+it.disp:it.name):id;}
+let barFullTold=false;
 function addItem(id,n,quiet){
   if(!ITEMS[id]) return;
   P.inv[id]=(P.inv[id]||0)+n;
@@ -2380,7 +2385,7 @@ function addItem(id,n,quiet){
     const it=ITEMS[id];
     let k=P.hot.indexOf(null);
     if(k<=0&&(it.kind==='use'||it.kind==='bomb')){for(let j=8;j>0;j--){const h=ITEMS[P.hot[j]];if(!h||h.kind==='el'||!cnt(P.hot[j])){k=j;break;}}}
-    if(k>0) P.hot[k]=id; else if(first&&it.kind!=='el') chat('🎒 Pune '+it.name+' în bara de jos din rucsac (tasta E).');
+    if(k>0) P.hot[k]=id; else if(first&&!barFullTold){barFullTold=true;chat('🎒 Bara de jos e plină: '+it.name+' și ce mai aduni de acum stau în rucsac (tasta E). Acolo alegi ce stă în bară.');}
   }
   renderHotbar();renderHUD();saveSoon();
 }
@@ -2988,16 +2993,44 @@ $('labClose').addEventListener('click',()=>closeOverlay(labScr));
 //  Rucsac & atelier
 // =====================================================================
 const invScr=$('invScr');
-let invTab='bag';
-function openInv(){if(!openOverlay(invScr,'inv')) return;renderInv();}
+let invTab='bag', invSlot=1;
+function openInv(){
+  if(!openOverlay(invScr,'inv')) return;
+  invSlot=sel>0?sel:(P.hot.indexOf(null)>0?P.hot.indexOf(null):1);
+  renderInv();
+}
+// copia barei de jos, în rucsac: alegi o căsuță, apoi un obiect
+function renderInvBar(body){
+  body.appendChild(el('h3',null,'🧰 Bara de jos'));
+  const bar=el('div','inv-bar');
+  for(let i=0;i<9;i++){
+    const id=slotItem(i), b=el('button','hb-slot'+(i===invSlot?' sel':''));b.type='button';
+    if(i===0){b.appendChild(document.createTextNode('🧪'));b.title='Eprubeta (rămâne mereu aici)';b.disabled=true;}
+    else if(id){
+      const blk=blockOfItem(id);
+      if(blk){const im=el('img');im.src=blockIcon(blk);im.alt='';b.appendChild(im);} else b.appendChild(document.createTextNode(ITEMS[id].em||'❔'));
+      b.appendChild(el('b',null,String(cnt(id))));b.title=itemLabel(id);
+    } else b.title='Căsuță goală';
+    b.appendChild(el('i',null,String(i+1)));
+    b.addEventListener('click',()=>{if(i===0) return;invSlot=i;tone(700,0.05,'sine',0.05);renderInv();});
+    bar.appendChild(b);
+  }
+  body.appendChild(bar);
+  const tip=el('div','bar-tip');
+  tip.appendChild(document.createTextNode('Ai ales căsuța '+(invSlot+1)+'. Atinge mai jos un cub, un exploziv sau un aparat ca să-l pui în ea. '+
+    'Nimic nu se pierde: tot ce aduni rămâne aici, în rucsac – bara de jos e doar o scurtătură pentru ce vrei să pui sau să folosești. '));
+  const cur=P.hot[invSlot];
+  if(cur){const clr=btn('mc-btn small','✖ Golește căsuța '+(invSlot+1),()=>{P.hot[invSlot]=null;renderHotbar();saveSoon();renderInv();});tip.appendChild(clr);}
+  body.appendChild(tip);
+}
 function renderInv(){
   const tabs=$('invTabs');tabs.replaceChildren();
   [['bag','🎒 Rucsac'],['craft','🔨 Atelier']].forEach(t=>tabs.appendChild(btn('tab'+(invTab===t[0]?' on':''),t[1],()=>{invTab=t[0];renderInv();})));
   const body=$('invBody');body.replaceChildren();
   if(invTab==='bag'){
-    const hb=el('div','rd');hb.style.cssText='font-size:14px;margin-bottom:6px';
-    hb.textContent='Căsuța selectată din bara de jos: '+(sel===0?'1 (eprubeta – alege alta cu tastele 2–9)':(sel+1))+'. Atinge un cub, un exploziv sau un aparat ca să-l pui acolo.';
-    body.appendChild(hb);
+    renderInvBar(body);
+    const nEl=Object.keys(P.inv).filter(id=>P.inv[id]>0&&ITEMS[id]&&ITEMS[id].kind==='el').length, nSub=Object.keys(P.inv).filter(id=>P.inv[id]>0&&ITEMS[id]&&ITEMS[id].kind==='sub').length;
+    body.appendChild(el('div','bar-tip','🎒 În rucsac: '+de(nEl,'elemente diferite')+' și '+de(nSub,'substanțe')+'.'));
     const groups=[['Unelte și aparate',it=>['tool','dev','use','bomb','mat','el119'].includes(it.kind)],['Elemente',it=>it.kind==='el'],['Substanțe',it=>it.kind==='sub']];
     groups.forEach(g=>{
       const ids=Object.keys(P.inv).filter(id=>P.inv[id]>0&&ITEMS[id]&&g[1](ITEMS[id]));
@@ -3031,12 +3064,12 @@ function invClick(id){
   if(it.kind==='sub'||it.kind==='el') info.appendChild(el('div','muted',it.kind==='el'?CATS[it.el.cat].n+' · Z = '+it.el.z+(it.el.mohs?' · Mohs '+mohsTxt(it.el.mohs):''):CLS[it.cls]?CLS[it.cls].n:''));
   info.appendChild(el('div',null,it.info||''));
   if(isPlaceable(id)){
-    let k=sel>0?sel:P.hot.indexOf(null);
-    if(k<=0) k=1;
-    const old=P.hot.indexOf(id);if(old>0) P.hot[old]=null;
+    const k=invSlot>0?invSlot:1, old=P.hot.indexOf(id);
+    if(old>0&&old!==k) P.hot[old]=P.hot[k];
     P.hot[k]=id;renderHotbar();selectSlot(k);saveSoon();
-    info.appendChild(el('div',null,'➜ Pus în căsuța '+(k+1)+' din bara de jos.'));
-  }
+    renderInv();
+    $('invInfo').appendChild(el('div',null,'➜ Pus în căsuța '+(k+1)+' din bara de jos.'));
+  } else if(it.kind==='sub') info.appendChild(el('div','muted','Substanțele nu se pun în bară: le folosești în laborator sau le atașezi la Tabelul de pe cer (T).'));
 }
 function craft(rc){
   for(const id in rc.need) if(cnt(id)<rc.need[id]) return;
