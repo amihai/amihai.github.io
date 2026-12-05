@@ -488,10 +488,11 @@
     <h3>🖱️ Comenzi</h3>
     <ul>
       <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> – mers · mouse – privești · <kbd>Spațiu</kbd> – sari · <kbd>Shift</kbd> – alergi</li>
+      <li>🪽 De două ori <kbd>Spațiu</kbd> – zbori (<kbd>Spațiu</kbd> = sus, <kbd>Shift</kbd> = jos). Din nou de două ori <kbd>Spațiu</kbd> sau o aterizare – mergi iar pe jos.</li>
       <li>Click stânga (ține apăsat) – spargi · Click dreapta – pui cubul / folosești obiectul / deschizi laboratorul</li>
       <li><kbd>1</kbd>…<kbd>9</kbd> sau rotița – bara de jos · <kbd>E</kbd> rucsac · <kbd>C</kbd> caiet · <kbd>T</kbd> tabel · <kbd>Esc</kbd> meniu</li>
       <li>Cu 🧪 eprubeta din căsuța 1, click dreapta pe apă ca să iei apă (H₂O).</li>
-      <li>Pe tabletă: joystick + trage pe ecran ca să privești; ⛏️/🧱 schimbă între spart și folosit.</li>
+      <li>Pe tabletă: joystick + trage pe ecran ca să privești; ⛏️/🧱 schimbă între spart și folosit; de două ori ⬆️ – zbori.</li>
     </ul>
   </div>
 </div>
@@ -2086,14 +2087,14 @@ function updatePlayer(dt){
   p.inWater=blockAt(Math.floor(p.x),Math.floor(p.y+0.4),Math.floor(p.z))===B.WATER;
   const shift=keys.ShiftLeft||keys.ShiftRight, airborne=p.balloon>0||p.fly;
   const run=!airborne&&(shift||(joy.active&&Math.hypot(joy.x,joy.y)>0.95))&&fwd>0;
-  const speed=p.fly?9:airborne?4.6:p.inWater?2.7:run?5.8:4.3;
+  const speed=p.fly?(P.fly?18:10):airborne?4.6:p.inWater?2.7:run?5.8:4.3;
   const acc=p.onGround||airborne?12:p.inWater?6:5, k=Math.min(1,dt*acc);
   p.vx+=(wx*speed-p.vx)*k;p.vz+=(wz*speed-p.vz)*k;
   const up=keys.Space||touchJump;
   if(airborne){
     if(p.balloon>0){p.balloon-=dt;if(p.balloon<=0){p.balloon=0;p.chute=true;chat('🎈 Balonul s-a dezumflat… cobori ușor, ca cu parașuta.');}}
-    const target=up?(p.fly?7:4.5):shift?-4:(p.fly?0:0.6);
-    p.vy+=(target-p.vy)*Math.min(1,dt*3);
+    const target=p.fly?(up?8:shift?-8:0):(up?4.5:shift?-4:0.6);
+    p.vy+=(target-p.vy)*Math.min(1,dt*(p.fly?5:3));
   } else if(p.inWater){
     p.vy-=10*dt;if(up) p.vy=Math.min(p.vy+26*dt,3.4);p.vy=Math.max(p.vy,-3);
   } else {
@@ -2108,7 +2109,7 @@ function updatePlayer(dt){
     if(moveAxis(2,p.vz*sdt)){hz=true;p.vz=0;}
   }
   const wasGround=p.onGround;p.onGround=landed;
-  if(landed){p.chute=false;if(!wasGround&&p.vyBefore<-9) stepSound(DEF[blockAt(Math.floor(p.x),Math.floor(p.y-0.5),Math.floor(p.z))].snd);}
+  if(landed){p.chute=false;if(p.fly){p.fly=false;flyMsg();}if(!wasGround&&p.vyBefore<-9) stepSound(DEF[blockAt(Math.floor(p.x),Math.floor(p.y-0.5),Math.floor(p.z))].snd);}
   p.vyBefore=p.vy;
   if((hx||hz)&&(Math.abs(wx)+Math.abs(wz))>0.1&&(p.onGround||p.inWater)){
     const fx=Math.floor(p.x+wx*0.55), fz=Math.floor(p.z+wz*0.55), fy=Math.floor(p.y+0.01);
@@ -2486,6 +2487,7 @@ function startPlay(){
       setTimeout(()=>chat('Bun venit în ChimCraft! Fiecare cub e un element chimic. Sparge pământ (C) și frunze (O₂)…','Mendeleev'),400);
       setTimeout(()=>chat('…apoi caută un laborator (cubul alb cu raza verde) și fă prima reacție: C + O₂ → CO₂ 🔥','Mendeleev'),3200);
       setTimeout(()=>chat('Uită-te în sus, spre nord: acolo plutește Tabelul periodic. Adu-i toate elementele și substanțele! (tasta T)','Mendeleev'),6400);
+      setTimeout(()=>chat(touchMode?'🪽 Atinge de două ori ⬆️ ca să zbori!':'🪽 Apasă de două ori Spațiu ca să zbori!','Mendeleev'),9600);
     } else setTimeout(()=>chat('Bine ai revenit în laborator! 🧪','Mendeleev'),400);
   }
 }
@@ -3240,12 +3242,21 @@ function showFinalStats(){
   finBox.appendChild(el('h2',null,P.e119name+' ('+P.e119sym+') e al tău!'));
   const min=Math.round((Date.now()-P.t0)/60000);
   finBox.appendChild(el('p',null,'Ai spart '+de(P.nBlocks,'cuburi')+', ai descoperit '+de(Object.keys(P.known).length,'reacții')+' și ai făcut '+de(P.nReac,'reacții')+' în laborator'+(min>0?', în '+de(min,'minute')+' de joc':'')+'.'));
-  finBox.appendChild(el('p',null,'🌟 Cubul elementului 119 e în rucsacul tău – pune-l unde vrei, strălucește. 🪽 Cunoașterea îți dă aripi: apasă F ca să zbori (Spațiu = sus, Shift = jos). Titlul tău: 👑 Stăpânul Tabelului Periodic.'));
+  finBox.appendChild(el('p',null,'🌟 Cubul elementului 119 e în rucsacul tău – pune-l unde vrei, strălucește. 🪽 Cunoașterea îți dă aripi de aur: de acum zbori de două ori mai repede. Titlul tău: 👑 Stăpânul Tabelului Periodic.'));
   finBox.appendChild(btn('mc-btn green wide','▶ Continuă să explorezi',()=>{finScr.hidden=true;finale=null;setState('play');lockPointer();for(let i=0;i<8;i++) firework(PLR.x+(Math.random()-0.5)*30,PLR.y+15,PLR.z+(Math.random()-0.5)*30,choice(Object.values(FLAME)),i*300);}));
 }
 // =====================================================================
 //  Tastatură, mouse, touch
 // =====================================================================
+// zbor: apasă de două ori Spațiu (sau ⬆️ pe tabletă)
+let lastSpace=0;
+function flyMsg(){chat(PLR.fly?(touchMode?'🪽 Zbori! ⬆️ = sus · de două ori ⬆️ = oprești zborul':'🪽 Zbori! Spațiu = sus · Shift = jos · de două ori Spațiu = oprești zborul'):'🪽 Ai oprit zborul.');}
+function toggleFly(){
+  PLR.fly=!PLR.fly;PLR.vy=0;
+  if(PLR.fly){PLR.chute=false;PLR.onGround=false;tone(520,0.12,'sine',0.06,0,880);} else tone(700,0.12,'sine',0.05,0,360);
+  flyMsg();
+}
+function jumpTap(){const t=performance.now();if(t-lastSpace<350){lastSpace=0;toggleFly();return;}lastSpace=t;}
 const seedInput=$('seedInput');
 const SCR_OF={lab:labScr,inv:invScr,book:bookScr,table:tableScr,help:helpScr,levelup:luScr};
 document.addEventListener('keydown',e=>{
@@ -3264,7 +3275,8 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyE') openInv();
   if(e.code==='KeyT') openTable();
   if(e.code==='KeyC') openBook();
-  if(e.code==='KeyF'&&P.fly){PLR.fly=!PLR.fly;chat(PLR.fly?'🪽 Zbori! Spațiu = sus, Shift = jos. (F ca să aterizezi)':'🪽 Ai aterizat.');}
+  if(e.code==='Space'&&!e.repeat) jumpTap();
+  if(e.code==='KeyF'&&!e.repeat) toggleFly();
   if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
   if(e.key==='Escape'&&!ptrLocked) openPause();
 });
@@ -3324,7 +3336,7 @@ function moveJoy(e){
   const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}joy.x=dx;joy.y=dy;knob.style.transform='translate('+dx*R*0.6+'px,'+dy*R*0.6+'px)';
 }
 const jumpBtn=$('jumpBtn');
-jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();touchJump=true;try{jumpBtn.setPointerCapture(e.pointerId);}catch(err){}});
+jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();touchJump=true;jumpTap();try{jumpBtn.setPointerCapture(e.pointerId);}catch(err){}});
 ['pointerup','pointercancel'].forEach(ev=>jumpBtn.addEventListener(ev,()=>{touchJump=false;}));
 $('modeBtn').addEventListener('click',()=>{
   buildMode=!buildMode;$('modeBtn').firstChild.textContent=buildMode?'🧱':'⛏️';$('modeLabel').textContent=buildMode?'Folosesc':'Sparg';
@@ -3405,7 +3417,7 @@ function placeAtSpawn(){
     }
   }
   if(!best){column(spawnPt.x,spawnPt.z,colT);best={x:spawnPt.x,y:colT.h+1,z:spawnPt.z};}
-  PLR.x=best.x+0.5;PLR.y=best.y;PLR.z=best.z+0.5;PLR.vx=PLR.vy=PLR.vz=0;PLR.balloon=0;PLR.chute=false;
+  PLR.x=best.x+0.5;PLR.y=best.y;PLR.z=best.z+0.5;PLR.vx=PLR.vy=PLR.vz=0;PLR.balloon=0;PLR.chute=false;PLR.fly=false;
   let near=null,nd=1e9;
   for(const c of W.chunks.values()) for(const m of c.labs){const d=Math.hypot(m[0]+0.5-PLR.x,m[2]+0.5-PLR.z);if(d>2.5&&d<nd){nd=d;near=m;}}
   if(near){PLR.yaw=Math.atan2(-(near[0]+0.5-PLR.x),-(near[2]+0.5-PLR.z));PLR.pitch=-0.1;}
@@ -3471,7 +3483,7 @@ function frame(now){
   balloonMesh.visible=bl;if(bl) balloonMesh.position.set(PLR.x,PLR.y+PH-0.2,PLR.z);
   const bi=$('balloonInd');
   if(PLR.balloon>0){bi.hidden=false;bi.textContent='🎈 '+Math.ceil(PLR.balloon)+' s · Spațiu = sus · Shift = jos';}
-  else if(PLR.fly){bi.hidden=false;bi.textContent='🪽 Zbor liber (F = aterizează)';}
+  else if(PLR.fly){bi.hidden=false;bi.textContent=touchMode?'🪽 Zbori · ⬆️ = sus · de două ori ⬆️ = stop':'🪽 Zbori · Spațiu = sus · Shift = jos · 2× Spațiu = stop';}
   else bi.hidden=true;
   const uw=PLR.headWater;
   $('underwater').classList.toggle('on',uw);
