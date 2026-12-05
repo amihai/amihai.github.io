@@ -478,6 +478,7 @@
     <ul>
       <li>Laboratoarele sunt cuburile albe cu raza verde. Pune substanțele în eprubetă, alege condițiile (🔥 încălzire, 🌋 cuptor, ⚡ curent, 🗜️ presiune, ☀️ lumină, 💧 soluție) și catalizatorul.</li>
       <li>Toate reacțiile sunt <b>reale</b>. Prima dată când descoperi o reacție trebuie s-o <b>egalezi</b> (coeficienții!). După aceea o poți repeta din Caiet.</li>
+      <li>În Caiet vezi doar <b>numele</b> substanțelor de obținut – formula trebuie s-o deduci tu din nume (ex. „azotat de potasiu” → KNO₃). Primul indiciu 💡 îți spune formula, al doilea ideea, al treilea rețeta.</li>
       <li>⚡ îți trebuie o <b>pilă Volta</b>, 🗜️ o <b>autoclavă</b> – le faci în atelier (tasta <kbd>E</kbd>).</li>
     </ul>
     <h3>🧩 Tabelul din cer</h3>
@@ -1283,18 +1284,18 @@ for(let i=0;i<NB;i++) def(i,{solid:0,opaque:0,render:0});
 def(B.GRASS,{tex:t3('grass_top','dirt','grass_side'),hard:.45,snd:'grass',name:'Pământ cu iarbă',drop:'C',loose:1});
 def(B.DIRT,{tex:t3('dirt'),hard:.45,snd:'dirt',name:'Pământ (humus)',drop:'C',loose:1});
 def(B.STONE,{tex:t3('stone'),snd:'stone',name:'Rocă (silicați)',drop:'Si',mohs:6.5});
-def(B.SAND,{tex:t3('sand'),hard:.45,snd:'sand',name:'Nisip (SiO₂)',drop:'Si',loose:1});
+def(B.SAND,{tex:t3('sand'),hard:.45,snd:'sand',name:'Nisip (cuarț)',drop:'Si',loose:1});
 def(B.WATER,{solid:0,opaque:0,render:4,tex:t3('water'),hard:Infinity,snd:'grass',name:'Apă'});
 [['OAK_LOG','log_top','oak_log','Buștean de stejar'],['BIRCH_LOG','log_top','birch_log','Buștean de mesteacăn'],['SPRUCE_LOG','log_top','spruce_log','Buștean de molid'],
  ['CHERRY_LOG','cherry_top','cherry_log','Buștean de cireș']].forEach(p=>def(B[p[0]],{tex:t3(p[1],p[1],p[2]),hard:.8,snd:'wood',name:p[3],drop:'C',loose:1}));
 [['OAK_LEAVES','oak_leaves','Frunze de stejar'],['BIRCH_LEAVES','birch_leaves','Frunze de mesteacăn'],['SPRUCE_LEAVES','spruce_leaves','Ace de molid'],
  ['CHERRY_LEAVES','cherry_leaves','Flori de cireș']].forEach(p=>def(B[p[0]],{tex:t3(p[1]),hard:.2,snd:'leaves',name:p[2],drop:'O2',loose:1}));
 def(B.SNOW_GRASS,{tex:t3('snow','dirt','snow_side'),hard:.45,snd:'snow',name:'Pământ înzăpezit',drop:'C',loose:1});
-def(B.SNOW,{tex:t3('snow'),hard:.3,snd:'snow',name:'Zăpadă (H₂O)',drop:'H2O',loose:1});
+def(B.SNOW,{tex:t3('snow'),hard:.3,snd:'snow',name:'Zăpadă',drop:'H2O',loose:1});
 def(B.CACTUS,{tex:t3('cactus_top','cactus_top','cactus_side'),hard:.4,snd:'leaves',name:'Cactus',drop:'C',loose:1});
 def(B.SANDSTONE,{tex:t3('sandstone_top','sandstone_top','sandstone'),snd:'stone',name:'Gresie (silicați)',drop:'Si',mohs:6.5});
 def(B.BEDROCK,{tex:t3('bedrock'),hard:Infinity,name:'Roca de bază (de nespart)',mohs:Infinity});
-def(B.ICE,{tex:t3('ice'),hard:.4,snd:'glass',name:'Gheață (H₂O)',drop:'H2O',loose:1});
+def(B.ICE,{tex:t3('ice'),hard:.4,snd:'glass',name:'Gheață',drop:'H2O',loose:1});
 def(B.GRAVEL,{tex:t3('gravel'),hard:.45,snd:'sand',name:'Pietriș (silicați)',drop:'Si',loose:1});
 def(B.BASALT,{tex:t3('basalt_top','basalt_top','basalt'),hard:Infinity,name:'Bazalt compact – doar explozivii îl sparg!',drop:'Si',mohs:Infinity,blast:1});
 def(B.LAB,{tex:t3('lab_top','lab_top','lab_side'),hard:Infinity,name:'🧪 Laborator',mohs:Infinity,glow:1});
@@ -2332,8 +2333,9 @@ const TITLES=[
   {e:'👑',t:'Stăpânul Tabelului Periodic',d:'Ai cunoscut toată lumea elementelor!'}
 ];
 function emptyP(){return {inv:{PICK_CU:1},seen:{PICK_CU:1},known:{},made:{},attEl:{},attSub:{},xp:0,hot:['EPRU',null,null,null,null,null,null,null,null],
-  hints:{},done:0,e119name:'',e119sym:'',spectro:1,t0:Date.now(),nReac:0,nBlocks:0,fly:0};}
-let P=Object.assign(emptyP(),lsJSON('chimie_p',{}));
+  hints:{},hv:2,done:0,e119name:'',e119sym:'',spectro:1,t0:Date.now(),nReac:0,nBlocks:0,fly:0};}
+let P=Object.assign(emptyP(),lsJSON('chimie_p',{hv:2}));
+if(P.hv!==2){for(const k in P.hints) P.hints[k]=Math.min(3,P.hints[k]+1);P.hv=2;}
 let saveTimer=null;
 function saveNow(){
   clearTimeout(saveTimer);saveTimer=null;
@@ -2355,6 +2357,9 @@ function has(id,n){return cnt(id)>=(n||1);}
 function toolHard(){let h=0;PICKS.forEach(p=>{if(cnt(p)>0) h=Math.max(h,ITEMS[p].hard);});return h||2.5;}
 function toolName(){let best=null;PICKS.forEach(p=>{if(cnt(p)>0&&(!best||ITEMS[p].hard>ITEMS[best].hard)) best=p;});return best?ITEMS[best].name:'Mâinile goale';}
 function isPlaceable(id){const it=ITEMS[id];return !!it&&(blockOfItem(id)>0||it.kind==='bomb'||it.kind==='use');}
+function fKnown(id){const it=ITEMS[id];if(!it||!it.lv) return true;return !!(P.seen[id]||P.made[id]||P.attSub[id]||P.done||(P.hints[id]||0)>=1);}
+function sName(id){const it=ITEMS[id];return fKnown(id)?it.disp:it.name;}
+function catLabel(c){return fKnown(c)?ITEMS[c].disp+' ('+ITEMS[c].name+')':ITEMS[c].name;}
 function itemLabel(id){const it=ITEMS[id];return it?(it.kind==='el'?it.name+' ('+it.disp+')':it.kind==='sub'?it.name+' – '+it.disp:it.name):id;}
 function addItem(id,n,quiet){
   if(!ITEMS[id]) return;
@@ -2496,7 +2501,7 @@ let pausedAt=0;
 function openPause(){if(state!=='play') return;setState('pause');unlockPointer();pausedAt=performance.now();pauseScr.hidden=false;}
 function showTitle(){
   setState('title');unlockPointer();renderWho();
-  $('splash').textContent=choice(['Mendeleev ar fi mândru!','131 de reacții reale!','Atenție la cesiu! 💥','Acum cu apă regală!','Egalează ecuațiile!','Ai grijă cu nitroglicerina!','H₂O = viață 💧','Și Teclu ar zâmbi!']);
+  $('splash').textContent=choice(['Mendeleev ar fi mândru!','131 de reacții reale!','Atenție la cesiu! 💥','Acum cu apă regală!','Egalează ecuațiile!','Ai grijă cu nitroglicerina!','Apa = viață 💧','Și Teclu ar zâmbi!']);
   titleScr.hidden=false;setTimeout(()=>$('playBtn').focus(),50);
 }
 const luScr=$('luScr'), luBox=$('luBox');
@@ -2619,7 +2624,7 @@ function updateTarget(){
   else if(target&&target.id===B.LAB){tip='🧪 Laborator';sub='Click ca să intri';}
   else if(target&&target.id){
     const D=DEF[target.id];
-    tip=D.name+(D.drop&&!D.el&&ITEMS[D.drop]?' → '+ITEMS[D.drop].disp:'');
+    tip=D.name+(D.drop&&!D.el&&ITEMS[D.drop]?' → '+sName(D.drop):'');
     if(D.el) sub='Z = '+D.el.z+(D.el.mohs?' · duritate Mohs '+mohsTxt(D.el.mohs):D.el.style==='gas'?' · gaz':' · lichid');
     if(!canBreak(target.id)&&target.id!==B.WATER&&target.id!==B.LAB){
       sub=D.blast?'💥 Doar o explozie îl poate sparge!':D.hard===Infinity?'':'⛔ Prea dur! Ai nevoie de duritate ≥ '+mohsTxt(D.mohs)+' (unealta ta: '+mohsTxt(toolHard())+')';
@@ -2755,7 +2760,7 @@ function renderConds(){
 function renderCat(){
   const s=$('catSel');s.replaceChildren();
   const o0=el('option',null,'— fără —');o0.value='';s.appendChild(o0);
-  CATALYSTS.forEach(c=>{const o=el('option',null,ITEMS[c].disp+' – '+ITEMS[c].name+(cnt(c)?'':' (nu ai)'));o.value=c;if(!cnt(c)) o.disabled=true;s.appendChild(o);});
+  CATALYSTS.forEach(c=>{const o=el('option',null,catLabel(c)+(cnt(c)?'':' (nu ai)'));o.value=c;if(!cnt(c)) o.disabled=true;s.appendChild(o);});
   if(labCat&&!cnt(labCat)) labCat='';
   s.value=labCat;
 }
@@ -2798,7 +2803,7 @@ function noReactionHint(sel){
   const sup=RX.filter(r=>r.L.length>sel.length&&sel.every(id=>r.L.some(x=>x.id===id)));
   if(sup.length){const k=labFails['sup'+sel.join()]=(labFails['sup'+sel.join()]||0)+1;
     const r=sup.sort((a,b)=>a.L.length-b.L.length)[0], miss=r.L.length-sel.length;
-    return 'Ești pe drumul bun… dar '+(miss===1?'mai lipsește o substanță':'mai lipsesc '+miss+' substanțe')+'.'+(k>=2?' Indiciu: una dintre ele este '+ITEMS[r.L.find(x=>!set.has(x.id)).id].disp+'.':'');}
+    return 'Ești pe drumul bun… dar '+(miss===1?'mai lipsește o substanță':'mai lipsesc '+miss+' substanțe')+'.'+(k>=2?' Indiciu: una dintre ele este '+sName(r.L.find(x=>!set.has(x.id)).id)+'.':'');}
   const sub=RX.filter(r=>r.L.length<sel.length&&r.L.every(x=>set.has(x.id)));
   if(sub.length) return 'Ai pus prea multe lucruri în eprubetă. Încearcă doar cu o parte dintre ele.';
   return 'Nicio reacție cunoscută între aceste substanțe. 📓 Caietul are indicii pentru fiecare obiectiv.';
@@ -2828,7 +2833,7 @@ function react(){
       else if(miss.length) t+=f>=2?'Condiții necesare: <b>'+miss.map(k=>COND[k].e+' '+COND[k].n).join(', ')+'</b>. ':'Gândește-te la condiții: căldură? lumină? curent? presiune? apă? ';
       if(r.cat.length&&!catOK(r)){
         const have=r.cat.find(c=>cnt(c)>0);
-        t+=f>=2||have?'Îți trebuie un <b>catalizator</b>: '+r.cat.map(c=>ITEMS[c].disp+' ('+ITEMS[c].name+')'+(cnt(c)?'':' – nu ai')).join(' sau ')+'. ':'Poate un <b>catalizator</b>? ';
+        t+=f>=2||have?'Îți trebuie un <b>catalizator</b>: '+r.cat.map(c=>catLabel(c)+(cnt(c)?'':' – nu ai')).join(' sau ')+'. ':'Poate un <b>catalizator</b>? ';
       }
       const it=r.P.find(p=>ITEMS[p.id].lv);
       if(f>=3&&it&&ITEMS[it.id].h1) t+='<br>💡 '+esc(ITEMS[it.id].h1);
@@ -2942,12 +2947,16 @@ function renderGoals(box,compact){
     list.forEach(t=>{
       const row=el('div','tgt-row');
       row.appendChild(el('span','st',P.attSub[t.id]?'🔗':P.made[t.id]||cnt(t.id)?'✅':'⬜'));
-      const tn=el('div','tn');tn.appendChild(el('b',null,t.disp+' '));tn.appendChild(document.createTextNode(t.name));
+      const known=fKnown(t.id), tn=el('div','tn');
+      tn.appendChild(el('b',null,(known?t.disp:'❓')+' '));tn.appendChild(document.createTextNode(t.name));
       if(!compact||P.hints[t.id]) tn.appendChild(el('div','muted',CLS[t.cls].n));
-      const h=P.hints[t.id]||0;
-      if(h>=1) tn.appendChild(el('span','hint','💡 '+t.h1));
-      if(h>=2) tn.appendChild(el('span','hint','🧪 '+t.h2));
-      if(h<2&&!P.attSub[t.id]){const hb=btn('hb',h?'💡 mai mult':'💡 indiciu',()=>{P.hints[t.id]=h+1;saveSoon();box.replaceChildren();renderGoals(box,compact);});tn.appendChild(hb);}
+      const h=Math.max(P.hints[t.id]||0,known?1:0);
+      if(h>=2) tn.appendChild(el('span','hint','💡 '+t.h1));
+      if(h>=3) tn.appendChild(el('span','hint','📋 Rețeta: '+t.h2));
+      if(h<3&&!P.attSub[t.id]){
+        const hb=btn('hb',h===0?'💡 formula':h===1?'💡 indiciu':'💡 rețeta',()=>{P.hints[t.id]=h+1;saveSoon();box.replaceChildren();renderGoals(box,compact);});
+        tn.appendChild(hb);
+      }
       row.appendChild(tn);box.appendChild(row);
     });
   }
@@ -3001,7 +3010,7 @@ function renderInv(){
       row.appendChild(el('div','re',it.em||'⚗️'));
       const rt=el('div','rt');rt.appendChild(el('b',null,it.name+(rc.n>1?' ×'+rc.n:'')));rt.appendChild(el('div',null,rc.txt+' '+it.info));
       const need=el('div','need');let ok=true;
-      for(const id in rc.need){const n=rc.need[id], c=cnt(id);if(c<n) ok=false;need.appendChild(el('span',c<n?'miss':'',n+' × '+ITEMS[id].disp+' ('+c+')'));}
+      for(const id in rc.need){const n=rc.need[id], c=cnt(id);if(c<n) ok=false;need.appendChild(el('span',c<n?'miss':'',n+' × '+sName(id)+' ('+c+')'));}
       rt.appendChild(need);row.appendChild(rt);
       const already=it.kind==='tool'&&toolHard()>=it.hard || it.kind==='dev'&&cnt(rc.out)>0;
       const b=btn('mc-btn green small',already?'✓ Ai deja':'🔨 Fă!',()=>craft(rc));b.disabled=!ok||already;
@@ -3050,7 +3059,7 @@ function renderBook(){
   [['goals','🎯 Obiective'],['known','📜 Reacții'],['els','⚛️ Elemente'],['titles','🏆 Titluri']].forEach(t=>tabs.appendChild(btn('tab'+(bookTab===t[0]?' on':''),t[1],()=>{bookTab=t[0];renderBook();})));
   const body=$('bookBody');body.replaceChildren();
   if(bookTab==='goals'){
-    body.appendChild(el('p','rd','Scopul jocului: obține toate cele '+N_TGT+' de substanțe și atașează-le, împreună cu toate cele '+N_ELS+' de elemente, la Tabelul periodic de pe cer. ⬜ = încă nu · ✅ = obținută · 🔗 = atașată.'));
+    body.appendChild(el('p','rd','Scopul jocului: obține toate cele '+N_TGT+' de substanțe și atașează-le, împreună cu toate cele '+N_ELS+' de elemente, la Tabelul periodic de pe cer. ⬜ = încă nu · ✅ = obținută · 🔗 = atașată. ❓ = formula e secretă: deduce-o din nume! O afli când obții substanța (sau ca prim indiciu 💡).'));
     renderGoals(body,false);
   } else if(bookTab==='known'){renderKnown(body,false);}
   else if(bookTab==='els'){
