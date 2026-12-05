@@ -32,15 +32,15 @@
   .hud{position:fixed;left:8px;right:8px;top:calc(var(--safe-t) + 8px);z-index:20;display:flex;align-items:center;gap:6px;pointer-events:none;}
   .hud > *{pointer-events:auto;}
   .hbtn{
-    flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
-    background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;font-size:20px;
-    text-decoration:none;box-shadow:0 3px 10px rgba(15,23,42,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:2px solid #e2e8f0;
+    background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;
+    text-decoration:none;box-shadow:0 3px 10px rgba(15,23,42,.25);
   }
   .hbtn:active{transform:scale(.94);}
   .trip{
     flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;border-radius:999px;
-    background:rgba(255,255,255,.9);border:2px solid rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(15,23,42,.18);
-    font-weight:700;font-size:15px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    background:#fff;border:2px solid #e2e8f0;box-shadow:0 3px 10px rgba(15,23,42,.25);
+    font-weight:700;font-size:15px;white-space:nowrap;
   }
   .trip .bar{flex:1 1 auto;min-width:36px;height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;position:relative;}
   .trip .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#ef4444,#f59e0b);transition:width .6s ease;}
@@ -69,6 +69,10 @@
     transition:opacity .3s,transform .3s;pointer-events:none;
   }
   .speech::before{content:"🎅 ";}
+  .speech[data-who="rebe"]::before{content:"👧 ";}
+  .speech[data-who="capy"]::before{content:"🐾 ";}
+  .speech[data-who="rebe"]{border-color:#fbcfe8;}
+  .speech[data-who="capy"]{border-color:#fed7aa;}
   .speech.hide{opacity:0;transform:translateY(-8px);}
   .speech.pop{animation:speech-pop .35s ease;}
   @keyframes speech-pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
@@ -215,7 +219,8 @@
   .opb.mul small{color:#6d28d9;}
   .opb:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #cbd5e1;}
   .opb.correct{background:#dcfce7;border-color:#22c55e;box-shadow:0 4px 0 #86efac;}
-  .opb.wrong{background:#ffe4e6;border-color:#fb7185;opacity:.6;animation:shake .35s ease;}
+  .opb.wrong{background:#ffe4e6;border-color:#fb7185;animation:shake .35s ease;}
+  .opb.reveal,.ch.reveal{background:#dcfce7;border-color:#22c55e;border-style:dashed;box-shadow:0 4px 0 #86efac;}
   .chs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
   .ch{
     min-height:54px;min-width:92px;padding:10px 16px;border-radius:16px;border:3px solid #cbd5e1;background:#fff;box-shadow:0 4px 0 #cbd5e1;
@@ -224,11 +229,12 @@
   .ch.long{width:100%;text-align:left;font-size:clamp(15px,4vw,18px);font-weight:600;line-height:1.3;}
   .ch:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #cbd5e1;}
   .ch.correct{background:#dcfce7;border-color:#22c55e;box-shadow:0 4px 0 #86efac;}
-  .ch.wrong{background:#ffe4e6;border-color:#fb7185;opacity:.6;animation:shake .35s ease;}
+  .ch.wrong{background:#ffe4e6;border-color:#fb7185;animation:shake .35s ease;}
   .eq{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:clamp(26px,7vw,36px);font-weight:700;margin:6px 0;}
   .slot{display:inline-flex;gap:4px;align-items:center;justify-content:center;min-width:56px;min-height:50px;padding:3px 6px;border-radius:14px;border:3px solid #f472b6;background:#fff;}
   .slot.ok{background:#dcfce7;border-color:#22c55e;}
   .slot.bad{animation:shake .4s ease;border-color:#f43f5e;background:#ffe4e6;}
+  .slot.reveal{border-style:dashed;border-color:#22c55e;background:#f0fdf4;}
   .nd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:40px;padding:2px 0;border-radius:10px;border:2px solid #e2e8f0;background:#f8fafc;}
   .nd b{font-size:clamp(24px,6vw,30px);line-height:1.05;}
   .nd i{font-style:normal;font-size:10px;font-weight:700;opacity:.75;}
@@ -245,12 +251,15 @@
   .key.del{background:#fff1f2;border-color:#fda4af;color:#e11d48;box-shadow:0 4px 0 #fecdd3;}
   .numpad.off{opacity:.35;pointer-events:none;}
   @keyframes shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
-  .sheet-foot{display:flex;gap:8px;justify-content:center;margin-top:10px;}
-  .soft{border:2px solid #fde68a;background:#fffbeb;border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px;}
-  .hint{margin-top:8px;padding:10px 12px;border-radius:14px;background:#fffbeb;border:2px dashed #f59e0b;font-size:clamp(15px,4vw,17px);line-height:1.4;font-weight:500;}
-  .hint::before{content:"💡 ";}
-  .hint.fb{border-color:#fb7185;background:#fff1f2;}
-  .hint.fb::before{content:"🤔 ";}
+  .fb{margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff1f2;border:2px dashed #fb7185;font-size:clamp(15px,4vw,17px);line-height:1.4;font-weight:500;animation:shake .35s ease;}
+  .fb::before{content:"🤔 ";}
+  .fb .right{display:block;margin-top:6px;font-weight:800;color:#15803d;}
+  .fb .right::before{content:"✅ ";}
+  .retry{
+    display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:18px;font-size:clamp(18px,4.8vw,21px);font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 5px 0 #4c1d95;
+  }
+  .retry:active{transform:translateY(3px);box-shadow:0 2px 0 #4c1d95;}
   .go{
     display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:18px;font-size:clamp(19px,5vw,22px);font-weight:800;color:#fff;
     background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 5px 0 #7f1d1d;animation:go-pulse 1.6s ease-in-out infinite;
@@ -259,7 +268,7 @@
   @keyframes go-pulse{50%{transform:scale(1.03)}}
   .reward{text-align:center;font-weight:800;font-size:18px;color:#b45309;margin-top:8px;}
 
-  /* ---------- Mersul de 5 secunde ---------- */
+  /* ---------- Mersul de 8 secunde ---------- */
   .ride-tip{
     position:fixed;left:50%;bottom:calc(var(--safe-b) + 22px);z-index:16;transform:translateX(-50%);
     padding:9px 16px;border-radius:999px;background:rgba(15,23,42,.62);color:#fff;font-weight:700;font-size:16px;white-space:nowrap;
@@ -308,13 +317,18 @@
   /* ---------- Plimbarea liberă (după expediție) ---------- */
   .roam{display:none;}
   body.roaming .roam{display:block;}
-  .joy{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(var(--safe-b) + 22px);z-index:17;width:128px;height:128px;border-radius:50%;
-    background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);touch-action:none;}
-  .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(0,0,0,.25);}
-  .rbtn{position:fixed;z-index:17;width:70px;height:70px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(15,23,42,.35);
+  .joy{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(var(--safe-b) + 22px);z-index:17;width:132px;height:132px;border-radius:50%;
+    background:radial-gradient(circle,#dbeafe 0 55%,#bfdbfe 56% 100%);border:4px solid #1d4ed8;box-shadow:0 5px 16px rgba(15,23,42,.35);touch-action:none;}
+  .joy::before{content:"▲";position:absolute;left:0;right:0;top:4px;text-align:center;font-size:14px;color:#1d4ed8;}
+  .joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+    background:linear-gradient(135deg,#60a5fa,#1d4ed8);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35);}
+  .rbtn{position:fixed;z-index:17;width:72px;height:72px;border-radius:50%;border:3px solid #fff;
+    background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 5px 0 #14532d,0 6px 16px rgba(15,23,42,.35);
     color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;touch-action:none;}
+  .rbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532d,0 4px 10px rgba(15,23,42,.3);}
   .rbtn.jump{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 30px);}
-  .rbtn.ball{right:calc(98px + env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 22px);width:60px;height:60px;font-size:26px;}
+  .rbtn.ball{right:calc(100px + env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 22px);width:62px;height:62px;font-size:28px;
+    background:linear-gradient(135deg,#fb923c,#ea580c);box-shadow:0 5px 0 #9a3412,0 6px 16px rgba(15,23,42,.35);}
   .roam-tip{position:fixed;left:50%;bottom:calc(var(--safe-b) + 160px);transform:translateX(-50%);z-index:17;padding:8px 14px;border-radius:18px;
     width:max-content;max-width:calc(100vw - 24px);text-align:center;
     background:rgba(15,23,42,.6);color:#fff;font-weight:700;font-size:15px;pointer-events:none;transition:opacity .5s;}
@@ -346,8 +360,6 @@
     <div class="pic" id="pic"></div>
     <div class="notebook" id="notebook"><h4>✏️ Rezolvare:</h4><ol id="nbLines"></ol></div>
     <div id="work"></div>
-    <div class="hint" id="hintBox" hidden></div>
-    <div class="sheet-foot" id="sheetFoot"><button type="button" class="soft" id="hintBtn">💡 Cum gândim?</button></div>
     <div class="reward" id="reward"></div>
     <button type="button" class="go" id="goBtn" hidden>🎅 Pornim mai departe! ▶</button>
   </div>
@@ -358,7 +370,7 @@
 <div class="roam">
   <div class="joy" id="joy"><i id="joyKnob"></i></div>
   <button type="button" class="rbtn jump" id="jumpBtn" aria-label="Sari">⬆️</button>
-  <button type="button" class="rbtn ball" id="ballBtn" aria-label="Aruncă un bulgăre">⚪</button>
+  <button type="button" class="rbtn ball" id="ballBtn" aria-label="Aruncă o portocală">🍊</button>
   <div class="roam-tip" id="roamTip"></div>
 </div>
 
@@ -367,8 +379,8 @@
   <div class="loadbar"><i id="loadFill"></i></div>
 </div></div>
 
-<script src="rebe-bonus.js"></script>
-<script src="rebe-probleme.js"></script>
+<script src="rebe-bonus.js?v=2"></script>
+<script src="rebe-probleme.js?v=2"></script>
 <script type="module">
 // =====================================================================
 //  Partea 1: progres, sunete, bula lui Moș, problema din foaie
@@ -401,8 +413,9 @@ let firstTry = lsInt('rebe12_first'), gameStars = lsInt('rebe12_stars'), treats 
 let stars = lsInt('rebe_stars');
 let muted = lsGet('rebe_muted', '0') === '1';
 let finishedOnce = lsGet('rebe12_done', '0') === '1';
-let seen = [];
-try{ seen = JSON.parse(lsGet('rebe12_seen', '[]')) || []; }catch(e){ seen = []; }
+// poveștile folosite de curând (ca problemele să nu se repete): la aceeași oprire și în tot jocul
+let stopSids = [], stopTries = 0, recentSids = [];
+try{ recentSids = JSON.parse(lsGet('rebe12_recent', '[]')) || []; }catch(e){ recentSids = []; }
 let bonusPending = false;
 let W = null; // lumea 3D (dacă browserul o poate desena)
 
@@ -459,13 +472,15 @@ const snd = {
   solved(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.11, i * 0.1)); },
   pop(){ tone(880 + Math.random() * 300, 0.1, 'sine', 0.12); tone(1320, 0.08, 'triangle', 0.06, 0.05); },
   bells(){ for(let i = 0; i < 6; i++) tone(1568 + (i % 2) * 330, 0.2, 'sine', 0.045, i * 0.09); },
-  fanfare(){ [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.24, 'triangle', 0.12, i * 0.13)); }
+  fanfare(){ [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.24, 'triangle', 0.12, i * 0.13)); },
+  magic(){ [784, 988, 1175, 1568, 1976, 2349, 3136].forEach((f, i) => tone(f, 0.2, 'sine', 0.08, i * 0.06)); tone(392, 0.7, 'triangle', 0.09, 0.5); tone(523, 0.7, 'triangle', 0.07, 0.5); }
 };
 
 // ---------- Bula lui Moș Nicolae ----------
 const speech = $('speech');
 let speechT = 0;
-function say(text, ms){
+function say(text, ms, who){
+  speech.dataset.who = who || 'mos';
   speech.textContent = text;
   speech.classList.remove('hide', 'pop');
   void speech.offsetWidth;
@@ -501,9 +516,9 @@ function maybeBonus(delay){
 
 // ---------- Foaia cu problema ----------
 const sheet = $('sheet'), story = $('story'), askEl = $('ask'), picEl = $('pic'), work = $('work');
-const nb = $('nbLines'), notebook = $('notebook'), hintBox = $('hintBox'), hintBtn = $('hintBtn');
-const goBtn = $('goBtn'), rewardEl = $('reward'), sheetFoot = $('sheetFoot');
-let cur = null, stepI = 0, mistakes = 0, stepMistakes = 0, locked = false, keyHandler = null, fbEl = null, interacted = false;
+const nb = $('nbLines'), notebook = $('notebook');
+const goBtn = $('goBtn'), rewardEl = $('reward');
+let cur = null, stepI = 0, locked = false, keyHandler = null, interacted = false;
 const PRAISE = ['Bravo, Rebe! Mergem mai departe! 🎅', 'Ho-ho-ho! Ce bine socotești! ⭐', 'Mulțumesc, Rebe! Copiii ne așteaptă! 🎁',
   'Super! Încă un pas spre sat! 🏘️', 'Minunat! Îmi scutur barba de bucurie… și ninge! ❄️', 'Corect! Ești cea mai bună ajutoare! 💖'];
 
@@ -673,8 +688,9 @@ let probId = 0;
 function later(fn, ms){ const id = probId; setTimeout(() => { if(id === probId) fn(); }, ms); }
 function startProblem(){
   probId++;
-  cur = RP.make(pos);
-  stepI = 0; mistakes = 0; locked = false; keyHandler = null; interacted = false;
+  cur = RP.make(pos, {avoid: stopSids.slice(), recent: recentSids.slice()});
+  if(cur.sid){ recentSids = recentSids.filter(x => x !== cur.sid).concat(cur.sid).slice(-40); lsSet('rebe12_recent', JSON.stringify(recentSids)); }
+  stepI = 0; locked = false; keyHandler = null; interacted = false;
   $('tag').textContent = cur.tag;
   $('stopLbl').textContent = 'Oprirea ' + (pos + 1) + ' din ' + TOTAL;
   const colored = cur.chapter <= 1; // la început cuvintele-cheie au culoarea operației; apoi doar le subliniem
@@ -684,16 +700,12 @@ function startProblem(){
   if(cur.pic && PIC[cur.pic.t]) PIC[cur.pic.t](cur.pic, picEl);
   nb.replaceChildren(); notebook.hidden = true;
   work.replaceChildren(); rewardEl.replaceChildren();
-  goBtn.hidden = true; sheetFoot.hidden = false;
-  hintBox.textContent = cur.hint;
-  const isNew = seen.indexOf(cur.kind) < 0; // la un tip nou de problemă, ajutorul e deschis de la început
-  hintBox.hidden = !isNew;
-  hintBtn.textContent = isNew ? '💡 Ascunde ajutorul' : '💡 Cum gândim?';
-  if(isNew){ seen.push(cur.kind); lsSet('rebe12_seen', JSON.stringify(seen)); }
+  goBtn.hidden = true;
   sheet.scrollTop = 0;
   showSheet(true);
   runStep();
-  say(cur.steps.length > 1 ? 'Problemă în doi pași! Citește cu atenție! 🧩' : choice(['Citește problema cu atenție, Rebe! 📖', 'Ce aflăm aici? 🤔', 'Hai să ne gândim împreună! ❄️']), 4000);
+  say(stopTries ? choice(['O problemă nouă! Citește-o cu atenție! 📖', 'Hai, pe asta o rezolvăm sigur! 💪', 'Altă poveste! Ce aflăm aici? 🤔'])
+    : cur.steps.length > 1 ? 'Problemă în doi pași! Citește cu atenție! 🧩' : choice(['Citește problema cu atenție, Rebe! 📖', 'Ce aflăm aici? 🤔', 'Hai să ne gândim împreună! ❄️']), 4000);
 }
 function stepHeader(s){
   const h = el('div', 'step-h');
@@ -703,28 +715,36 @@ function stepHeader(s){
 }
 function runStep(){
   const s = cur.steps[stepI];
-  stepMistakes = 0;
   work.replaceChildren();
   work.appendChild(stepHeader(s));
-  fbEl = null;
   if(s.choices) choiceUI(s);
   else if(s.input != null) calcUI(s);
   else if(s.fixed) calcUI(s);
   else opUI(s);
 }
-function feedback(msg){
-  if(!fbEl){ fbEl = el('div', 'hint fb'); work.appendChild(fbEl); }
-  fbEl.textContent = msg;
-  fbEl.style.animation = 'none'; void fbEl.offsetWidth; fbEl.style.animation = 'shake .35s ease';
-}
-function fail(msg){
-  mistakes++; stepMistakes++;
+// La o greșeală nu ghicim mai departe: arătăm ce era corect, apoi Rebe primește altă problemă (altă poveste) la aceeași oprire.
+function fail(msg, right){
+  if(locked) return;
+  locked = true; keyHandler = null;
   snd.bad();
-  feedback(msg);
-  say(choice(['Hmm… mai gândește-te puțin! 🤔', 'Aproape! Mai încearcă! 💪', 'Nu-i nimic, mai încercăm! ❄️']), 3000);
   if(W) W.oops();
-  if(stepMistakes >= 2 && hintBox.hidden){ hintBox.hidden = false; hintBtn.textContent = '💡 Ascunde ajutorul'; }
-  if(fbEl) fbEl.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  work.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  work.querySelectorAll('.numpad').forEach(p => p.classList.add('off'));
+  const box = el('div', 'fb', msg);
+  if(right) box.appendChild(el('span', 'right', right));
+  work.appendChild(box);
+  const again = btn('retry', '🔄 Altă problemă', retryProblem);
+  work.appendChild(again);
+  keyHandler = e => { if(e.key === 'Enter'){ e.preventDefault(); retryProblem(); } };
+  say(choice(['Nu-i nimic! Încercăm cu altă problemă! 💪', 'Hmm… nu chiar. Hai cu o problemă nouă! ❄️', 'Nu-i bai! Mai am o problemă pentru tine! 🎅']), 4000);
+  interacted = true;
+  scrollInto(again);
+}
+function retryProblem(){
+  if(cur && cur.sid) stopSids.push(cur.sid);
+  stopTries++;
+  snd.tick();
+  startProblem();
 }
 function defWhy(chosen, right){
   if(right === '+') return chosen === '-' ? 'Aici nu se ia nimic: se adaugă sau aflăm câte sunt în total. ADUNĂM! ➕' : 'Nu avem grupe la fel: doar punem laolaltă. ADUNĂM! ➕';
@@ -744,10 +764,12 @@ function opUI(s){
         ob.classList.add('correct');
         row.querySelectorAll('button').forEach(x => { x.disabled = true; });
         snd.good();
-        later(() => { row.remove(); work.querySelectorAll('.guide,.hint').forEach(x => x.remove()); fbEl = null; calcUI(s); }, 420);
+        later(() => { row.remove(); work.querySelectorAll('.guide').forEach(x => x.remove()); calcUI(s); }, 420);
       } else {
-        ob.classList.add('wrong'); ob.disabled = true;
-        fail((s.why && s.why[op]) || defWhy(op, s.op));
+        ob.classList.add('wrong');
+        const good = row.querySelector('.opb.' + OPC[s.op]);
+        if(good) good.classList.add('reveal');
+        fail((s.why && s.why[op]) || defWhy(op, s.op), `Corect: ${s.a} ${sym(s.op)} ${s.b} = ${calc(s.a, s.op, s.b)}`);
       }
     });
     ob.appendChild(el('small', null, VERB[op]));
@@ -766,7 +788,9 @@ function calcUI(s){
   work.appendChild(eq);
   if(cur.steps.length > 1 && !input && !s.fixed) work.insertBefore(el('div', 'guide', 'Acum calculează! ✏️'), eq);
   const rtl = !input && s.op !== '*' && r >= 10 && (s.a >= 10 || s.b >= 10);
-  numPad(work, slot, r, () => { writeLine(s, r); nextStep(); }, v => input ? `${v} nu e corect. Scrie cifrele pe rând: sute, zeci, unități. 🔢` : calcHelp(s.a, s.op, s.b, v, r), rtl);
+  numPad(work, slot, r, () => { writeLine(s, r); nextStep(); },
+    v => fail(input ? `${v} nu e corect. Cifrele se scriu pe rând: sute, zeci, unități. 🔢` : calcHelp(s.a, s.op, s.b, v, r),
+      'Corect: ' + (input ? s.show : s.a + ' ' + sym(s.op) + ' ' + s.b) + ' = ' + r), rtl);
 }
 function choiceUI(s){
   const long = s.choices.some(c => c.label.length > 24), row = el('div', 'chs');
@@ -781,8 +805,10 @@ function choiceUI(s){
         writeLine(s);
         later(nextStep, 520);
       } else {
-        b.classList.add('wrong'); b.disabled = true;
-        fail(c.why || 'Mai gândește-te! 🤔');
+        b.classList.add('wrong');
+        const good = s.choices.find(x => x.ok);
+        row.querySelectorAll('button').forEach(x => { if(x.textContent === good.label) x.classList.add('reveal'); });
+        fail(c.why || 'Mai gândește-te! 🤔', s.line ? 'Corect: ' + s.line : good.label.length <= 24 ? 'Corect: ' + good.label : null);
       }
     });
     row.appendChild(b);
@@ -812,7 +838,7 @@ function scrollInto(n){ if(!interacted) return; setTimeout(() => { try{ n.scroll
 
 // ---------- Tastatura cu cifre (sute / zeci / unități) ----------
 const ND_CLS = ['pu', 'pt', 'ph'], ND_L = ['U', 'Z', 'S'], ND_GEN = ['unităților', 'zecilor', 'sutelor'];
-function numPad(container, slot, expected, onRight, wrongMsg, rtl){
+function numPad(container, slot, expected, onRight, onWrong, rtl){
   const len = String(expected).length, boxes = [], guide = el('div', 'guide'), pad = el('div', 'numpad');
   let typed = [], done = false;
   slot.replaceChildren();
@@ -843,9 +869,10 @@ function numPad(container, slot, expected, onRight, wrongMsg, rtl){
         slot.classList.add('ok'); pad.classList.add('off'); render();
         snd.good(); onRight();
       } else {
-        fail(wrongMsg(v));
-        slot.classList.remove('bad'); void slot.offsetWidth; slot.classList.add('bad');
-        typed = []; render();
+        done = true; keyHandler = null;
+        typed = Array.from({length: len}, (_, k) => Math.floor(expected / Math.pow(10, place(k))) % 10);
+        slot.classList.add('reveal'); render();
+        onWrong(v);
       }
       return;
     }
@@ -889,8 +916,7 @@ function solved(){
   work.replaceChildren();
   const li = el('li', 'ans', 'Răspuns: ' + cur.answer);
   nb.appendChild(li); notebook.hidden = false;
-  sheetFoot.hidden = true; hintBox.hidden = true;
-  const first = mistakes === 0;
+  const first = stopTries === 0; // +2 stele doar dacă prima problemă de la oprire a ieșit fără greșeală
   if(first){ firstTry++; lsSet('rebe12_first', firstTry); }
   addStars(first ? 2 : 1);
   rewardEl.textContent = first ? '⭐⭐ Din prima! +2 stele' : '⭐ +1 stea';
@@ -904,11 +930,6 @@ function solved(){
   goBtn.hidden = false;
   scrollInto(goBtn);
 }
-hintBtn.addEventListener('click', () => {
-  hintBox.hidden = !hintBox.hidden;
-  hintBtn.textContent = hintBox.hidden ? '💡 Cum gândim?' : '💡 Ascunde ajutorul';
-  if(!hintBox.hidden) scrollInto(hintBox);
-});
 document.addEventListener('keydown', e => { if(keyHandler && !e.repeat) keyHandler(e); });
 
 // =====================================================================
@@ -935,13 +956,14 @@ function buildWorld(){
   const V3 = THREE.Vector3, C3 = THREE.Color;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 800);
-  scene.fog = new THREE.Fog(0xdcecff, 50, touchMode ? 165 : 210);
+  scene.fog = new THREE.Fog(0xdcecff, 60, touchMode ? 190 : 250);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
   let seed = 20261206; // lumea arată la fel de fiecare dată
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const rr = (a, b) => a + rnd() * (b - a);
+  const S = 1.6; // lumea e de 1,6 ori mai mare decât la început: între două opriri Moș merge 8 secunde
 
   // ---------- Traseul expediției (capetele de capitol sunt marcate cu 1…5) ----------
   const CTRL = [
@@ -950,23 +972,24 @@ function buildWorld(){
     [33, -26], [41, -21], [47, -13], [50, -3], [49, 8, 3],
     [53, 17], [59, 25], [65, 33], [69, 43], [71, 54, 4],
     [73, 62], [77, 70], [82, 77], [86, 85], [89, 92, 5]
-  ];
-  const HILL = {x: 66, z: 34, r: 15, h: 8};
-  const LAKE = {x: -6, z: -42, rx: 17, rz: 9, y: 0};
-  const riverX = z => 36 + 5 * Math.sin(z * 0.045);
+  ].map(p => [p[0] * S, p[1] * S, p[2]]);
+  const HILL = {x: 66 * S, z: 34 * S, r: 15 * S, h: 10};
+  const LAKE = {x: -6 * S, z: -42 * S, rx: 17 * S, rz: 9 * S, y: 0};
+  const riverX = z => S * (36 + 5 * Math.sin(z / S * 0.045));
   function baseH(x, z){
-    let h = 1.1 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.045 - 0.7) + 0.7 * Math.sin(x * 0.11 + z * 0.07)
+    const X = x / S, Z = z / S; // dealurile mari cresc odată cu lumea; denivelările mici rămân la fel
+    let h = 1.1 * Math.sin(X * 0.05 + 1.3) * Math.cos(Z * 0.045 - 0.7) + 0.7 * Math.sin(X * 0.11 + Z * 0.07)
       + 0.4 * Math.cos(x * 0.17 - z * 0.13) + 0.22 * Math.sin(x * 0.31 + z * 0.27);
-    h += 9 * Math.exp(-((x + 80) ** 2 + (z + 76) ** 2) / (2 * 26 * 26));
+    h += 10 * Math.exp(-((X + 80) ** 2 + (Z + 76) ** 2) / (2 * 26 * 26));
     h += HILL.h * Math.exp(-((x - HILL.x) ** 2 + (z - HILL.z) ** 2) / (HILL.r * HILL.r));
-    const e = Math.max(Math.abs(x), Math.abs(z));
-    h += smooth(92, 128, e) * (26 + 9 * Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08));
+    const e = Math.max(Math.abs(X), Math.abs(Z));
+    h += smooth(92, 128, e) * (30 + 10 * Math.sin(X * 0.09 + 1) * Math.cos(Z * 0.08));
     return h;
   }
   LAKE.y = baseH(LAKE.x, LAKE.z) - 0.7;
 
   const curve = new THREE.CatmullRomCurve3(CTRL.map(p => new V3(p[0], 0, p[1])), false, 'centripetal');
-  const NS_ = 1400;
+  const NS_ = 2200;
   const rPts = curve.getSpacedPoints(NS_);
   const bU = [0, 0, 0, 0, 0, 1];
   CTRL.forEach(p => {
@@ -1006,11 +1029,12 @@ function buildWorld(){
     return bi < 0 ? null : {d: Math.sqrt(bd), i: bi};
   }
   const START = rPts[0], END = rPts[NS_];
-  const VIL = {x: 80, z: 78, r: 32};
+  const VIL = {x: 80 * S, z: 78 * S, r: 32 * S};
   // locuri speciale de pe traseu (copacii și pietrele le lasă libere); off > 0 = în dreapta lui Moș când merge, off < 0 = în stânga lui
   const atWay = (i, off, along) => { const p = way[i], d = routeDir(wayU[i]); return {x: p.x - d.z * off + d.x * (along || 0), z: p.z + d.x * off + d.z * (along || 0)}; };
-  const CAVE = atWay(6, 6.8), FAIR = atWay(23, -4.6), FIELD = atWay(37, 10);
-  const SPOTS = [{x: CAVE.x, z: CAVE.z, r: 7}, {x: FAIR.x, z: FAIR.z, r: 10.5}, {x: FIELD.x, z: FIELD.z, r: 9}];
+  const CAVE = atWay(6, 6.8), FAIR = atWay(23, -4.6), FIELD = atWay(37, 10), SPRING = atWay(15, 6.2);
+  SPRING.r = 2.9; SPRING.y = baseH(SPRING.x, SPRING.z) - 0.25; // izvorul cald: un bazin mic, săpat în zăpadă
+  const SPOTS = [{x: CAVE.x, z: CAVE.z, r: 7}, {x: FAIR.x, z: FAIR.z, r: 10.5}, {x: FIELD.x, z: FIELD.z, r: 9}, {x: SPRING.x, z: SPRING.z, r: 6.5}];
   const inSpot = (x, z) => SPOTS.some(s => (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
   const occAll = new Set(), occKey = (x, z) => Math.floor(x / 2.6) + ',' + Math.floor(z / 2.6);
   let pathW = 0, riverW = 0;
@@ -1018,6 +1042,8 @@ function buildWorld(){
     let h = baseH(x, z);
     const q = Math.sqrt(((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2);
     if(q < 1.35) h = lerp(LAKE.y, h, smooth(1.0, 1.35, q));
+    const qs = Math.hypot(x - SPRING.x, z - SPRING.z);
+    if(qs < 6.5) h = lerp(SPRING.y - 0.5, h, smooth(SPRING.r + 0.2, 6.5, qs));
     riverW = smooth(3.8, 1.6, Math.abs(x - riverX(z)));
     h -= 2.0 * riverW;
     pathW = 0;
@@ -1032,7 +1058,7 @@ function buildWorld(){
   }
 
   // ---------- Terenul (zăpadă, poteci, munți) ----------
-  const TS = 260, TN = touchMode ? 100 : 124, CELL = TS / TN, G1 = TN + 1;
+  const TS = 260 * S, TN = touchMode ? 150 : 184, CELL = TS / TN, G1 = TN + 1;
   const tg = new THREE.PlaneGeometry(TS, TS, TN, TN);
   tg.rotateX(-Math.PI / 2);
   const tpos = tg.attributes.position, HT = new Float32Array(tpos.count), PW = new Float32Array(tpos.count), RW = new Float32Array(tpos.count);
@@ -1123,8 +1149,11 @@ function buildWorld(){
     roof(solid, W, D, H, RH, opt.roof || ROOFS[wi % 6]);
     solid.add(G.box, 0x9a3412, W * 0.22, H + RH * 0.55, -D * 0.12, 0.5, RH * 0.9, 0.5);
     solid.add(G.box, SNOW, W * 0.22, H + RH + 0.02, -D * 0.12, 0.62, 0.14, 0.62);
-    solid.add(G.box, opt.door || 0x7c4a24, 0, 0.85, D / 2 + 0.02, 0.95, 1.75, 0.12);
-    solid.add(G.sph, 0xfbbf24, 0.3, 0.9, D / 2 + 0.1, 0.06, 0.06, 0.06);
+    if(opt.rebe) glow.add(G.box, 0xffb54d, 0, 0.85, D / 2 + 0.006, 0.9, 1.7, 0.02); // ușa lui Rebe e separată (se deschide); în spate e lumina din casă
+    else {
+      solid.add(G.box, opt.door || 0x7c4a24, 0, 0.85, D / 2 + 0.02, 0.95, 1.75, 0.12);
+      solid.add(G.sph, 0xfbbf24, 0.3, 0.9, D / 2 + 0.1, 0.06, 0.06, 0.06);
+    }
     [-1, 1].forEach(s => {
       glow.add(G.box, 0xffd56b, s * W * 0.31, 1.55, D / 2 + 0.03, 0.8, 0.8, 0.08);
       solid.add(G.box, 0xffffff, s * W * 0.31, 1.55, D / 2 + 0.06, 0.92, 0.1, 0.06);
@@ -1192,7 +1221,7 @@ function buildWorld(){
   }
   {
     const P = [], I = [];
-    for(let z = -132, k = 0; z <= 132; z += 2, k++){
+    for(let z = -132 * S, k = 0; z <= 132 * S; z += 2, k++){
       const x = riverX(z), y = baseH(x, z) - 1.15;
       P.push(x - 3.2, y, z, x + 3.2, y, z);
       if(k) I.push((k - 1) * 2, k * 2, (k - 1) * 2 + 1, (k - 1) * 2 + 1, k * 2, k * 2 + 1);
@@ -1223,7 +1252,7 @@ function buildWorld(){
   }
 
   // ---------- Moara de apă ----------
-  const MILL = {z: -9}; MILL.x = riverX(MILL.z) + 6.2;
+  const MILL = {z: -9 * S}; MILL.x = riverX(MILL.z) + 6.2;
   MILL.y = groundAt(MILL.x, MILL.z);
   solid.push(MILL.x, MILL.y, MILL.z, Math.PI / 2);
   solid.add(G.box, 0x9ca3af, 0, 0.9, 0, 4.6, 2.4, 4.6);
@@ -1282,12 +1311,30 @@ function buildWorld(){
     sign.rotation.y = h.ry;
     scene.add(sign);
   }
-  const SQUARE = (() => { const p = way[45], d = routeDir(wayU[45]); return {x: p.x - d.z * 12, z: p.z + d.x * 12}; })();
+  // ușa lui Rebe: se deschide la final, când iese Rebe
+  const rebeDoor = new THREE.Group();
+  {
+    const h = houses[0], k = new Kit(), hx = -0.475, hz = h.D / 2 + 0.02;
+    k.add(G.box, 0xec4899, 0.475, 0, 0, 0.95, 1.75, 0.1);
+    k.add(G.box, 0xfbcfe8, 0.475, 0.42, 0.055, 0.5, 0.42, 0.02);
+    k.add(G.sph, 0xfbbf24, 0.8, 0.05, 0.07, 0.06, 0.06, 0.06);
+    rebeDoor.add(k.mesh(new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true})));
+    rebeDoor.position.set(h.x + Math.cos(h.ry) * hx + Math.sin(h.ry) * hz, h.y + 0.85, h.z - Math.sin(h.ry) * hx + Math.cos(h.ry) * hz);
+    rebeDoor.rotation.y = h.ry;
+    scene.add(rebeDoor);
+  }
+  const SQUARE = atWay(45, 12);
+  // locurile ocupate din sat (piața, fântâna, colindătorii, sania, biserica): acolo nu punem case
+  const vBusy = [[SQUARE, 9.5], [atWay(45, 6.5, -2.5), 4.5], [atWay(45, 7.6, 3.2), 4.5], [atWay(48, 3.9), 4.5], [atWay(43, 19), 8]];
+  const vFree = (x, z) => vBusy.every(b => Math.hypot(x - b[0].x, z - b[0].z) > b[1] + 3) && houses.every(h => Math.hypot(x - h.x, z - h.z) > 6.6);
   for(let k = 41; k <= 49; k++){
     const p = way[k], d = routeDir(wayU[k]), side = k % 2 ? 1 : -1;
     if(k === 45) continue;
-    const x = p.x - d.z * 7.6 * side + d.x * rr(-1, 1), z = p.z + d.x * 7.6 * side + d.z * rr(-1, 1);
-    house(x, z, pr({x, z}, p), k);
+    [side, -side].forEach((sd, j) => { // câte o casă de fiecare parte a uliței, puțin decalate
+      const al = j ? rr(3.2, 4.4) * (k % 2 ? 1 : -1) : rr(-1, 1);
+      const x = p.x - d.z * 7.6 * sd + d.x * al, z = p.z + d.x * 7.6 * sd + d.z * al;
+      if(vFree(x, z) && Math.hypot(x - REBE.x, z - REBE.z) > 9) house(x, z, pr({x, z}, {x: x + d.z * sd, z: z - d.x * sd}), k + j * 7);
+    });
     if(k % 2 === 0){
       const x2 = p.x - d.z * 17 * side, z2 = p.z + d.x * 17 * side;
       house(x2, z2, pr({x: x2, z: z2}, p) + rr(-0.3, 0.3), k + 3);
@@ -1330,17 +1377,17 @@ function buildWorld(){
   const FIR = pineGeo([[0.02, 0.8], [1.2, 0.9], [0.38, 2.1], [1.0, 1.95], [0.3, 3.2], [0.8, 3.05], [0.24, 4.3], [0.6, 4.15], [0.02, 6.4]], [0.9, 1.95, 3.05, 4.15], 5.9);
   const trees = [];
   {
-    const want = touchMode ? 340 : 520;
+    const want = touchMode ? 760 : 1150;
     let tries = 0;
-    while(trees.length < want && tries++ < 20000){
-      const fx = rnd() < 0.45, x = fx ? rr(-112, -10) : rr(-118, 118), z = fx ? rr(-110, -5) : rr(-118, 118);
-      if(Math.max(Math.abs(x), Math.abs(z)) > 112 && rnd() < 0.6) continue;
+    while(trees.length < want && tries++ < 60000){
+      const fx = rnd() < 0.45, x = (fx ? rr(-112, -10) : rr(-118, 118)) * S, z = (fx ? rr(-110, -5) : rr(-118, 118)) * S;
+      if(Math.max(Math.abs(x), Math.abs(z)) > 112 * S && rnd() < 0.6) continue;
       const nr = nearRoute(x, z, 6); if(nr) continue;
       if(((x - LAKE.x) / (LAKE.rx + 4)) ** 2 + ((z - LAKE.z) / (LAKE.rz + 4)) ** 2 < 1) continue;
       if(Math.abs(x - riverX(z)) < 5) continue;
       if(Math.hypot(x - VIL.x, z - VIL.z) < VIL.r + 2) continue;
       if(Math.hypot(x - CAB.x, z - CAB.z) < 9 || Math.hypot(x - MILL.x, z - MILL.z) < 8) continue;
-      if(Math.hypot(x - (HILL.x + 9), z - HILL.z) < 12 || inSpot(x, z)) continue;
+      if(Math.hypot(x - (HILL.x + 9 * S), z - HILL.z) < 12 * S || inSpot(x, z)) continue;
       const ok = occKey(x, z);
       if(occAll.has(ok)) continue;
       occAll.add(ok);
@@ -1385,11 +1432,11 @@ function buildWorld(){
     const ROCK = new THREE.IcosahedronGeometry(1, 0), pa = ROCK.attributes.position, col = new Float32Array(pa.count * 3);
     for(let i = 0; i < pa.count; i++){ const w = pa.getY(i) > 0.35; col[i * 3] = w ? 0.97 : 0.55; col[i * 3 + 1] = w ? 0.98 : 0.58; col[i * 3 + 2] = w ? 1 : 0.64; }
     ROCK.setAttribute('color', new THREE.BufferAttribute(col, 3)); ROCK.computeVertexNormals();
-    const n = touchMode ? 50 : 80, rocks = new THREE.InstancedMesh(ROCK, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), n);
+    const n = touchMode ? 100 : 170, rocks = new THREE.InstancedMesh(ROCK, new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true}), n);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
     let k = 0, tries = 0;
-    while(k < n && tries++ < 4000){
-      const x = rr(-120, 120), z = rr(-120, 120);
+    while(k < n && tries++ < 10000){
+      const x = rr(-120, 120) * S, z = rr(-120, 120) * S;
       if(nearRoute(x, z, 5) || inSpot(x, z) || Math.hypot(x - VIL.x, z - VIL.z) < VIL.r || ((x - LAKE.x) / LAKE.rx) ** 2 + ((z - LAKE.z) / LAKE.rz) ** 2 < 1.3) continue;
       const s = rr(0.4, 1.6);
       q.setFromEuler(new THREE.Euler(rr(0, 3), rr(0, 3), rr(0, 3)));
@@ -1401,20 +1448,21 @@ function buildWorld(){
     scene.add(rocks);
   }
   const snowmen = [];
-  [[HILL.x + 8, HILL.z - 4], [HILL.x + 11, HILL.z + 5], [CAB.x - d0.z * 6.5 - d0.x, CAB.z + d0.x * 6.5 - d0.z], [SQUARE.x + (SQUARE.x - way[45].x) * 0.5, SQUARE.z + (SQUARE.z - way[45].z) * 0.5]].forEach((p, i) => {
+  const SM = [9, 19, 28, 34].map((w, i) => { const q = atWay(w, i % 2 ? -4.2 : 4.4); return [q.x, q.z]; }); // oameni de zăpadă pe lângă drum
+  [[HILL.x + 8 * S, HILL.z - 4 * S], [HILL.x + 11 * S, HILL.z + 5 * S], [CAB.x - d0.z * 6.5 - d0.x, CAB.z + d0.x * 6.5 - d0.z], [SQUARE.x + (SQUARE.x - way[45].x) * 0.5, SQUARE.z + (SQUARE.z - way[45].z) * 0.5]].concat(SM).forEach((p, i) => {
     const x = p[0], z = p[1], y = groundAt(x, z), ry = rr(-1, 1);
     solid.push(x, y, z, ry);
     solid.add(G.ico, SNOW, 0, 0.75, 0, 0.85, 0.8, 0.85); solid.add(G.ico, SNOW, 0, 1.75, 0, 0.62, 0.6, 0.62); solid.add(G.ico, SNOW, 0, 2.5, 0, 0.44, 0.44, 0.44);
     solid.add(G.cone, 0xf97316, 0, 2.5, 0.5, 0.07, 0.4, 0.07, Math.PI / 2, 0, 0);
     [-0.15, 0.15].forEach(dx => solid.add(G.sph, 0x111827, dx, 2.62, 0.38, 0.05, 0.05, 0.05));
     solid.add(G.cyl, 0x111827, 0, 2.95, 0, 0.32, 0.4, 0.32); solid.add(G.cyl, 0x111827, 0, 2.77, 0, 0.46, 0.05, 0.46);
-    solid.add(G.torus, [0xdc2626, 0x2563eb, 0x16a34a, 0xdb2777][i], 0, 2.13, 0, 0.5, 0.5, 0.5, Math.PI / 2, 0, 0);
+    solid.add(G.torus, [0xdc2626, 0x2563eb, 0x16a34a, 0xdb2777][i % 4], 0, 2.13, 0, 0.5, 0.5, 0.5, Math.PI / 2, 0, 0);
     solid.pop();
     colliders.push({x: x, z: z, r: 0.9});
     snowmen.push({x: x, z: z, y: y});
   });
   for(let i = 0; i < 4; i++){
-    const x = HILL.x + 6 + i * 2.6, z = HILL.z - 6 + i * 3.4, y = groundAt(x, z), ry = rr(0, 6);
+    const x = HILL.x + (6 + i * 2.6) * S, z = HILL.z + (-6 + i * 3.4) * S, y = groundAt(x, z), ry = rr(0, 6);
     solid.push(x, y, z, ry);
     solid.add(G.box, [0xdc2626, 0x2563eb, 0xf59e0b, 0x16a34a][i], 0, 0.42, 0, 0.8, 0.12, 1.6);
     [-0.34, 0.34].forEach(dx => { solid.add(G.box, 0x374151, dx, 0.12, 0, 0.07, 0.08, 1.8); solid.add(G.box, 0x374151, dx, 0.27, 0.5, 0.07, 0.3, 0.07); solid.add(G.box, 0x374151, dx, 0.27, -0.5, 0.07, 0.3, 0.07); });
@@ -1429,7 +1477,7 @@ function buildWorld(){
   const onLake = (x, z, m) => ((x - LAKE.x) / (LAKE.rx + (m || 0))) ** 2 + ((z - LAKE.z) / (LAKE.rz + (m || 0))) ** 2 < 1;
   const freeLand = (x, z, rRoute) => !nearRoute(x, z, rRoute) && !onLake(x, z, 2.5) && Math.abs(x - riverX(z)) > 5 &&
     Math.hypot(x - VIL.x, z - VIL.z) > VIL.r + 2 && !inSpot(x, z) && Math.hypot(x - CAB.x, z - CAB.z) > 9 &&
-    Math.hypot(x - MILL.x, z - MILL.z) > 8 && Math.hypot(x - (HILL.x + 9), z - HILL.z) > 12 && Math.max(Math.abs(x), Math.abs(z)) < 108;
+    Math.hypot(x - MILL.x, z - MILL.z) > 8 && Math.hypot(x - (HILL.x + 9 * S), z - HILL.z) > 12 * S && Math.max(Math.abs(x), Math.abs(z)) < 108 * S;
   function scatter(n, pick, ok, own){ // own: ocupă locul (copacii nu cresc unul în altul)
     const out = [];
     for(let t = 0; out.length < n && t < n * 80; t++){
@@ -1499,16 +1547,16 @@ function buildWorld(){
     for(let i = 0; i < 5; i++){ const a = i * 1.26; k.add(G.cone4, i % 2 ? 0xca8a04 : 0xa16207, Math.cos(a) * 0.1, 0.38 + (i % 3) * 0.08, Math.sin(a) * 0.1, 0.05, 0.8 + (i % 3) * 0.18, 0.05, Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22); }
     return geoOf(k);
   })();
-  plant(BIRCH, scatter(touchMode ? 45 : 75, () => {
+  plant(BIRCH, scatter(touchMode ? 100 : 165, () => {
     if(rnd() < 0.6){ const a = rr(0, 6.28), q = rr(1.35, 2.6); return {x: LAKE.x + Math.cos(a) * LAKE.rx * q, z: LAKE.z + Math.sin(a) * LAKE.rz * q * 1.5}; }
-    return {x: rr(-45, 60), z: rr(-75, 20)};
+    return {x: rr(-45, 60) * S, z: rr(-75, 20) * S};
   }, (x, z) => freeLand(x, z, 4.5), true), 0.85, 1.25, 0.25);
-  plant(BEECH, scatter(touchMode ? 28 : 45, () => ({x: rr(10, 108), z: rr(-30, 108)}), (x, z) => freeLand(x, z, 5.5), true), 0.75, 1.15, 0.35);
+  plant(BEECH, scatter(touchMode ? 62 : 100, () => ({x: rr(10, 108) * S, z: rr(-30, 108) * S}), (x, z) => freeLand(x, z, 5.5), true), 0.75, 1.15, 0.35);
   const okBush = (x, z) => !nearRoute(x, z, 2.8) && !onLake(x, z, 1) && Math.abs(x - riverX(z)) > 4 && !inSpot(x, z) &&
     Math.hypot(x - VIL.x, z - VIL.z) > VIL.r && Math.hypot(x - CAB.x, z - CAB.z) > 7 && Math.hypot(x - MILL.x, z - MILL.z) > 6;
-  plant(BUSH, scatter(touchMode ? 55 : 90, nearPath(0, 1, 3.2, 10), okBush, false), 0.6, 1.2, 0);
-  plant(ROSE, scatter(touchMode ? 22 : 34, nearPath(0.3, 0.85, 3, 8), okBush, false), 0.8, 1.2, 0);
-  plant(GRASS, scatter(touchMode ? 130 : 220, () => {
+  plant(BUSH, scatter(touchMode ? 90 : 145, nearPath(0, 1, 3.2, 10), okBush, false), 0.6, 1.2, 0);
+  plant(ROSE, scatter(touchMode ? 36 : 55, nearPath(0.3, 0.85, 3, 8), okBush, false), 0.8, 1.2, 0);
+  plant(GRASS, scatter(touchMode ? 210 : 350, () => {
     if(rnd() < 0.45){ const a = rr(0, 6.28), q = rr(1.02, 1.45); return {x: LAKE.x + Math.cos(a) * LAKE.rx * q, z: LAKE.z + Math.sin(a) * LAKE.rz * q}; }
     return nearPath(0, 1, 2.4, 14)();
   }, (x, z) => !nearRoute(x, z, 2.2) && !onLake(x, z, 0) && Math.abs(x - riverX(z)) > 3.2 && Math.hypot(x - VIL.x, z - VIL.z) > VIL.r - 6, false), 0.7, 1.3, 0);
@@ -1598,7 +1646,7 @@ function buildWorld(){
   })();
 
   // pescarul cu copca din gheață
-  const HUT = {x: LAKE.x + 7.5, z: LAKE.z - 2.2};
+  const HUT = {x: LAKE.x + 7.5 * S, z: LAKE.z - 2.2 * S};
   {
     const y = LAKE.y + 0.05;
     solid.push(HUT.x, y, HUT.z, 0.6);
@@ -1615,8 +1663,30 @@ function buildWorld(){
     colliders.push({x: HUT.x, z: HUT.z, r: 1.4});
   }
 
+  // izvorul cald: apă caldă, pietre cu zăpadă de jur împrejur și un indicator (capibarele care fac baie vin mai jos)
+  {
+    for(let i = 0; i < 16; i++){
+      const a = i / 16 * Math.PI * 2 + rr(-0.1, 0.1), r = SPRING.r + rr(0.15, 0.4), x = SPRING.x + Math.cos(a) * r, z = SPRING.z + Math.sin(a) * r, sz = rr(0.38, 0.62), y = groundAt(x, z);
+      solid.add(G.ico0, i % 3 ? 0x94a3b8 : 0x78716c, x, Math.max(y, SPRING.y) + sz * 0.2, z, sz * 1.2, sz * 0.8, sz);
+      solid.add(G.ico0, SNOW, x, Math.max(y, SPRING.y) + sz * 0.65, z, sz * 0.9, sz * 0.25, sz * 0.8);
+    }
+    const d = routeDir(wayU[15]), sp = atWay(15, 3.4, -3.6), sy = groundAt(sp.x, sp.z), sry = Math.atan2(-d.x, -d.z);
+    solid.push(sp.x, sy, sp.z, sry);
+    solid.add(G.box, 0x6b3f1f, 0, 0.8, -0.07, 0.12, 1.6, 0.12);
+    solid.add(G.box, 0x7c4a24, 0, 1.55, -0.07, 2.1, 0.6, 0.08);
+    solid.add(G.box, SNOW, 0, 1.88, -0.07, 2.16, 0.06, 0.14);
+    solid.pop();
+    plank(sp.x, sy + 1.55, sp.z, sry, 2.0, 0.5, '♨️ Izvorul cald', '#ecfeff', '#0e7490');
+    colliders.push({x: sp.x, z: sp.z, r: 0.3});
+  }
+  const springWater = new THREE.Mesh(new THREE.CircleGeometry(SPRING.r + 0.15, 32), new THREE.MeshPhongMaterial({color: 0x5fd0e6, emissive: 0x0e7490, emissiveIntensity: 0.3, specular: 0xffffff, shininess: 90}));
+  springWater.rotation.x = -Math.PI / 2; springWater.position.set(SPRING.x, SPRING.y, SPRING.z);
+  scene.add(springWater);
+
   // în sat: fântâna cu cumpănă, colindătorii cu Steaua, sania cu calul alb
   const WELL = atWay(45, 6.5, -2.5), CAROL = atWay(45, 7.6, 3.2);
+  // locurile la care camera „se uită” când Moș trece pe lângă ele (pe telefon, ecranul îngust le-ar lăsa deoparte)
+  const SIGHTS = [[CAVE, 3], [FAIR, 5], [SPRING, 3], [FIELD, 5], [HUT, 2], [MILL, 3], [SQUARE, 4], [CAROL, 1.5], [atWay(43, 19), 5]].map(q => ({x: q[0].x, z: q[0].z, r: q[1]}));
   {
     const y = groundAt(WELL.x, WELL.z), ry = pr(WELL, way[45]);
     solid.push(WELL.x, y, WELL.z, ry);
@@ -1764,10 +1834,126 @@ function buildWorld(){
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; mos.root.add(shadow);
     scene.add(mos.root);
   }
+  const shadowDisc = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshBasicMaterial({color: 0x334155, transparent: true, opacity: 0.22, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; return m; };
+
+  // ---------- Capibara: corp ca un butoiaș, cap pătrățos, urechi mici (Moș Nicolae se transformă în ea la final) ----------
+  const CB = 0x9a6a3c, CBD = 0x7a4f2a, CBL = 0xb88a5a, CAPY_S = 0.9;
+  function capyBody(k){ // privește spre +z
+    k.add(G.sph, CB, 0, 0.5, 0.02, 0.38, 0.34, 0.58);
+    k.add(G.sph, CB, 0, 0.55, -0.3, 0.36, 0.33, 0.34);
+    k.add(G.sph, CBL, 0, 0.37, 0.06, 0.3, 0.2, 0.44);
+    k.add(G.sph, CBD, 0, 0.78, -0.06, 0.2, 0.07, 0.42);
+  }
+  function capyHead(k, hat, orange){ // originea e la gât
+    k.add(G.box, CB, 0, 0.02, 0.2, 0.34, 0.32, 0.46, 0.12, 0, 0);
+    k.add(G.box, CBD, 0, -0.04, 0.44, 0.31, 0.24, 0.08, 0.12, 0, 0);
+    k.add(G.box, 0x3b2a1e, 0, 0.02, 0.485, 0.15, 0.05, 0.03, 0.12, 0, 0);
+    [-1, 1].forEach(sx => {
+      k.add(G.sph, 0x111827, sx * 0.168, 0.1, 0.22, 0.034, 0.034, 0.034);
+      k.add(G.sph, 0x5b3a1e, sx * 0.12, 0.2, -0.02, 0.06, 0.06, 0.035);
+    });
+    if(hat){ // căciula lui Moș Nicolae a rămas pe capul capibarei
+      k.add(G.cone, RED, 0, 0.36, -0.04, 0.17, 0.32, 0.17, -0.35, 0, 0);
+      k.add(G.torus, WHITE, 0, 0.2, -0.02, 0.17, 0.17, 0.22, Math.PI / 2, 0, 0);
+      k.add(G.sph, WHITE, 0, 0.51, -0.1, 0.06, 0.06, 0.06);
+    }
+    if(orange){
+      k.add(G.sph, 0xf97316, 0, 0.27, 0.14, 0.11, 0.1, 0.11);
+      k.add(G.cone4, 0x16a34a, 0.04, 0.38, 0.14, 0.04, 0.09, 0.02, 0, 0, -0.6);
+    }
+  }
+  const CAPY_LEGS = [[0.2, 0.33], [-0.2, 0.33], [0.2, -0.33], [-0.2, -0.33]];
+  // capibarele care fac baie la izvorul cald, cu portocale pe cap
+  const bathers = [[-0.95, 0.55], [0.95, -0.25], [0.05, -1.3]].map((o, i) => {
+    const k = new Kit();
+    capyBody(k);
+    CAPY_LEGS.forEach(l => k.add(G.cyl6, CBD, l[0], 0.15, l[1], 0.075, 0.3, 0.075));
+    k.push(0, 0.62, 0.42, 0); capyHead(k, false, i !== 1); k.pop();
+    const m = k.mesh(mat), x = SPRING.x + o[0], z = SPRING.z + o[1];
+    m.position.set(x, SPRING.y - 0.42, z); m.rotation.y = pr({x, z}, way[15]) + [0.5, -0.6, 0.1][i];
+    m.scale.setScalar(0.85); scene.add(m);
+    colliders.push({x: x, z: z, r: 0.42});
+    return {m: m, ph: i * 2.1, y: SPRING.y - 0.42};
+  });
+  const floaters = [[0.9, 0.95], [-0.6, -0.9], [1.6, 0.2], [-1.7, -0.2]].map((o, i) => {
+    const k = new Kit();
+    k.add(G.sph, 0xf97316, 0, 0, 0, 0.13, 0.12, 0.13); k.add(G.cone4, 0x16a34a, 0.03, 0.12, 0, 0.04, 0.09, 0.02, 0, 0, -0.6);
+    const m = k.mesh(mat); m.position.set(SPRING.x + o[0], SPRING.y + 0.03, SPRING.z + o[1]); scene.add(m);
+    return {m: m, ph: i * 1.7, x: SPRING.x + o[0], z: SPRING.z + o[1]};
+  });
+  // capibara cu care se plimbă Rebe (are picioare și cap care se mișcă)
+  const capy = {root: new THREE.Group(), body: new THREE.Group(), legs: [], phase: 0, walk: 0, jump: 0, swim: 0, popT: 1};
+  {
+    let k = new Kit(); capyBody(k); capy.body.add(k.mesh(mat));
+    capy.head = new THREE.Group(); capy.head.position.set(0, 0.62, 0.42);
+    k = new Kit(); capyHead(k, true, false); capy.head.add(k.mesh(mat)); capy.body.add(capy.head);
+    CAPY_LEGS.forEach(l => {
+      const g = new THREE.Group(), lk = new Kit(); g.position.set(l[0], 0.3, l[1]);
+      lk.add(G.cyl6, CBD, 0, -0.15, 0, 0.075, 0.3, 0.075); lk.add(G.box, 0x4b3621, 0, -0.28, 0.03, 0.13, 0.05, 0.17);
+      g.add(lk.mesh(mat)); capy.body.add(g); capy.legs.push(g);
+    });
+    capy.root.add(capy.body);
+    const sh = shadowDisc(0.62); sh.scale.set(0.75, 1.15, 1); capy.root.add(sh);
+    capy.root.scale.setScalar(CAPY_S); capy.root.visible = false; scene.add(capy.root);
+  }
+  // valurile din jurul capibarei când înoată
+  const ripple = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false}));
+  ripple.visible = false; scene.add(ripple);
+
+  // ---------- Rebe: palton roz, căciulă cu moț, codițe (iese din casă la final) ----------
+  const rebe = {root: new THREE.Group(), body: new THREE.Group(), upper: new THREE.Group(), phase: 0, walk: 0, jump: 0, look: 0, wave: 0, clap: 0, waveT: 0};
+  {
+    const PINK = 0xec4899, PL = 0xf9a8d4, HAIR = 0x7c3f1d, MIT = 0x22d3ee, HIP = 0.33;
+    rebe.upper.position.y = HIP; // se apleacă din mijloc, ca să se uite în ghetuțe
+    let k = new Kit();
+    k.push(0, -HIP, 0, 0);
+    k.add(new THREE.CylinderGeometry(0.15, 0.3, 0.56, 12), PINK, 0, 0.58, 0, 1, 1, 1);
+    k.add(new THREE.CylinderGeometry(0.31, 0.31, 0.07, 12), WHITE, 0, 0.32, 0, 1, 1, 1);
+    [0.5, 0.63, 0.76].forEach(y => k.add(G.sph, WHITE, 0, y, 0.215 - (y - 0.5) * 0.25, 0.026, 0.026, 0.02));
+    k.add(G.torus, MIT, 0, 0.86, 0, 0.13, 0.13, 0.32, Math.PI / 2, 0, 0);
+    k.add(G.box, MIT, 0.07, 0.74, 0.15, 0.07, 0.2, 0.03, 0.2, 0, 0.15);
+    k.pop();
+    rebe.upper.add(k.mesh(mat));
+    rebe.head = new THREE.Group(); rebe.head.position.y = 0.9 - HIP;
+    k = new Kit();
+    k.add(G.sph, SKIN, 0, 0.17, 0, 0.17, 0.17, 0.16);
+    k.add(G.sph, HAIR, 0, 0.2, -0.035, 0.185, 0.17, 0.165);
+    k.add(G.box, HAIR, 0, 0.27, 0.12, 0.26, 0.07, 0.05, -0.3, 0, 0);
+    [-1, 1].forEach(sx => {
+      k.add(G.sph, HAIR, sx * 0.2, 0.1, -0.03, 0.07, 0.11, 0.07);
+      k.add(G.torus, PINK, sx * 0.19, 0.18, -0.03, 0.045, 0.045, 0.06, Math.PI / 2, 0, 0);
+      k.add(G.sph, 0x111827, sx * 0.06, 0.18, 0.148, 0.026, 0.03, 0.02);
+      k.add(G.sph, 0xf9a8d4, sx * 0.1, 0.12, 0.13, 0.035, 0.025, 0.02);
+    });
+    k.add(G.box, 0xbe123c, 0, 0.09, 0.158, 0.06, 0.016, 0.01);
+    k.add(G.sph, PL, 0, 0.29, -0.02, 0.19, 0.12, 0.19);
+    k.add(G.torus, WHITE, 0, 0.25, -0.02, 0.18, 0.18, 0.2, Math.PI / 2, 0, 0);
+    k.add(G.sph, WHITE, 0, 0.42, -0.03, 0.06, 0.06, 0.06);
+    rebe.head.add(k.mesh(mat));
+    rebe.upper.add(rebe.head);
+    const rArm = side => {
+      const g = new THREE.Group(), a = new Kit(); g.position.set(side * 0.16, 0.82 - HIP, 0);
+      a.add(new THREE.CylinderGeometry(0.045, 0.06, 0.32, 8), PINK, 0, -0.16, 0, 1, 1, 1);
+      a.add(G.sph, MIT, 0, -0.34, 0, 0.055, 0.055, 0.055);
+      g.add(a.mesh(mat)); rebe.upper.add(g); return g;
+    };
+    rebe.armL = rArm(-1); rebe.armR = rArm(1);
+    const rLeg = side => {
+      const g = new THREE.Group(), l = new Kit(); g.position.set(side * 0.08, HIP, 0);
+      l.add(G.cyl6, 0xfdf2f8, 0, -0.13, 0, 0.05, 0.26, 0.05);
+      l.add(G.box, 0xbe185d, 0, -0.28, 0.03, 0.1, 0.1, 0.17);
+      g.add(l.mesh(mat)); rebe.body.add(g); return g;
+    };
+    rebe.legL = rLeg(-1); rebe.legR = rLeg(1);
+    rebe.body.add(rebe.upper);
+    rebe.root.add(rebe.body);
+    rebe.root.add(shadowDisc(0.34));
+    rebe.root.visible = false; scene.add(rebe.root);
+  }
 
   // ---------- Animale: căprioare lângă lac, iepurași în pădure ----------
   const deer = [];
-  [[-12, -52.5, 0.4], [-3, -53, 2.6], [5, -50.5, 1.5]].forEach(p => {
+  [[-12, -52.5, 0.4], [-3, -53, 2.6], [5, -50.5, 1.5]].map(p => [p[0] * S, p[1] * S, p[2]]).forEach(p => {
     const g = new THREE.Group(), k = new Kit(), B = 0xa0612b, D = 0x5b3a1e;
     k.add(G.sph, B, 0, 0.95, 0, 0.55, 0.3, 0.24); k.add(G.sph, 0xf5f0e6, 0, 0.86, 0, 0.42, 0.18, 0.2);
     [[0.35, 0.12], [0.35, -0.12], [-0.35, 0.12], [-0.35, -0.12]].forEach(l => k.add(G.cyl6, D, l[0], 0.42, l[1], 0.045, 0.84, 0.045));
@@ -1786,14 +1972,14 @@ function buildWorld(){
     colliders.push({x: p[0], z: p[1], r: 0.7});
   });
   const rabbits = [];
-  const rabbitSpots = [way[3], way[6], way[12], way[33]];
-  rabbitSpots.forEach((w, i) => {
+  const RBW = [3, 6, 12, 17, 26, 33, 38];
+  RBW.map(i => way[i]).forEach((w, i) => {
     const k = new Kit();
     k.add(G.sph, 0xffffff, 0, 0.22, 0, 0.22, 0.2, 0.28); k.add(G.sph, 0xffffff, 0, 0.42, 0.2, 0.13, 0.13, 0.13);
     k.add(G.sph, 0xfbcfe8, 0.05, 0.62, 0.17, 0.03, 0.12, 0.05); k.add(G.sph, 0xfbcfe8, -0.05, 0.62, 0.17, 0.03, 0.12, 0.05);
     k.add(G.sph, 0x111827, 0.06, 0.45, 0.31, 0.02, 0.02, 0.02); k.add(G.sph, 0x111827, -0.06, 0.45, 0.31, 0.02, 0.02, 0.02);
     k.add(G.sph, 0xffffff, 0, 0.25, -0.29, 0.07, 0.07, 0.07);
-    const m = k.mesh(mat), d = routeDir(wayU[[3, 6, 12, 33][i]]);
+    const m = k.mesh(mat), d = routeDir(wayU[RBW[i]]);
     const c = {x: w.x - d.z * 5.5, z: w.z + d.x * 5.5};
     scene.add(m);
     rabbits.push({m: m, cx: c.x, cz: c.z, r: rr(1.2, 2.2), a: rr(0, 6), sp: rr(0.5, 0.9) * (i % 2 ? 1 : -1)});
@@ -1801,7 +1987,7 @@ function buildWorld(){
 
   // ---------- Viață care se mișcă: patinatori, săniuțe, veverițe, vulpea, ursul care doarme, nori, păsări ----------
   const skaters = [];
-  [[0xdc2626, 0xfbbf24, 7.5, 3.4, 0.55], [0x2563eb, 0xf472b6, 5.2, 2.4, -0.72], [0x16a34a, 0xffffff, 9.5, 4.6, 0.42]].forEach((c, i) => {
+  [[0xdc2626, 0xfbbf24, 7.5 * S, 3.4 * S, 0.4], [0x2563eb, 0xf472b6, 5.2 * S, 2.4 * S, -0.55], [0x16a34a, 0xffffff, 9.5 * S, 4.6 * S, 0.32]].forEach((c, i) => {
     const k = new Kit();
     kid(k, 0, 0, c[0], c[1]);
     k.add(G.cyl4, c[0], 0.28, 0.66, 0, 0.05, 0.5, 0.05, 0, 0, 1.25); k.add(G.cyl4, c[0], -0.28, 0.66, 0, 0.05, 0.5, 0.05, 0, 0, -1.25);
@@ -1809,7 +1995,7 @@ function buildWorld(){
     skaters.push({m: m, rx: c[2], rz: c[3], sp: c[4], a: i * 2.1});
   });
   const sledders = [];
-  [[[HILL.x + 6, HILL.z + 5], [HILL.x + 18, HILL.z + 10], 0xf59e0b, 0xdc2626, 0], [[HILL.x + 5, HILL.z - 9], [HILL.x + 16, HILL.z - 15], 0x2563eb, 0x16a34a, 3.5]].forEach(c => {
+  [[[HILL.x + 6 * S, HILL.z + 5 * S], [HILL.x + 18 * S, HILL.z + 10 * S], 0xf59e0b, 0xdc2626, 0], [[HILL.x + 5 * S, HILL.z - 9 * S], [HILL.x + 16 * S, HILL.z - 15 * S], 0x2563eb, 0x16a34a, 3.5]].forEach(c => {
     const k = new Kit();
     k.add(G.box, 0xdc2626, 0, 0.32, 0, 0.75, 0.12, 1.4);
     [-0.32, 0.32].forEach(dx => k.add(G.box, 0x374151, dx, 0.1, 0, 0.06, 0.07, 1.6));
@@ -1827,7 +2013,7 @@ function buildWorld(){
     k.add(G.sph, 0xea580c, 0, 0.42, -0.2, 0.11, 0.24, 0.1, -0.4, 0, 0);
     return k.mesh(mat);
   }
-  [[2, -4.5], [5, 5], [9, -5.2], [14, 6]].forEach((c, i) => {
+  [[2, -4.5], [5, 5], [9, -5.2], [14, 6], [19, 5], [28, -5], [35, 5.5]].forEach((c, i) => {
     const p = atWay(c[0], c[1]), m = squirrel(); scene.add(m);
     critters.push({m: m, cx: p.x, cz: p.z, r: rr(0.7, 1.2), a: rr(0, 6), sp: rr(0.9, 1.4) * (i % 2 ? 1 : -1), hop: 9, h: 0.16});
   });
@@ -1860,10 +2046,10 @@ function buildWorld(){
   const clouds = (() => {
     const k = new Kit();
     [[0, 0, 0, 3.2, 1.6, 2.2], [2.6, -0.3, 0.4, 2.4, 1.3, 1.8], [-2.7, -0.4, -0.2, 2.3, 1.2, 1.7], [0.8, 0.9, -0.3, 2.2, 1.3, 1.6], [-1.0, 0.6, 0.8, 1.8, 1.0, 1.4]].forEach(c => k.add(G.ico, 0xffffff, c[0], c[1], c[2], c[3], c[4], c[5]));
-    const n = 12, im = new THREE.InstancedMesh(geoOf(k), new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true, emissive: 0x94a3b8, emissiveIntensity: 0.35}), n);
+    const n = 18, im = new THREE.InstancedMesh(geoOf(k), new THREE.MeshLambertMaterial({vertexColors: true, flatShading: true, emissive: 0x94a3b8, emissiveIntensity: 0.35}), n);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
     for(let i = 0; i < n; i++){
-      const a = i / n * Math.PI * 2 + rr(-0.2, 0.2), r = rr(25, 100), s = rr(1.2, 2.4);
+      const a = i / n * Math.PI * 2 + rr(-0.2, 0.2), r = rr(25, 100) * S, s = rr(1.2, 2.4);
       q.setFromEuler(new THREE.Euler(0, rr(0, 6.28), 0));
       m.compose(new V3(Math.cos(a) * r, rr(36, 56), Math.sin(a) * r), q, new V3(s, s * 0.8, s));
       im.setMatrixAt(i, m);
@@ -1879,12 +2065,12 @@ function buildWorld(){
     scene.add(im);
     return im;
   })();
-  const FLOCKS = [{cx: -45, cz: -40, r: 26, y: 24, sp: 0.16}, {cx: 62, cz: 48, r: 30, y: 27, sp: -0.13}];
+  const FLOCKS = [{cx: -45 * S, cz: -40 * S, r: 26 * S, y: 26, sp: 0.12}, {cx: 62 * S, cz: 48 * S, r: 30 * S, y: 29, sp: -0.1}];
   const birdM = new THREE.Matrix4(), birdQ = new THREE.Quaternion(), birdE = new THREE.Euler(), birdP = new V3(), birdS = new V3();
   function updateLife(dt, T){
     skaters.forEach(s => {
       s.a += s.sp * dt;
-      const x = LAKE.x - 3 + Math.cos(s.a) * s.rx, z = LAKE.z + 0.5 + Math.sin(s.a) * s.rz;
+      const x = LAKE.x - 3 * S + Math.cos(s.a) * s.rx, z = LAKE.z + 0.5 * S + Math.sin(s.a) * s.rz;
       s.m.position.set(x, LAKE.y + 0.06, z);
       s.m.rotation.set(0, Math.atan2(-Math.sin(s.a) * s.rx * s.sp, Math.cos(s.a) * s.rz * s.sp), Math.sign(s.sp) * 0.14);
     });
@@ -1905,6 +2091,11 @@ function buildWorld(){
     });
     const br = 1 + Math.sin(T * 1.6) * 0.035;
     bear.scale.set(1, br, 1);
+    bathers.forEach(b => { b.m.position.y = b.y + Math.sin(T * 1.3 + b.ph) * 0.03; b.m.rotation.z = Math.sin(T * 0.9 + b.ph) * 0.04; });
+    floaters.forEach(f => {
+      f.m.position.set(f.x + Math.sin(T * 0.4 + f.ph) * 0.25, SPRING.y + 0.03 + Math.sin(T * 1.6 + f.ph) * 0.03, f.z + Math.cos(T * 0.35 + f.ph) * 0.25);
+      f.m.rotation.y += dt * 0.3;
+    });
     const zt = (T % 2.6) / 2.6;
     zzz.position.set(BEARP.x + Math.cos(BEARP.ry) * 0.95, BEARP.y + 1.3 + zt * 1.3, BEARP.z - Math.sin(BEARP.ry) * 0.95);
     zzz.material.opacity = Math.sin(zt * Math.PI);
@@ -1964,6 +2155,12 @@ function buildWorld(){
       puffs.push({s: s, x: cx, y: c[1] + c[5], z: cz, t: i / 4});
     }
   });
+  for(let i = 0; i < 6; i++){ // aburii de la izvorul cald
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false}));
+    scene.add(s);
+    const a = i * 1.05, r = (i % 3) * 0.85;
+    puffs.push({s: s, x: SPRING.x + Math.cos(a) * r, y: SPRING.y + 0.05, z: SPRING.z + Math.sin(a) * r, t: i / 6});
+  }
 
   // ---------- Urmele lui Moș în zăpadă ----------
   const L = curve.getLength(), STEP = 0.42, NFP = Math.floor(L / STEP);
@@ -1995,6 +2192,21 @@ function buildWorld(){
   }
   const texCache = {};
   const tex = e => texCache[e] || (texCache[e] = emojiTex(e));
+  // dulciurile de atins: ca niște insigne, ca să se vadă clar pe zăpadă și pe ecranul mic al telefonului
+  function badgeTex(e){
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 96, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,214,80,0.85)'); gr.addColorStop(1, 'rgba(255,214,80,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 128, 98, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 12; g.strokeStyle = '#ef4444'; g.beginPath(); g.arc(128, 128, 92, 0, Math.PI * 2); g.stroke();
+    g.font = '118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 128, 138);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+  const badgeCache = {};
+  const badge = e => badgeCache[e] || (badgeCache[e] = badgeTex(e));
   const beaconStar = new THREE.Sprite(new THREE.SpriteMaterial({map: tex('⭐'), transparent: true, depthWrite: false}));
   beaconStar.scale.setScalar(1.1); scene.add(beaconStar);
 
@@ -2002,8 +2214,8 @@ function buildWorld(){
   const TREATS = ['🍬', '🍭', '🍫', '🍊', '🍪', '🍎', '🌰'];
   const treatsArr = [];
   for(let i = 0; i < 8; i++){
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex('🍬'), transparent: true, depthWrite: false}));
-    s.visible = false; scene.add(s);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: badge('🍬'), transparent: true, depthWrite: false, depthTest: false, fog: false}));
+    s.visible = false; s.renderOrder = 5; scene.add(s);
     treatsArr.push({s: s, on: false, u: 0, base: new V3(), t: 0, got: 0, e: '🍬'});
   }
   // ---------- Steluțe de bucurie ----------
@@ -2011,6 +2223,57 @@ function buildWorld(){
   const spkGeo = new THREE.BufferGeometry(); spkGeo.setAttribute('position', new THREE.BufferAttribute(spkArr, 3));
   const spkMat = new THREE.PointsMaterial({color: 0xffd34d, size: 0.32, map: DOT, transparent: true, opacity: 0, depthWrite: false});
   const sparks = new THREE.Points(spkGeo, spkMat); sparks.frustumCulled = false; scene.add(sparks);
+  // vârtejul de steluțe din jurul lui Moș, norișorul „puf!” și inimioarele lui Rebe (la final)
+  const SW = 44, swArr = new Float32Array(SW * 3), swGeo = new THREE.BufferGeometry();
+  swGeo.setAttribute('position', new THREE.BufferAttribute(swArr, 3));
+  const swMat = new THREE.PointsMaterial({color: 0xffe066, size: 0.26, map: DOT, transparent: true, opacity: 0, depthWrite: false, fog: false});
+  const swirl = new THREE.Points(swGeo, swMat); swirl.frustumCulled = false; scene.add(swirl);
+  const poofs = [];
+  for(let i = 0; i < 10; i++){
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: SOFT, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false}));
+    sp.visible = false; scene.add(sp); poofs.push({s: sp, v: new V3(), t: 9});
+  }
+  function poof(p){
+    poofs.forEach((q, i) => {
+      const a = i / poofs.length * Math.PI * 2;
+      q.t = 0; q.s.visible = true; q.s.position.set(p.x, p.y + 0.8, p.z);
+      q.v.set(Math.cos(a) * 1.7, rr(0.3, 1.3), Math.sin(a) * 1.7);
+    });
+    burst(tmp.copy(p).setY(p.y + 1), 0xffe066);
+  }
+  const hearts = [];
+  for(let i = 0; i < 5; i++){
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: emojiTex('💖'), transparent: true, opacity: 0, depthWrite: false}));
+    sp.visible = false; sp.scale.setScalar(0.5); scene.add(sp); hearts.push({s: sp, t: 9, x: 0, y: 0, z: 0});
+  }
+  function heartsAt(p){ hearts.forEach((q, i) => { q.t = -i * 0.14; q.x = p.x + rr(-0.35, 0.35); q.z = p.z + rr(-0.35, 0.35); q.y = p.y + 1.25; }); }
+  function updateFx(dt, T){
+    const k = finaleT > 11.6 && finaleT < 13.4 ? clamp((finaleT - 11.6) / 1.4, 0, 1) : -1;
+    if(k >= 0){
+      swMat.opacity = Math.min(1, k * 3) * (finaleT > 13.05 ? Math.max(0, 1 - (finaleT - 13.05) / 0.35) : 1);
+      const p = mos.root.position;
+      for(let i = 0; i < SW; i++){
+        const a = T * (4 + k * 9) + i * 2.4, r = 1.0 - k * 0.35 + Math.sin(i * 1.7) * 0.12, y = ((i / SW + T * 0.7) % 1) * 2.3;
+        swArr[i * 3] = p.x + Math.cos(a) * r; swArr[i * 3 + 1] = p.y + 0.1 + y; swArr[i * 3 + 2] = p.z + Math.sin(a) * r;
+      }
+      swGeo.attributes.position.needsUpdate = true;
+    } else swMat.opacity = 0;
+    poofs.forEach(q => {
+      if(q.t > 1.4) return;
+      q.t += dt; q.s.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.max(0, 1 - dt * 1.6));
+      q.s.scale.setScalar(0.7 + q.t * 1.9); q.s.material.opacity = Math.max(0, 0.95 * (1 - q.t / 1.4));
+      if(q.t > 1.4) q.s.visible = false;
+    });
+    hearts.forEach(q => {
+      if(q.t > 1.7) return;
+      q.t += dt;
+      if(q.t < 0){ q.s.visible = false; return; }
+      q.s.visible = true;
+      q.s.position.set(q.x + Math.sin(q.t * 5) * 0.12, q.y + q.t * 1.1, q.z);
+      q.s.material.opacity = Math.max(0, Math.min(1, q.t * 5) * (1 - q.t / 1.7));
+      if(q.t > 1.7) q.s.visible = false;
+    });
+  }
   let spkT = 9;
   function burst(p, color){
     spkMat.color.set(color || 0xffd34d); spkT = 0;
@@ -2106,8 +2369,9 @@ function buildWorld(){
   window.addEventListener('resize', resize);
   resize();
 
+  const bigColliders = colliders.filter(c => c.r >= 2.4); // case, biserica, moara, bârlogul
   function updateCamera(dt, T){
-    const up = mos.root.position;
+    const up = hero.root.position;
     if(mode === 'title'){
       const a = T * 0.06 + 0.6;
       tPos.set(CAB.x + Math.cos(a) * 23, CAB.y + 11, CAB.z + Math.sin(a) * 23); tLook.set(CAB.x, CAB.y + 2, CAB.z);
@@ -2125,18 +2389,36 @@ function buildWorld(){
     } else if(mode === 'ride'){
       routeDir(curU, D);
       const zk = zoomK();
-      tPos.set(up.x - D.x * 6.6 * zk - D.z * 0.5, up.y + 3.4 * zk, up.z - D.z * 6.6 * zk + D.x * 0.5);
+      let best = null, bw = 0;
+      for(const q of SIGHTS){ const w = smooth(q.r + 10, q.r + 3, Math.hypot(q.x - up.x, q.z - up.z)); if(w > bw){ bw = w; best = q; } }
+      const side = best ? Math.sign((best.x - up.x) * -D.z + (best.z - up.z) * D.x) : 0, lat = 0.5 - side * 1.1 * bw;
+      tPos.set(up.x - D.x * 6.6 * zk - D.z * lat, up.y + 3.4 * zk, up.z - D.z * 6.6 * zk + D.x * lat);
       tLook.set(up.x + D.x * 3.5, up.y + 1.1, up.z + D.z * 3.5);
+      if(best) tLook.lerp(tmp.set(best.x, groundAt(best.x, best.z) + 1, best.z), 0.3 * bw);
     } else if(mode === 'finale'){
       // din fața casei: se văd ușa, ghetuțele cu daruri (stânga) și Moș Nicolae (dreapta)
-      const h = houses[0], a = h.ry - 0.22 + Math.sin(T * 0.25) * 0.28, lx = -0.1, lz = h.D / 2 + 0.9;
-      const fx = h.x + Math.cos(h.ry) * lx + Math.sin(h.ry) * lz, fz = h.z - Math.sin(h.ry) * lx + Math.cos(h.ry) * lz;
-      tPos.set(fx + Math.sin(a) * 8.2, h.y + 3.4, fz + Math.cos(a) * 8.2);
-      tLook.set(fx, h.y + 1.2, fz);
+      const h = houses[0];
+      if(finaleT < 11.2){
+        const a = h.ry - 0.22 + Math.sin(T * 0.25) * 0.22, lx = -0.1, lz = h.D / 2 + 0.9;
+        const fx = h.x + Math.cos(h.ry) * lx + Math.sin(h.ry) * lz, fz = h.z - Math.sin(h.ry) * lx + Math.cos(h.ry) * lz;
+        tPos.set(fx + Math.sin(a) * 8.2, h.y + 3.4, fz + Math.cos(a) * 8.2);
+        tLook.set(fx, h.y + 1.1, fz);
+      } else { // mai aproape: Moș care se transformă (apoi capibara) și Rebe
+        const mx = (hero.root.position.x + rebe.root.position.x) / 2, mz = (hero.root.position.z + rebe.root.position.z) / 2, a = h.ry - 0.12 + Math.sin(T * 0.2) * 0.14;
+        tPos.set(mx + Math.sin(a) * 6.4, h.y + 2.5, mz + Math.cos(a) * 6.4);
+        tLook.set(mx, h.y + 0.85, mz);
+      }
     } else if(mode === 'roam'){
       const cp = Math.cos(roam.pitch);
-      tPos.set(up.x + Math.sin(roam.yaw) * roam.dist * cp, up.y + 1.2 + Math.sin(roam.pitch) * roam.dist, up.z + Math.cos(roam.yaw) * roam.dist * cp);
-      tLook.set(up.x, up.y + 1.3, up.z);
+      const eye = hero === capy ? 0.75 : 1.3;
+      // camera nu intră în case: dacă ar ajunge într-o clădire, se apropie de capibară
+      let dist = roam.dist;
+      for(; dist > 2.2; dist -= 0.4){
+        const cx = up.x + Math.sin(roam.yaw) * dist * cp, cz = up.z + Math.cos(roam.yaw) * dist * cp;
+        if(!bigColliders.some(c => (cx - c.x) ** 2 + (cz - c.z) ** 2 < (c.r + 0.6) ** 2)) break;
+      }
+      tPos.set(up.x + Math.sin(roam.yaw) * dist * cp, up.y + eye - 0.1 + Math.sin(roam.pitch) * dist, up.z + Math.cos(roam.yaw) * dist * cp);
+      tLook.set(up.x, up.y + eye, up.z);
     }
     const k = camInit ? 1 - Math.exp(-dt * (mode === 'roam' ? 9 : 3.2)) : 1;
     camInit = true;
@@ -2168,15 +2450,15 @@ function buildWorld(){
     if(mos.beard > 0){ mos.beard -= dt; mos.head.rotation.z = Math.sin(T * 28) * 0.22 * Math.min(1, mos.beard * 2.5); } else mos.head.rotation.z *= 0.85;
   }
 
-  // ---------- Mersul de 5 secunde ----------
+  // ---------- Mersul de 8 secunde ----------
   function spawnTreats(u0, u1){
     treatsArr.forEach(t => { t.on = false; t.s.visible = false; });
-    for(let i = 0; i < 4; i++){
-      const t = treatsArr[i], u = lerp(u0, u1, 0.3 + i * 0.19), off = rr(0.7, 1.5) * (i % 2 ? 1 : -1);
+    for(let i = 0; i < 6; i++){
+      const t = treatsArr[i], u = lerp(u0, u1, 0.2 + i * 0.13), off = rr(0.7, 1.5) * (i % 2 ? 1 : -1);
       routeAt(u, P); routeDir(u, D);
       t.base.set(P.x - D.z * off, P.y + rr(1.35, 2.0), P.z + D.x * off);
       t.u = u; t.on = true; t.got = 0; t.t = rr(0, 6); t.e = choice(TREATS);
-      t.s.material.map = tex(t.e); t.s.material.opacity = 1; t.s.material.needsUpdate = true;
+      t.s.material.map = badge(t.e); t.s.material.opacity = 1; t.s.material.depthTest = false; t.s.material.needsUpdate = true;
       t.s.visible = true; t.s.scale.setScalar(0.95); t.s.position.copy(t.base);
     }
   }
@@ -2187,15 +2469,20 @@ function buildWorld(){
       if(t.got > 0){
         t.got += dt;
         const k = t.got / 0.45;
-        t.s.position.y += dt * 3; t.s.scale.setScalar(0.95 + k * 0.9); t.s.material.opacity = Math.max(0, 1 - k);
+        t.s.position.y += dt * 3; t.s.scale.setScalar(0.95 + k * 0.8); t.s.material.opacity = Math.max(0, 1 - k);
         if(k >= 1){ t.on = false; t.s.visible = false; }
+        return;
+      }
+      if(t.u === 9){ // darurile din ghetuțele lui Rebe rămân; sar puțin când apar și când se uită Rebe în ghetuțe
+        t.s.position.set(t.base.x, t.base.y + (t.t < 0.7 ? Math.sin(t.t / 0.7 * Math.PI) * 0.4 : Math.sin(t.t * 3) * 0.05), t.base.z);
+        t.s.material.rotation = Math.sin(t.t * 2) * 0.15;
         return;
       }
       t.s.position.set(t.base.x, t.base.y + Math.sin(t.t * 3) * 0.15, t.base.z);
       t.s.material.rotation = Math.sin(t.t * 2) * 0.25;
-      if(t.u === 9) return; // darurile din ghetuțele lui Rebe rămân
-      if(!ride || (curU - t.u) * L > 4.5){ // după mers (sau după ce le-am depășit) dulciurile se topesc
-        t.s.material.opacity -= dt * 2.5;
+      t.s.scale.setScalar(0.95 * (1 + Math.sin(t.t * 5) * 0.06)); // pulsează puțin, ca să le vadă Rebe
+      if(!ride || (curU - t.u) * L > 0.6){ // după mers (sau imediat ce Moș trece de ele) dulciurile se topesc
+        t.s.material.opacity -= dt * 4;
         if(t.s.material.opacity <= 0){ t.on = false; t.s.visible = false; }
       }
     });
@@ -2231,41 +2518,150 @@ function buildWorld(){
     return speed;
   }
 
-  // ---------- Finalul: Moș Nicolae ajunge la casa lui Rebe ----------
-  let finaleDone = null;
-  const fin = {from: new V3(), to: new V3(), gifts: 0};
+  // ---------- Finalul: Moș umple ghetuțele, Rebe iese din casă și se uită în ele, apoi Moș se transformă în capibara ----------
+  let finaleDone = null, hero = mos, rebeSpeed = 0;
+  const fin = {from: new V3(), to: new V3(), gifts: 0, ev: 0};
+  // momentele finalului (secunde de la sosire); jocul le primește ca să scrie în bulă și să cânte
+  const FIN_EV = [[5.6, 'door'], [8.7, 'look'], [10.3, 'joy'], [10.95, 'hop'], [11.4, 'surprise'], [13.05, 'capy'], [14.3, 'friends'], [15.4, 'bye']], FIN_END = 16.4;
+  const hLoc = (lx, lz, out) => { const h = houses[0]; return (out || new V3()).set(h.x + Math.cos(h.ry) * lx + Math.sin(h.ry) * lz, h.y, h.z - Math.sin(h.ry) * lx + Math.cos(h.ry) * lz); };
+  const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+  const eio = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const rA = new V3(), rB = new V3(), rPrev = new V3();
+  { const p = hLoc(-0.85, houses[0].D / 2 + 1.25); colliders.push({x: p.x, z: p.z, r: 0.35}); } // locul lui Rebe, după final
+  function swapHero(toCapy){
+    hero = toCapy ? capy : mos;
+    capy.root.visible = toCapy; mos.root.visible = !toCapy;
+    mos.root.scale.setScalar(1);
+    ripple.visible = false;
+  }
+  // 'mos' în timpul expediției; 'capy' după final (Rebe stă afară, lângă ghetuțe, iar ușa e deschisă)
+  function setHero(h){
+    const toCapy = h === 'capy', H = houses[0];
+    if(toCapy && !capy.root.visible){
+      hLoc(1.3, H.D / 2 + 2.4, capy.root.position); capy.root.position.y = groundAt(capy.root.position.x, capy.root.position.z);
+      capy.root.rotation.y = H.ry;
+    }
+    swapHero(toCapy);
+    capy.root.scale.setScalar(CAPY_S); capy.popT = 1; capy.swim = 0;
+    rebe.root.visible = toCapy;
+    rebe.look = rebe.clap = rebe.wave = rebe.jump = rebe.waveT = 0;
+    rebeDoor.rotation.y = H.ry + (toCapy ? 1.75 : 0);
+    if(toCapy){ hLoc(-0.85, H.D / 2 + 1.25, rebe.root.position); rebe.root.position.y = groundAt(rebe.root.position.x, rebe.root.position.z); rebe.root.rotation.y = H.ry; }
+  }
+  function finaleEvent(n){
+    const h = houses[0];
+    if(n === 'look'){
+      treatsArr.forEach(t => { if(t.on && t.u === 9) t.t = 0; });
+      burst(hLoc(-0.85, h.D / 2 + 0.6, tmp).setY(h.y + 1.2), 0xffe066);
+    } else if(n === 'joy'){ heartsAt(rebe.root.position); rebe.jump = 0.5; }
+    else if(n === 'hop') rebe.jump = 0.5;
+    else if(n === 'surprise') mos.wave = 1.1;
+    else if(n === 'capy'){ // puf! în locul lui Moș apare capibara, cu căciula lui pe cap
+      poof(mos.root.position);
+      capy.root.position.copy(mos.root.position); capy.root.position.y = groundAt(capy.root.position.x, capy.root.position.z);
+      capy.root.rotation.y = yawTo(capy.root.position, camera.position);
+      swapHero(true); capy.popT = 0; capy.root.scale.setScalar(0.001);
+      snowBoost = 1.5; glowBoost = 0.7;
+    } else if(n === 'friends'){ capy.jump = 0.6; rebe.clap = 1.7; }
+    else if(n === 'bye') rebe.wave = 2.4;
+    if(api.onFinale) api.onFinale(n);
+  }
+  function rebeFinale(dt, t){
+    const h = houses[0];
+    if(t < 6.2){ rebe.root.visible = false; return 0; }
+    if(!rebe.root.visible){ rebe.root.visible = true; hLoc(0, h.D / 2 - 0.35, rebe.root.position); rebe.root.rotation.y = h.ry; }
+    rPrev.copy(rebe.root.position);
+    let yaw;
+    if(t < 7.3){ hLoc(0, h.D / 2 - 0.35 + eio(clamp((t - 6.2) / 1.1, 0, 1)) * 1.25, rebe.root.position); yaw = h.ry; }
+    else if(t < 8.3){
+      const e = eio(clamp((t - 7.3) / 1.0, 0, 1));
+      hLoc(-0.85 * e, h.D / 2 + 0.9 + 0.35 * e, rebe.root.position);
+      yaw = yawTo(hLoc(0, h.D / 2 + 0.9, rA), hLoc(-0.85, h.D / 2 + 1.25, rB));
+    } else {
+      hLoc(-0.85, h.D / 2 + 1.25, rebe.root.position);
+      yaw = t < 10.1 ? h.ry + Math.PI : t < 11.4 || t > 14.2 ? yawTo(rebe.root.position, camera.position) : yawTo(rebe.root.position, hero.root.position);
+    }
+    rebe.root.position.y = groundAt(rebe.root.position.x, rebe.root.position.z);
+    rebe.root.rotation.y = lerpAngle(rebe.root.rotation.y, yaw, 1 - Math.exp(-dt * 7));
+    rebe.look = smooth(8.4, 8.8, t) * (1 - smooth(9.7, 10.1, t)); // se apleacă și se uită în ghetuțe
+    return rPrev.distanceTo(rebe.root.position) / Math.max(dt, 1e-4);
+  }
   function updateFinale(dt){
     if(finaleT < 0) return 0;
     finaleT += dt;
-    const h = houses[0];
+    const h = houses[0], t = finaleT;
+    while(fin.ev < FIN_EV.length && t >= FIN_EV[fin.ev][0]) finaleEvent(FIN_EV[fin.ev++][1]);
     let speed = 0;
-    if(finaleT < 2.4){
-      const k = clamp(finaleT / 2.4, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      const prev = tmp2.copy(mos.root.position);
+    if(t < 2.4){ // Moș merge până în fața casei
+      const e = eio(clamp(t / 2.4, 0, 1)), prev = tmp2.copy(mos.root.position);
       mos.root.position.lerpVectors(fin.from, fin.to, e);
       mos.root.position.y = groundAt(mos.root.position.x, mos.root.position.z);
       mos.root.rotation.y = lerpAngle(mos.root.rotation.y, Math.atan2(fin.to.x - fin.from.x, fin.to.z - fin.from.z), 1 - Math.exp(-dt * 8));
       speed = prev.distanceTo(mos.root.position) / Math.max(dt, 1e-4);
-    } else {
-      mos.root.rotation.y = lerpAngle(mos.root.rotation.y, h.ry + Math.PI, 1 - Math.exp(-dt * 5));
+    } else if(hero === mos){
+      // pune darurile în ghetuțe, se uită la Rebe, apoi se învârte tot mai repede… și se transformă
+      const face = t > 11.4 ? yawTo(mos.root.position, camera.position) : t > 6.3 ? yawTo(mos.root.position, rebe.root.position) : h.ry + Math.PI;
+      if(t < 11.9) mos.root.rotation.y = lerpAngle(mos.root.rotation.y, face, 1 - Math.exp(-dt * 5));
+      else {
+        const k = clamp((t - 11.9) / 1.15, 0, 1);
+        mos.root.rotation.y += dt * (3 + 32 * k * k);
+        mos.root.position.y = groundAt(mos.root.position.x, mos.root.position.z) + k * k * 0.3;
+      }
+      mos.root.scale.setScalar(1 - smooth(12.8, 13.05, t) * 0.9);
       const bx = h.x + Math.cos(h.ry) * -0.85 + Math.sin(h.ry) * (h.D / 2 + 0.55), bz = h.z - Math.sin(h.ry) * -0.85 + Math.cos(h.ry) * (h.D / 2 + 0.55);
       const GIFTS = ['🍊', '🍬', '🍫', '🎁', '🍭', '🍪'];
-      while(fin.gifts < 6 && finaleT > 2.7 + fin.gifts * 0.45){
-        const t = treatsArr[fin.gifts], e = GIFTS[fin.gifts];
-        t.on = true; t.got = 0; t.u = 9; t.e = e; t.t = 0;
-        t.s.material.map = tex(e); t.s.material.opacity = 1; t.s.material.needsUpdate = true;
-        t.base.set(bx + (fin.gifts % 2 ? 0.25 : -0.25), h.y + 0.75 + Math.floor(fin.gifts / 2) * 0.42, bz + 0.1);
-        t.s.position.copy(t.base); t.s.scale.setScalar(0.62); t.s.visible = true;
-        burst(t.base, fin.gifts % 2 ? 0xff8fb1 : 0xffe066);
+      while(fin.gifts < 6 && t > 2.7 + fin.gifts * 0.45){
+        const g = treatsArr[fin.gifts], e = GIFTS[fin.gifts];
+        g.on = true; g.got = 0; g.u = 9; g.e = e; g.t = 0;
+        g.s.material.map = tex(e); g.s.material.opacity = 1; g.s.material.depthTest = true; g.s.material.needsUpdate = true;
+        g.base.set(bx + (fin.gifts % 2 ? 0.25 : -0.25), h.y + 0.75 + Math.floor(fin.gifts / 2) * 0.42, bz + 0.1);
+        g.s.position.copy(g.base); g.s.scale.setScalar(0.62); g.s.visible = true;
+        burst(g.base, fin.gifts % 2 ? 0xff8fb1 : 0xffe066);
         if(api.onGift) api.onGift(fin.gifts);
         fin.gifts++;
         if(fin.gifts === 1) mos.wave = 2.6;
       }
-      glowBoost = Math.min(0.25, glowBoost + dt * 0.12);
-      if(finaleT > 6.8 && finaleDone){ const d = finaleDone; finaleDone = null; d(); }
+    } else { // capibara crește (cu un mic salt de bucurie) și se uită la noi, apoi la Rebe
+      if(capy.popT < 1){ capy.popT = Math.min(1, capy.popT + dt / 0.55); const k = capy.popT; capy.root.scale.setScalar(CAPY_S * k * (1 + Math.sin(k * Math.PI) * 0.45)); }
+      const face = t > 15 ? yawTo(capy.root.position, rebe.root.position) : yawTo(capy.root.position, camera.position);
+      capy.root.rotation.y = lerpAngle(capy.root.rotation.y, face, 1 - Math.exp(-dt * 4));
     }
-    treatsArr.forEach(t => { if(t.on && t.u === 9){ t.t += dt; t.s.position.y = t.base.y + Math.sin(t.t * 2.5) * 0.05; } });
+    rebeDoor.rotation.y = h.ry + smooth(5.6, 6.4, t) * 1.75;
+    rebeSpeed = rebeFinale(dt, t);
+    glowBoost = glowBoost > 0.25 ? Math.max(0.25, glowBoost - dt * 0.6) : Math.min(0.25, glowBoost + dt * 0.12);
+    if(t > FIN_END && finaleDone){ const d = finaleDone; finaleDone = null; d(); }
     return speed;
+  }
+  function animRebe(dt, T, speed){
+    if(!rebe.root.visible) return;
+    rebe.walk += (clamp(speed / 1.1, 0, 1) - rebe.walk) * (1 - Math.exp(-dt * 8));
+    rebe.phase += dt * (2.5 + speed * 6);
+    const w = rebe.walk, s = Math.sin(rebe.phase);
+    rebe.legL.rotation.x = s * 0.55 * w; rebe.legR.rotation.x = -s * 0.55 * w;
+    rebe.body.position.y = Math.abs(s) * 0.035 * w;
+    rebe.upper.rotation.x = rebe.look * 0.55 + Math.sin(T * 2.2) * 0.012 * (1 - w);
+    rebe.head.rotation.x = rebe.look * 0.3;
+    rebe.armL.rotation.set(-s * 0.5 * w + rebe.look * 0.4, 0, -0.12);
+    rebe.armR.rotation.set(s * 0.5 * w + rebe.look * 0.4, 0, 0.12);
+    if(rebe.clap > 0){ // bate din palme
+      rebe.clap -= dt;
+      const c = Math.abs(Math.sin(T * 13));
+      rebe.armL.rotation.set(-1.2, 0, 0.12 + c * 0.38); rebe.armR.rotation.set(-1.2, 0, -0.12 - c * 0.38);
+    }
+    if(rebe.wave > 0){ rebe.wave -= dt; rebe.armL.rotation.set(0, 0, -2.6 + Math.sin(T * 12) * 0.35); }
+    if(rebe.jump > 0){ rebe.jump = Math.max(0, rebe.jump - dt); rebe.body.position.y += Math.sin((1 - rebe.jump / 0.5) * Math.PI) * 0.32; }
+  }
+  function animCapy(dt, T, speed){
+    if(!capy.root.visible) return;
+    capy.walk += (clamp(speed / 2.6, 0, 1) - capy.walk) * (1 - Math.exp(-dt * 8));
+    capy.phase += dt * (3 + speed * 3.4);
+    const w = capy.walk, s = Math.sin(capy.phase), sw = capy.swim;
+    capy.legs.forEach((g, i) => { g.rotation.x = (i === 0 || i === 3 ? s : -s) * (0.65 * w * (1 - sw) + 0.9 * sw); });
+    capy.body.position.y = Math.abs(s) * 0.045 * w * (1 - sw) + Math.sin(T * 1.7) * 0.012;
+    capy.body.rotation.z = s * 0.04 * w;
+    capy.head.rotation.x = Math.sin(capy.phase * 2) * 0.05 * w - sw * 0.15 + Math.sin(T * 0.7) * 0.04 * (1 - w);
+    capy.head.rotation.y = Math.sin(T * 0.45) * 0.3 * (1 - w) * (1 - sw);
+    if(capy.jump > 0){ capy.jump = Math.max(0, capy.jump - dt); capy.body.position.y += Math.sin((1 - capy.jump / 0.6) * Math.PI) * 0.5; }
   }
 
   // ---------- Plimbarea liberă ----------
@@ -2276,7 +2672,7 @@ function buildWorld(){
     const m = Math.hypot(ix, iy);
     if(m > 1){ ix /= m; iy /= m; }
     const fx = -Math.sin(roam.yaw), fz = -Math.cos(roam.yaw), sx = Math.cos(roam.yaw), sz = -Math.sin(roam.yaw);
-    const sp = (keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 6;
+    const sp = ((keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 6) * (capy.swim > 0.5 ? 0.6 : 1);
     const onIce = ((roam.x - LAKE.x) / LAKE.rx) ** 2 + ((roam.z - LAKE.z) / LAKE.rz) ** 2 < 1;
     const acc = onIce ? 1.4 : 11;
     roam.vx += ((fx * iy + sx * ix) * sp - roam.vx) * Math.min(1, acc * dt);
@@ -2286,13 +2682,20 @@ function buildWorld(){
       const dx = nx - c.x, dz = nz - c.z, r = c.r + 0.35, d2 = dx * dx + dz * dz;
       if(d2 < r * r && d2 > 1e-6){ const d = Math.sqrt(d2); nx = c.x + dx / d * r; nz = c.z + dz / d * r; }
     }
-    roam.x = clamp(nx, -114, 114); roam.z = clamp(nz, -114, 114);
-    let gy = groundAt(roam.x, roam.z);
+    roam.x = clamp(nx, -114 * S, 114 * S); roam.z = clamp(nz, -114 * S, 114 * S);
+    let gy = groundAt(roam.x, roam.z), onBridge = false;
     if(bridge){
       const dx = roam.x - bridge.x, dz = roam.z - bridge.z, ca = Math.cos(bridge.ry), sa = Math.sin(bridge.ry);
-      if(Math.abs(dx * ca - dz * sa) < 1.7 && Math.abs(dx * sa + dz * ca) < 5.3) gy = Math.max(gy, bridge.y + 0.09);
+      if(Math.abs(dx * ca - dz * sa) < 1.7 && Math.abs(dx * sa + dz * ca) < 5.3){ gy = Math.max(gy, bridge.y + 0.09); onBridge = true; }
     }
     if(onIce) gy = Math.max(gy, LAKE.y + 0.06);
+    // capibarele știu să înoate: în râu și în izvorul cald plutește, cu spatele deasupra apei
+    let water = null;
+    if(hero === capy){
+      if(!onBridge && Math.abs(roam.x - riverX(roam.z)) < 2.6) water = baseH(riverX(roam.z), roam.z) - 1.15;
+      else if(Math.hypot(roam.x - SPRING.x, roam.z - SPRING.z) < SPRING.r - 0.2) water = SPRING.y;
+      if(water != null) gy = Math.max(gy, water - 0.36);
+    }
     roam.vy -= 22 * dt;
     roam.y += roam.vy * dt;
     if(roam.y <= gy || (roam.ground && roam.vy <= 0 && roam.y - gy < 0.35)){ roam.y = gy; roam.vy = 0; roam.ground = true; } else roam.ground = false;
@@ -2301,17 +2704,23 @@ function buildWorld(){
     const spd = Math.hypot(roam.vx, roam.vz);
     if(spd > 0.4 && (m > 0.1 || !onIce)) roam.heading = lerpAngle(roam.heading, Math.atan2(roam.vx, roam.vz), 1 - Math.exp(-dt * 10));
     if(iy > 0.3 && performance.now() - lastLook > 1600) roam.yaw = lerpAngle(roam.yaw, roam.heading + Math.PI, 1 - Math.exp(-dt * 1.6));
-    mos.root.position.set(roam.x, roam.y, roam.z);
-    mos.root.rotation.y = roam.heading;
+    hero.root.position.set(roam.x, roam.y, roam.z);
+    hero.root.rotation.y = roam.heading;
+    const swimming = water != null && roam.y < water - 0.1;
+    capy.swim += ((swimming ? 1 : 0) - capy.swim) * Math.min(1, dt * 6);
+    ripple.visible = swimming;
+    if(swimming){ ripple.position.set(roam.x, water + 0.03, roam.z); ripple.scale.setScalar(1 + Math.sin(performance.now() / 260) * 0.12); }
+    roam.water = swimming ? (water === SPRING.y ? 'spa' : 'swim') : null;
     return onIce && m < 0.1 ? 0 : spd;
   }
-  function throwBall(){
-    const b = balls.find(x => !x.on) || balls[0], fx = -Math.sin(roam.yaw), fz = -Math.cos(roam.yaw);
+  function throwBall(){ // Moș aruncă bulgări; capibara aruncă portocale
+    const b = balls.find(x => !x.on) || balls[0], fx = -Math.sin(roam.yaw), fz = -Math.cos(roam.yaw), cap = hero === capy;
     roam.heading = Math.atan2(fx, fz);
     b.on = true; b.m.visible = true;
-    b.m.position.set(roam.x + fx * 0.6, roam.y + 1.55, roam.z + fz * 0.6);
-    b.v.set(fx * 12 + roam.vx, 5.5, fz * 12 + roam.vz);
-    mos.armR.rotation.x = -1.4;
+    b.m.material.color.set(cap ? 0xf97316 : 0xffffff); b.m.material.emissive.set(cap ? 0x9a3412 : 0x000000);
+    b.m.position.set(roam.x + fx * 0.7, roam.y + (cap ? 0.95 : 1.55), roam.z + fz * 0.7);
+    b.v.set(fx * 11 + roam.vx, 5.5, fz * 11 + roam.vz);
+    if(cap) capy.jump = Math.max(capy.jump, 0.3); else mos.armR.rotation.x = -1.4;
   }
 
   // ---------- Bucla de desenare ----------
@@ -2324,6 +2733,7 @@ function buildWorld(){
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now; lastRender = now; T += dt;
     let speed = 0;
+    rebeSpeed = 0;
     if(ride) speed = updateRide(dt);
     else if(mode === 'roam') speed = updateRoam(dt);
     else if(mode === 'finale') speed = updateFinale(dt);
@@ -2332,7 +2742,16 @@ function buildWorld(){
       const py = Math.atan2(D.x, D.z), cy = Math.atan2(camPos.x - mos.root.position.x, camPos.z - mos.root.position.z);
       mos.root.rotation.y = lerpAngle(mos.root.rotation.y, lerpAngle(py, cy, 0.55), 1 - Math.exp(-dt * 3));
     }
-    animMos(dt, T, speed);
+    animMos(dt, T, hero === mos ? speed : 0);
+    animCapy(dt, T, hero === capy ? speed : 0);
+    if(mode === 'roam' && rebe.root.visible){ // Rebe se uită după capibară și îi face cu mâna când vine aproape
+      const d = rebe.root.position.distanceTo(hero.root.position);
+      rebe.root.rotation.y = lerpAngle(rebe.root.rotation.y, d < 9 ? yawTo(rebe.root.position, hero.root.position) : houses[0].ry, 1 - Math.exp(-dt * 3));
+      rebe.waveT -= dt;
+      if(d < 3.5 && rebe.waveT <= 0){ rebe.wave = 2; rebe.waveT = 7; }
+    }
+    animRebe(dt, T, rebeSpeed);
+    updateFx(dt, T);
     updateTreats(dt);
     // steluțe
     if(spkT < 1.3){
@@ -2366,7 +2785,7 @@ function buildWorld(){
     balls.forEach(b => {
       if(!b.on) return;
       b.v.y -= 18 * dt; b.m.position.addScaledVector(b.v, dt);
-      if(b.m.position.y < groundAt(b.m.position.x, b.m.position.z) + 0.1){ b.on = false; b.m.visible = false; burst(b.m.position, 0xffffff); }
+      if(b.m.position.y < groundAt(b.m.position.x, b.m.position.z) + 0.1){ b.on = false; b.m.visible = false; burst(b.m.position, b.m.material.color.getHex()); }
     });
     beacon.visible = beaconStar.visible = mode === 'ride' && curT < TOTAL;
     if(beacon.visible){
@@ -2408,7 +2827,8 @@ function buildWorld(){
     wave(){ mos.wave = 1.8; },
     cover(b, r, t){ tB = b; tR = r; tT = t || 0; },
     finale(done){
-      mode = 'finale'; finaleT = 0; finaleDone = done; fin.gifts = 0; glowBoost = 0;
+      setHero('mos');
+      mode = 'finale'; finaleT = 0; finaleDone = done; fin.gifts = 0; fin.ev = 0; glowBoost = 0;
       setStop(TOTAL);
       const h = houses[0];
       fin.from.copy(mos.root.position);
@@ -2418,9 +2838,10 @@ function buildWorld(){
     },
     roamStart(){
       mode = 'roam'; roam.on = true;
-      const p = mos.root.position;
+      const p = hero.root.position;
       roam.x = p.x; roam.z = p.z; roam.y = p.y; roam.vx = roam.vz = roam.vy = 0;
-      roam.heading = mos.root.rotation.y; roam.yaw = roam.heading + Math.PI; roam.pitch = 0.36;
+      // capibara pornește de lângă casa lui Rebe: o vedem din față, cu Rebe și casa în spate
+      roam.heading = hero.root.rotation.y; roam.yaw = hero === capy ? roam.heading : roam.heading + Math.PI; roam.pitch = 0.36; roam.dist = hero === capy ? 6.5 : 8;
       beacon.visible = beaconStar.visible = false; tB = tR = 0;
     },
     roamInput(x, y){ roam.inX = x; roam.inY = y; },
@@ -2430,8 +2851,11 @@ function buildWorld(){
     throwBall: throwBall,
     keys: keys,
     setNight(b){ palOverride = b == null ? null : b ? 4 : 1; },
+    setHero: setHero,
+    hero(){ return hero === capy ? 'capy' : 'mos'; },
     place(){
-      const p = mos.root.position, h = houses[0], d = (x, z) => Math.hypot(p.x - x, p.z - z);
+      const p = hero.root.position, h = houses[0], d = (x, z) => Math.hypot(p.x - x, p.z - z);
+      if(roam.water) return roam.water;
       if(d(h.door.x, h.door.z) < 4.5) return 'rebe';
       if(d(SQUARE.x, SQUARE.z) < 8) return 'tree';
       if(((p.x - LAKE.x) / LAKE.rx) ** 2 + ((p.z - LAKE.z) / LAKE.rz) ** 2 < 1) return 'ice';
@@ -2446,12 +2870,24 @@ function buildWorld(){
       if(d(HILL.x, HILL.z) < 7) return 'hill';
       return null;
     },
-    mosXZ(){ return [mos.root.position.x, mos.root.position.z]; },
+    mosXZ(){ return [hero.root.position.x, hero.root.position.z]; },
+    // pentru teste: mută capibara la un loc din lume (doar la plimbare)
+    goTo(name){
+      if(mode !== 'roam') return false;
+      const rz = bridge ? bridge.z + 14 : 0;
+      const P = {izvor: [SPRING, 0], rau: [{x: riverX(rz), z: rz}, 0], lac: [LAKE, 0], pod: [bridge, 0], moara: [MILL, 4], deal: [HILL, 0], targ: [FAIR, 3],
+        barlog: [CAVE, 5], sat: [SQUARE, 6], casa: [houses[0].door, 1.5], cabana: [CAB, 5]}, p = P[name];
+      if(!p || !p[0]) return false;
+      roam.x = p[0].x + p[1]; roam.z = p[0].z + p[1]; roam.y = groundAt(roam.x, roam.z) + 0.5; roam.vx = roam.vz = roam.vy = 0;
+      return true;
+    },
     curU(){ return curU; },
     wayU: wayU,
     pause(b){ running = !b; if(!b) last = performance.now(); },
     reset(){
       ride = null; finaleT = -1; finaleDone = null; glowBoost = 0; palOverride = null; snowBoost = 0;
+      setHero('mos'); roam.water = null;
+      poofs.forEach(q => { q.t = 9; q.s.visible = false; }); hearts.forEach(q => { q.t = 9; q.s.visible = false; });
       roam.on = false; roam.inX = roam.inY = 0; roam.jump = false;
       for(const k in keys) keys[k] = false;
       mos.wave = mos.jump = mos.shake = mos.beard = 0;
@@ -2462,12 +2898,12 @@ function buildWorld(){
       route: rPts.map((p, i) => [p.x, p.z, i / NS_]).filter((p, i) => i % 4 === 0 || i === NS_),
       way: way.map(p => [p.x, p.z]),
       lake: {x: LAKE.x, z: LAKE.z, rx: LAKE.rx, rz: LAKE.rz},
-      river: Array.from({length: 67}, (_, i) => { const z = -132 + i * 4; return [riverX(z), z]; }),
+      river: Array.from({length: 67}, (_, i) => { const z = (-132 + i * 4) * S; return [riverX(z), z]; }),
       trees: trees.filter((t, i) => i % 2 === 0).map(t => [t.x, t.z]),
       houses: houses.map(h => [h.x, h.z, h.rebe ? 1 : 0]),
-      hill: [HILL.x, HILL.z], mill: [MILL.x, MILL.z], bridge: bridge ? [bridge.x, bridge.z] : null,
-      cabin: [CAB.x, CAB.z], square: [SQUARE.x, SQUARE.z], size: 120,
-      poi: [['🐻', CAVE.x, CAVE.z], ['🎪', FAIR.x, FAIR.z], ['🎣', HUT.x, HUT.z], ['🌾', FIELD.x, FIELD.z]]
+      hill: [HILL.x, HILL.z], hillR: HILL.r * 0.85, mill: [MILL.x, MILL.z], bridge: bridge ? [bridge.x, bridge.z] : null,
+      cabin: [CAB.x, CAB.z], square: [SQUARE.x, SQUARE.z], size: 125 * S,
+      poi: [['🐻', CAVE.x, CAVE.z], ['🎪', FAIR.x, FAIR.z], ['🎣', HUT.x, HUT.z], ['🌾', FIELD.x, FIELD.z], ['♨️', SPRING.x, SPRING.z]]
     }
   };
   return api;
@@ -2507,7 +2943,7 @@ function drawMap(cv, big){
   bg.addColorStop(0, '#f8fbff'); bg.addColorStop(1, '#e3eefb');
   g.fillStyle = bg; g.fillRect(0, 0, S, S);
   if(!m) return;
-  const X = x => (x + 125) / 250 * S, Y = z => (z + 125) / 250 * S, k = S / 250;
+  const HS = m.size, X = x => (x + HS) / (2 * HS) * S, Y = z => (z + HS) / (2 * HS) * S, k = S / 250, kw = S / (2 * HS);
   g.fillStyle = '#c7d2e3';
   for(let i = 0; i < 26; i++){
     const t = i / 26 * S;
@@ -2515,11 +2951,11 @@ function drawMap(cv, big){
     [[0, t, 1], [S, t, -1]].forEach(p => { g.beginPath(); g.moveTo(p[0], p[1] - 9 * k); g.lineTo(p[0] + p[2] * 15 * k, p[1]); g.lineTo(p[0], p[1] + 9 * k); g.fill(); });
   }
   g.fillStyle = 'rgba(167,216,255,.9)';
-  g.beginPath(); g.ellipse(X(m.lake.x), Y(m.lake.z), m.lake.rx * k, m.lake.rz * k, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(X(m.lake.x), Y(m.lake.z), m.lake.rx * kw, m.lake.rz * kw, 0, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#7cc6f2'; g.lineWidth = Math.max(2, 4 * k); g.lineCap = 'round';
   g.beginPath(); m.river.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
   g.fillStyle = 'rgba(203,213,225,.7)';
-  g.beginPath(); g.arc(X(m.hill[0]), Y(m.hill[1]), 13 * k, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(X(m.hill[0]), Y(m.hill[1]), m.hillR * kw, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#3f7d4e';
   m.trees.forEach(t => { const x = X(t[0]), y = Y(t[1]); g.beginPath(); g.moveTo(x, y - 2.6 * k); g.lineTo(x + 1.8 * k, y + 1.6 * k); g.lineTo(x - 1.8 * k, y + 1.6 * k); g.fill(); });
   m.houses.forEach(h => { g.fillStyle = h[2] ? '#ec4899' : '#b45309'; g.fillRect(X(h[0]) - 2.2 * k, Y(h[1]) - 2.2 * k, 4.4 * k, 4.4 * k); });
@@ -2552,7 +2988,7 @@ function drawMap(cv, big){
   if(reb) em('🏠', X(reb[0]), Y(reb[1]) - (big ? 10 : 4) * k * 2, big ? 26 * k : Math.max(14, 30 * k));
   g.fillStyle = '#fff'; g.strokeStyle = '#dc2626'; g.lineWidth = big ? 3 : 2.5;
   g.beginPath(); g.arc(X(mp[0]), Y(mp[1]), big ? 6.5 * k : Math.max(5, 9 * k), 0, Math.PI * 2); g.fill(); g.stroke();
-  em('🎅', X(mp[0]), Y(mp[1]) - (big ? 13 * k : 0), big ? 22 * k : Math.max(12, 18 * k));
+  em(W.hero() === 'capy' ? '🐾' : '🎅', X(mp[0]), Y(mp[1]) - (big ? 13 * k : 0), big ? 22 * k : Math.max(12, 18 * k));
 }
 let miniT = 0;
 function drawMini(){
@@ -2588,24 +3024,25 @@ function showTitle(){
   setState('title');
   document.body.classList.remove('roaming');
   showSheet(false); hush(); rideTip.classList.remove('on');
-  if(W){ W.setMode('title'); W.setStop(pos); }
+  if(W){ W.setHero('mos'); W.setMode('title'); W.setStop(pos); }
   updateCover(); renderHUD(); drawMini();
   const done = pos >= TOTAL, list = [];
   if(done && !finishedOnce){ // problema 50 e rezolvată, dar Moș n-a apucat să umple ghetuțele (ex. pagina s-a reîncărcat)
     list.push(btn('btn green', '🎁 Mergem la Rebe acasă!', begin));
     list.push(btn('btn white', '🗺️ Harta expediției', () => openMap(showTitle)));
   } else if(done){
-    list.push(btn('btn green', '🚶 Plimbă-te prin lume', startRoam));
-    list.push(btn('btn blue', '🗺️ Harta expediției', () => openMap(showTitle)));
+    list.push(btn('btn green', '🐾 Plimbă-te cu capibara', startRoam));
+    list.push(btn('btn blue', '🎬 Vezi iar finalul', () => { closeCard(); finale(); }));
+    list.push(btn('btn white', '🗺️ Harta expediției', () => openMap(showTitle)));
     list.push(btn('btn white', '🔁 Pornește o expediție nouă', confirmReset));
   } else if(pos > 0){
     list.push(btn('btn green', `▶ Continuăm (oprirea ${pos + 1} din ${TOTAL})`, begin));
     list.push(btn('btn blue', '🗺️ Harta expediției', () => openMap(showTitle)));
-    if(finishedOnce) list.push(btn('btn white', '🚶 Plimbă-te prin lume', startRoam));
+    if(finishedOnce) list.push(btn('btn white', '🐾 Plimbă-te cu capibara', startRoam));
     list.push(btn('btn white', '🔁 Începem de la capăt', confirmReset));
   } else {
     list.push(btn('btn green', '▶ Pornim la drum!', begin));
-    if(finishedOnce) list.push(btn('btn white', '🚶 Plimbă-te prin lume', startRoam));
+    if(finishedOnce) list.push(btn('btn white', '🐾 Plimbă-te cu capibara', startRoam));
   }
   openCard([el('div', 'big', '🎅'), el('h1', null, 'Expediția lui Moș Nicolae'),
     el('p', null, 'În noaptea de 5 spre 6 decembrie, Moș Nicolae pleacă din căsuța lui din munți ca să umple ghetuțele copiilor. Drumul are 50 de opriri: prin pădure, pe lângă lacul înghețat, peste pod, peste dealul cu sănii, până în satul copiilor.'),
@@ -2627,7 +3064,7 @@ function begin(){
   closeCard();
   document.body.classList.remove('roaming');
   snd.bells();
-  if(W){ W.setMode('wait'); W.setStop(pos); }
+  if(W){ W.setHero('mos'); W.setMode('wait'); W.setStop(pos); }
   if(pos >= TOTAL){ finale(); return; }
   if(pos % PER === 0) showChapter();
   else { say('Bine ai revenit, Rebe! Hai să continuăm! 🎅', 3500); nextProblem(); }
@@ -2649,7 +3086,8 @@ function showChapter(){
   nodes.push(btnRow([btn('btn green', 'Am înțeles! ▶', () => { closeCard(); nextProblem(); }), btn('btn white', '🗺️ Unde suntem pe hartă?', () => openMap(showChapter))]));
   openCard(nodes);
 }
-function nextProblem(){
+function nextProblem(){ // o oprire nouă
+  stopSids = []; stopTries = 0;
   setState('problem');
   if(W){ W.setStop(pos); W.setMode('wait'); }
   renderHUD(); drawMini();
@@ -2658,7 +3096,7 @@ function nextProblem(){
   maybeBonus(500);
 }
 
-// ---------- Mersul de 5 secunde ----------
+// ---------- Mersul de 8 secunde ----------
 goBtn.addEventListener('click', () => {
   if(state !== 'problem' || !locked) return;
   startRide();
@@ -2671,7 +3109,7 @@ function startRide(){
   snd.bells();
   say(choice(['Ho-ho-ho! Mergem mai departe! ❄️', 'Îmi scutur barba… și ninge! ❄️', 'Hai, la drum! Copiii ne așteaptă! 🎁']), 2600);
   requestAnimationFrame(miniLoop);
-  W.walk(pos - 1, pos, 5, () => { rideTip.classList.remove('on'); afterRide(); });
+  W.walk(pos - 1, pos, 8, () => { rideTip.classList.remove('on'); afterRide(); });
 }
 function afterRide(){
   drawMini();
@@ -2706,6 +3144,15 @@ function finale(){
   if(!W){ showDiploma(); return; }
   say('Am ajuns la casa lui Rebe! Să umplem ghetuțele! 🎁', 5000);
   W.onGift = () => snd.pop();
+  W.onFinale = ev => {
+    if(state !== 'finale') return;
+    if(ev === 'door'){ snd.tick(); say('Uite, se deschide ușa! Vine Rebe! 🚪', 3000); }
+    else if(ev === 'look'){ snd.solved(); say('Rebe se uită în ghetuțe… Ce de daruri! 😍', 3000, 'rebe'); }
+    else if(ev === 'joy') say('Mulțumesc, Moș Nicolae! 💖', 2200, 'rebe');
+    else if(ev === 'surprise'){ snd.bells(); say('Ho-ho-ho! Și acum… o surpriză! ✨', 2400); }
+    else if(ev === 'capy'){ snd.magic(); say('Puf! Moș Nicolae s-a transformat într-o capibara! 🧡', 3600, 'capy'); }
+    else if(ev === 'friends') say('Hai, Rebe, să explorăm lumea împreună! 🌍', 3500, 'capy');
+  };
   requestAnimationFrame(miniLoop);
   W.finale(() => { snd.fanfare(); showDiploma(); });
 }
@@ -2718,12 +3165,14 @@ function showDiploma(){
   home.href = 'rebe.html'; home.style.textDecoration = 'none';
   openCard([el('div', 'big', '🎅🎁'), el('h1', null, 'Diplomă de ajutor al lui Moș Nicolae'),
     el('p', null, 'Rebe l-a ajutat pe Moș Nicolae să ajungă la toți copiii din sat. Toate ghetuțele sunt pline de daruri! Mulțumesc, Rebe! 💖'),
-    st, btnRow([btn('btn green', '🚶 Plimbă-te prin lume', startRoam), btn('btn blue', '🔁 Pornește o expediție nouă', confirmReset), home])], 'diploma');
+    el('p', null, 'Iar acum, surpriza: Moș Nicolae s-a transformat într-o capibara jucăușă. Cu ea poți explora toată lumea: poate înota în râu și face baie la izvorul cald! ♨️'),
+    st, btnRow([btn('btn green', '🐾 Plimbă-te cu capibara', startRoam), btn('btn blue', '🔁 Pornește o expediție nouă', confirmReset), home])], 'diploma');
   maybeBonus(1200);
 }
 
 // ---------- Plimbarea liberă ----------
-const PLACES = {rebe: 'Ghetuțele lui Rebe sunt pline de daruri! 🎁', tree: 'Ce brad frumos! Luminițele strălucesc! 🎄', ice: 'Pe gheață alunecăm! ⛸️',
+const PLACES = {rebe: 'Rebe se bucură de daruri și îți face cu mâna! 💖', swim: 'Capibarele știu să înoate! Splash! 🌊',
+  spa: 'Ce bine e la izvorul cald! Capibarele fac baie cu portocale pe cap! ♨️🍊', tree: 'Ce brad frumos! Luminițele strălucesc! 🎄', ice: 'Pe gheață alunecăm! ⛸️',
   cave: 'Ssst! Ursulețul Bubu doarme iarna… 🐻💤', fair: 'Târgul de iarnă: turtă dulce, clopoței și portocale! 🎪', fish: 'Pescarul prinde pește la copca din gheață! 🎣',
   carol: 'Colindătorii cântă „Steaua sus răsare”! ⭐🎶', well: 'Fântâna cu cumpănă din mijlocul satului! 💧',
   cabin: 'Aici e căsuța lui Moș Nicolae! 🏔️', mill: 'Roata morii se învârte! 🌾', bridge: 'Podul de lemn peste râu! 🌉', hill: 'Ce priveliște de pe deal! 🛷'};
@@ -2735,18 +3184,19 @@ function startRoam(){
   document.body.classList.add('roaming');
   showSheet(false); hush();
   W.setStop(TOTAL);
+  W.setHero('capy');
   W.setNight(night);
   W.roamStart();
   updateCover(); drawMini();
   requestAnimationFrame(miniLoop);
   const tip = $('roamTip');
-  tip.textContent = touchMode ? 'Trage de cerc ca să mergi · glisează pe ecran ca să te uiți' : 'W A S D sau săgețile: mergi · Space: sari · F: bulgăre · mouse: privești';
+  tip.textContent = touchMode ? 'Trage de cercul albastru ca să mergi · glisează pe ecran ca să te uiți' : 'W A S D sau săgețile: mergi · Space: sari · F: portocală · mouse: privești';
   tip.style.opacity = '1';
   setTimeout(() => { tip.style.opacity = '0'; }, 7000);
-  say('Acum te poți plimba prin lume! Atinge 🎅 sus ca să te întorci. ❄️', 5000);
+  say('Hai să explorăm! Pot înota în râu și fac baie la izvorul cald. ♨️', 5500, 'capy');
 }
 function roamMenu(){
-  openCard([el('div', 'big', '🚶'), el('h2', null, 'Plimbarea prin lume'),
+  openCard([el('div', 'big', '🐾'), el('h2', null, 'Plimbarea cu capibara'),
     btnRow([
       btn('btn green', '▶ Continuă plimbarea', closeCard),
       btn('btn blue', night ? '☀️ Fă să fie zi' : '🌙 Fă să fie noapte', () => { night = !night; W.setNight(night); closeCard(); }),
@@ -2757,7 +3207,7 @@ function roamMenu(){
 function roamPlaces(){
   if(state !== 'roam' || !W) return;
   const p = W.place();
-  if(p && p !== lastPlace && performance.now() - placeT > 2500){ say(PLACES[p], 3500); placeT = performance.now(); }
+  if(p && p !== lastPlace && performance.now() - placeT > 2500){ say(PLACES[p], 3500, 'capy'); placeT = performance.now(); }
   lastPlace = p;
 }
 setInterval(roamPlaces, 500);
@@ -2812,6 +3262,7 @@ window.addEventListener('blur', () => { if(W) GAME_KEYS.forEach(k => { W.keys[k]
 
 // ---------- Pentru teste, din consola browserului ----------
 // mos.nivel(23) – sari la oprirea 23 · mos.capitol(3) – începutul capitolului 3 · mos.final() – finalul · mos.nivel() – unde suntem
+// mos.plimbare() – plimbarea cu capibara · mos.loc('izvor') – capibara sare direct la un loc din lume
 function jumpTo(p){
   if(W) W.reset();
   rideTip.classList.remove('on');
@@ -2839,9 +3290,16 @@ window.mos = {
     jumpTo((c - 1) * PER);
     return `Capitolul ${c}: ${RP.CHAPTERS[c - 1].name}`;
   },
-  final(){ jumpTo(TOTAL); return 'Moș Nicolae ajunge la casa lui Rebe 🎁'; }
+  final(){ jumpTo(TOTAL); return 'Moș Nicolae ajunge la casa lui Rebe 🎁'; },
+  plimbare(){ if(W) W.reset(); pos = TOTAL; lsSet('rebe12_pos', pos); finishedOnce = true; lsSet('rebe12_done', '1'); renderHUD(); startRoam(); return 'Plimbarea cu capibara 🐾'; },
+  loc(name){
+    const names = ['izvor', 'rau', 'lac', 'pod', 'moara', 'deal', 'targ', 'barlog', 'sat', 'casa', 'cabana'];
+    if(state !== 'roam' || !W){ console.warn('Pornește întâi plimbarea: mos.plimbare()'); return; }
+    if(!W.goTo(name)){ console.warn('Locuri: ' + names.join(', ')); return; }
+    return 'Capibara a ajuns la: ' + name;
+  }
 };
-console.info('%c🎅 Teste: mos.nivel(23) – oprirea 23 · mos.capitol(3) – capitolul 3 · mos.final() – finalul · mos.nivel() – unde suntem', 'color:#b91c1c;font-weight:bold');
+console.info('%c🎅 Teste: mos.nivel(23) – oprirea 23 · mos.capitol(3) – capitolul 3 · mos.final() – finalul · mos.nivel() – unde suntem · mos.plimbare() – plimbarea cu capibara · mos.loc(\'izvor\') – capibara la izvor (sau rau, lac, pod, moara, deal, targ, barlog, sat, casa, cabana)', 'color:#b91c1c;font-weight:bold');
 
 // ---------- Pornirea ----------
 renderHUD();
