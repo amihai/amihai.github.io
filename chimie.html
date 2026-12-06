@@ -493,7 +493,7 @@
     <h3>🧩 Tabelul din cer</h3>
     <ul>
       <li>Sus, pe cer, plutește <b>Tabelul periodic extins</b>. Atașează-i toate cele 49 de elemente ale lumii și cele 52 de substanțe din Caiet (tasta <kbd>T</kbd>).</li>
-      <li>Căsuțele tabelului sunt goale: trebuie să știi unde stă fiecare element (perioadă + grupă). Simbolul apare abia după ce îl pui corect. Substanța o pui pe rândul clasei ei (oxid, acid, bază, sare…). Când îl completezi… se întâmplă ceva!</li>
+      <li>Căsuțele tabelului sunt goale: trebuie să știi unde stă fiecare element (perioadă + grupă). Simbolul apare abia după ce îl pui corect. Substanța o pui pe rândul clasei ei (oxid, acid, bază, sare…). Atașarea nu consumă nimic – păstrezi totul și în rucsac. Când completezi tabelul… se întâmplă ceva!</li>
     </ul>
     <h3>🖱️ Comenzi</h3>
     <ul>
@@ -2342,9 +2342,21 @@ const TITLES=[
   {e:'👑',t:'Stăpânul Tabelului Periodic',d:'Ai cunoscut toată lumea elementelor!'}
 ];
 function emptyP(){return {inv:{PICK_CU:1},seen:{PICK_CU:1},known:{},made:{},attEl:{},attSub:{},xp:0,hot:['EPRU',null,null,null,null,null,null,null,null],
-  hints:{},hv:2,done:0,e119name:'',e119sym:'',spectro:1,t0:Date.now(),nReac:0,nBlocks:0,fly:0};}
-let P=Object.assign(emptyP(),lsJSON('chimie_p',{hv:2}));
-if(P.hv!==2){for(const k in P.hints) P.hints[k]=Math.min(3,P.hints[k]+1);P.hv=2;}
+  hints:{},hv:2,refund:1,done:0,e119name:'',e119sym:'',spectro:1,t0:Date.now(),nReac:0,nBlocks:0,fly:0};}
+// migrările se uită la salvarea brută (valorile implicite de mai sus sunt doar pentru jocurile noi)
+const SAVED_P=lsJSON('chimie_p',null);
+let P=Object.assign(emptyP(),SAVED_P||{});
+let refundedN=0;
+if(SAVED_P){
+  if(SAVED_P.hv!==2) for(const k in P.hints) P.hints[k]=Math.min(3,P.hints[k]+1);
+  if(!SAVED_P.refund){
+    // atașarea la Tabel nu mai consumă nimic: dăm înapoi câte o bucată din tot ce a fost atașat
+    for(const sym in P.attEl){const e=EL_BY_SYM[sym];if(e){P.inv[e.id]=(P.inv[e.id]||0)+1;refundedN++;}}
+    for(const id in P.attSub){if(ITEMS[id]&&ITEMS[id].kind==='sub'){P.inv[id]=(P.inv[id]||0)+1;refundedN++;}}
+  }
+  P.hv=2;P.refund=1;
+  if(SAVED_P.hv!==2||!SAVED_P.refund) lsSet('chimie_p',JSON.stringify(P));
+}
 let saveTimer=null;
 function saveNow(){
   clearTimeout(saveTimer);saveTimer=null;
@@ -2505,6 +2517,7 @@ function startPlay(){
       setTimeout(()=>chat('Uită-te în sus, spre nord: acolo plutește Tabelul periodic. Adu-i toate elementele și substanțele! (tasta T)','Mendeleev'),6400);
       setTimeout(()=>chat(touchMode?'🪽 Atinge de două ori ⬆️ ca să zbori!':'🪽 Apasă de două ori Spațiu ca să zbori!','Mendeleev'),9600);
     } else setTimeout(()=>chat('Bine ai revenit în laborator! 🧪','Mendeleev'),400);
+    if(refundedN){const n=refundedN;refundedN=0;setTimeout(()=>chat('🎒 Atașarea la Tabel nu mai consumă nimic: ți-am pus înapoi în rucsac '+de(n,'lucruri')+' – câte unul din fiecare element și substanță de pe Tabel.','Mendeleev'),1600);}
   }
 }
 let pausedAt=0;
@@ -3202,12 +3215,11 @@ function rowClick(cl,row){
 }
 function doAttach(id,node){
   const it=ITEMS[id], firstTry=attachWrong===0;
-  removeItem(id,1);
   let rect;
   if(it.kind==='el'){P.attEl[it.el.sym]=1;rect=cellRect(it.el.z);addXP(10+(firstTry?5:0));}
   else {P.attSub[id]=1;rect=subRect(it);addXP(20+(firstTry?5:0));}
   magicSound();
-  setAttachMsg('🔗 '+(it.kind==='el'?it.name+' ('+it.el.sym+')':it.disp)+' zboară spre Tabelul de pe cer!'+(firstTry?' (+5 XP din prima!)':''));
+  setAttachMsg('🔗 '+(it.kind==='el'?it.name+' ('+it.el.sym+')':it.disp)+' e acum pe Tabelul de pe cer – și îl păstrezi și în rucsac!'+(firstTry?' (+5 XP din prima!)':''));
   const col=it.kind==='el'?CATS[it.el.cat].c:CLS[it.cls].c;
   sendToTable(rect,col,()=>{drawSkyTable();pling();});
   attachSel=null;attachWrong=0;renderTableUI();renderHUD();saveSoon();
