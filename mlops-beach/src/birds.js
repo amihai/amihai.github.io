@@ -60,7 +60,7 @@ export class Birds {
       this.group.add(b);
       this.birds.push({
         obj: b, wings,
-        cx: -60 + rnd() * 120, cz: -40 + rnd() * 60, r: 18 + rnd() * 30, h: 14 + rnd() * 22,
+        cx: -60 + rnd() * 120, cz: -40 + rnd() * 60, r: 18 + rnd() * 30, h: 21 + rnd() * 18,
         speed: (0.18 + rnd() * 0.12) * (rnd() < 0.5 ? 1 : -1), phase: rnd() * 6.28, flapT: rnd() * 10,
       });
     }

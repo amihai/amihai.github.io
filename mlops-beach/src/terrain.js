@@ -268,9 +268,9 @@ vec3 triNormal(vec3 p, vec3 n, float sc) {
   tRock = rocky;
   if (rocky > 0.01) {
     vec3 wnS = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
-    vec3 rc = triColor(wp, wnS, 0.22) * 0.6 + triColor(wp, wnS, 0.061) * 0.4;
+    vec3 rc = triColor(wp, wnS, 0.4) * 0.6 + triColor(wp, wnS, 0.11) * 0.4;
     float rl = dot(rc, vec3(0.3, 0.59, 0.11));
-    rc = mix(vec3(rl), rc, 0.35) * vec3(0.95, 0.93, 0.9) * 1.05;
+    rc = mix(vec3(rl), rc, 0.55) * vec3(1.05, 1.02, 0.98) * 1.15;
     rockCol = mix(rockCol, rc, 0.85);
   }
   sand = mix(sand, rockCol, rocky);
@@ -290,7 +290,8 @@ vec3 triNormal(vec3 p, vec3 n, float sc) {
   sand *= mix(vec3(1.0), exp(-apAbsorb * wd * 1.2), tUnder);
 
   // ambient occlusion under the pier deck
-  float pierAO = 1.0 - 0.55 * (1.0 - smoothstep(1.4, 3.2, abs(wp.x - apPier.x))) * step(apPier.z, wp.z) * step(wp.z, apPier.y);
+  float pierAO = 1.0 - 0.55 * (1.0 - smoothstep(1.2, 3.4, abs(wp.x - apPier.x)))
+    * smoothstep(apPier.z - 1.5, apPier.z + 1.0, wp.z) * (1.0 - smoothstep(apPier.y - 9.0, apPier.y, wp.z));
   sand *= pierAO;
 
   diffuseColor.rgb *= sand;
@@ -309,7 +310,7 @@ roughnessFactor = mix(roughnessFactor, 0.85, tRock * (1.0 - tWet));
   normal = normalize(mix(normal, nonPerturbedNormal, flatK));
   if (tRock > 0.01) {
     vec3 wnS = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
-    vec3 rn = triNormal(vTWorld, wnS, 0.22);
+    vec3 rn = triNormal(vTWorld, wnS, 0.4);
     vec3 rnV = normalize((viewMatrix * vec4(rn, 0.0)).xyz);
     normal = normalize(mix(normal, rnV, tRock));
   }

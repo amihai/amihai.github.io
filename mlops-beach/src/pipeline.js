@@ -63,7 +63,14 @@ uniform mat4 uInvViewProj;
 uniform mat4 uPrevViewProj;
 uniform float uMotion;
 uniform float uFade;
+uniform vec4 uUnder;      // x: water height at camera, y/z: surface slope, w: active
+uniform vec3 uCamPos;
+uniform vec3 uUwFog;
+uniform vec3 uUwSigma;
+uniform vec3 uSunDir;
+uniform float uWet;
 varying vec2 vUv;
+
 
 float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
@@ -73,10 +80,50 @@ vec3 ACES(vec3 c) {
   return clamp(OUT * RRTAndODTFit(IN * c), 0.0, 1.0);
 }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+float caustic2(vec2 p, float t) {
+  vec2 q = p + vec2(sin(p.y * 1.7 + t), cos(p.x * 1.3 - t * 0.8)) * 0.4;
+  float a = sin(q.x * 3.1 + t * 1.1) * sin(q.y * 2.9 - t * 0.9);
+  float b = sin((q.x + q.y) * 2.3 - t * 0.7) * sin((q.x - q.y) * 2.6 + t * 1.3);
+  return pow(clamp(1.0 - abs(a + b) * 0.9, 0.0, 1.0), 6.0);
+}
+// drops on the lens after surfacing
+vec2 lensDrops(vec2 uv, float t, out float rim) {
+  vec2 asp = vec2(uRes.x / uRes.y, 1.0);
+  vec2 p = uv * asp * 7.0;
+  vec2 off = vec2(0.0);
+  rim = 0.0;
+  for (int l = 0; l < 2; l++) {
+    vec2 q = p * (1.0 + float(l) * 0.7) + float(l) * 3.7;
+    q.y += t * (0.15 + float(l) * 0.1);
+    vec2 id = floor(q), f = fract(q) - 0.5;
+    float h = hash(id + float(l) * 17.0);
+    if (h > 0.55) {
+      vec2 c = (vec2(hash(id + 1.3), hash(id + 7.1)) - 0.5) * 0.5;
+      float r = 0.12 + 0.2 * hash(id + 3.3);
+      vec2 d = f - c;
+      float m = smoothstep(r, r * 0.7, length(d));
+      off += d * m * 0.35 / (1.0 + float(l));
+      rim += smoothstep(r * 0.75, r, length(d)) * m;
+    }
+  }
+  return off / asp;
+}
 
 void main() {
   vec2 uv = vUv;
   float rnd = hash(gl_FragCoord.xy + fract(uTime * 7.31) * 113.0);
+
+  // ---- which pixels look through water (camera under / at the surface) ----
+  float under = 0.0;
+  if (uUnder.w > 0.5) {
+    vec4 np = uInvViewProj * vec4(uv * 2.0 - 1.0, -1.0, 1.0);
+    np /= np.w;
+    float surf = uUnder.x + dot(uUnder.yz, np.xz - uCamPos.xz);
+    under = smoothstep(0.006, -0.006, np.y - surf);
+    uv += under * vec2(sin(uv.y * 23.0 + uTime * 1.7), cos(uv.x * 19.0 + uTime * 1.3)) * 0.0025;
+  }
+  float rim = 0.0;
+  if (uWet > 0.0) uv += lensDrops(uv, uTime, rim) * uWet;
   float depth = texture2D(tDepth, uv).x;
 
   // ---- camera motion blur (reprojection) ----
@@ -108,6 +155,30 @@ void main() {
   // ---- bloom ----
   vec3 bloom = texture2D(tBloom, uv).rgb / 6.0;
   col = mix(col, bloom, uBloom);
+
+  // ---- under water: spectral absorption, in-scattering, light shafts ----
+  if (under > 0.0) {
+    vec4 wpu = uInvViewProj * vec4(uv * 2.0 - 1.0, min(depth, 0.999999) * 2.0 - 1.0, 1.0);
+    wpu /= wpu.w;
+    vec3 ray = wpu.xyz - uCamPos;
+    float dist = depth >= 0.99999 ? 300.0 : length(ray);
+    vec3 rd = normalize(ray);
+    float shafts = 0.0;
+    float span = min(dist, 16.0);
+    for (int i = 0; i < 10; i++) {
+      float st = (float(i) + rnd) / 10.0 * span;
+      vec3 pp = uCamPos + rd * st;
+      float below = max(uUnder.x - pp.y, 0.0);
+      vec2 qq = pp.xz + uSunDir.xz / max(uSunDir.y, 0.25) * below;
+      shafts += caustic2(qq * 0.8, uTime * 0.9) * exp(-below * 0.22) * exp(-st * 0.1);
+    }
+    shafts /= 10.0;
+    vec3 T = exp(-uUwSigma * dist);
+    float camDepth = max(uUnder.x - uCamPos.y, 0.0);
+    vec3 fogc = uUwFog * (0.85 + 4.5 * shafts) * mix(1.25, 0.55, smoothstep(-0.7, 0.4, -rd.y)) * exp(-uUwSigma * camDepth * 0.5);
+    vec3 uw = col * T + fogc * (1.0 - T);
+    col = mix(col, uw, under);
+  }
 
   // ---- sun: occlusion-aware god rays + lens flare ----
   vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
@@ -153,6 +224,8 @@ void main() {
     float streak = exp(-abs((uv.y - sunUv.y)) * 220.0) * exp(-abs(uv.x - sunUv.x) * 3.0) * 0.06;
     col += uSunColor * (fl + glare + streak) * vis * uFlare;
   }
+
+  col += rim * uWet * 0.08 * (uSunColor + 0.3);
 
   // ---- exposure & tonemapping ----
   col *= uExposure;
@@ -215,7 +288,17 @@ export class Pipeline {
       uSun: { value: new THREE.Vector3() }, uSunColor: { value: new THREE.Color() }, uGodRays: { value: 0.6 }, uFlare: { value: 1 },
       uInvViewProj: { value: new THREE.Matrix4() }, uPrevViewProj: { value: new THREE.Matrix4() }, uMotion: { value: 0.6 },
       uFade: { value: 0 },
+      uUnder: { value: new THREE.Vector4() }, uCamPos: { value: new THREE.Vector3() },
+      uUwFog: { value: new THREE.Color() }, uUwSigma: { value: new THREE.Vector3(0.46, 0.12, 0.11) },
+      uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uWet: { value: 0 },
     }));
+    this.fxScene = null;
+    this.underwater = false;
+    this.under = new THREE.Vector4();
+    this.uwFog = new THREE.Color();
+    this.uwSigma = new THREE.Vector3(0.46, 0.12, 0.11);
+    this.wet = 0;
+    this.exposureMul = 1;
     this.rt = null;
   }
 
@@ -286,13 +369,15 @@ export class Pipeline {
     r.setClearColor(0x000000, 1);
     r.render(this.scene, cam);
 
-    // 2. planar reflection (no sun disk – analytic glints in water shader)
-    this.updateMirror();
-    this.sky.material.uniforms.uSunDisk.value = 0;
-    r.setRenderTarget(this.reflRT);
-    r.render(this.scene, this.mirrorCam);
-    this.sky.material.uniforms.uSunDisk.value = 1;
-    this.ocean.uniforms.uReflMatrix.value.copy(this.reflMatrix);
+    // 2. planar reflection (no sun disk – analytic glints in water shader); not needed under water
+    if (!this.underwater) {
+      this.updateMirror();
+      this.sky.material.uniforms.uSunDisk.value = 0;
+      r.setRenderTarget(this.reflRT);
+      r.render(this.scene, this.mirrorCam);
+      this.sky.material.uniforms.uSunDisk.value = 1;
+      this.ocean.uniforms.uReflMatrix.value.copy(this.reflMatrix);
+    }
 
     // 3. copy colour + depth for refraction
     this.copyQuad.material.uniforms.tColor.value = this.rt.texture;
@@ -303,6 +388,7 @@ export class Pipeline {
     r.autoClear = false;
     r.setRenderTarget(this.rt);
     r.render(this.ocean.scene, cam);
+    if (this.fxScene) r.render(this.fxScene, cam);
     r.autoClear = true;
 
     // 5. bloom
@@ -329,7 +415,7 @@ export class Pipeline {
     cu.tBloom.value = this.bloomRTs[0].texture;
     cu.uRes.value.set(this.w, this.h);
     cu.uTime.value = time;
-    cu.uExposure.value = this.exposure;
+    cu.uExposure.value = this.exposure * this.exposureMul;
     cu.uBloom.value = this.bloomStrength;
     cu.uGodRays.value = this.godRays;
     cu.uFlare.value = this.flare;
@@ -337,6 +423,13 @@ export class Pipeline {
     cu.uFade.value = this.fade;
     cu.uInvViewProj.value.copy(this.invViewProj);
     cu.uPrevViewProj.value.copy(this.prevViewProj);
+    cu.uUnder.value.copy(this.under);
+    cu.uCamPos.value.copy(cam.position);
+    cu.uUwFog.value.copy(this.uwFog);
+    cu.uUwSigma.value.copy(this.uwSigma);
+    cu.uSunDir.value.copy(this.sunDir);
+    cu.uWet.value = this.wet;
+    if (this.underwater) { cu.uGodRays.value = 0; cu.uFlare.value = 0; }
     const sp = cam.position.clone().addScaledVector(this.sunDir, 5000).project(cam);
     const inFront = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(this.sunDir) > 0;
     cu.uSun.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5, inFront ? 1 : 0);

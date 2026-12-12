@@ -188,7 +188,7 @@ vec3 apApply(vec3 col, vec3 wp) {
   float n = fract(sin(dot(floor(vApWorld.xz * 11.0 + wy * 17.0), vec2(12.9898, 78.233))) * 43758.5453);
   diffuseColor.rgb *= mix(1.0, 0.58, wet);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.72, 0.38) * (0.75 + 0.5 * n), alg * 0.8);
-  roughnessFactor = mix(roughnessFactor, 0.28, wet * (1.0 - alg * 0.6));
+  roughnessFactor = mix(roughnessFactor, 0.45, wet * (1.0 - alg * 0.6));
   float wd = max(0.0, -wy);
   diffuseColor.rgb *= exp(-apAbsorb * wd * 1.2);
 }`);

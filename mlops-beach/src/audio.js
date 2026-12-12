@@ -22,6 +22,7 @@ export class OceanAudio {
         d[i] = last * 3.5 * 0.6 + w * 0.08;
       }
     }
+    this.noise = buf;
     const src = (rate = 1) => {
       const s = ctx.createBufferSource();
       s.buffer = buf; s.loop = true; s.playbackRate.value = rate;
@@ -30,9 +31,12 @@ export class OceanAudio {
     };
     this.master = ctx.createGain();
     this.master.gain.value = this.enabled ? 0.9 : 0;
+    this.muffle = ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000; this.muffle.Q.value = 0.7;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -18; comp.ratio.value = 3;
-    this.master.connect(comp).connect(ctx.destination);
+    this.master.connect(this.muffle).connect(comp).connect(ctx.destination);
+    this.under = false;
 
     this.surfFilter = ctx.createBiquadFilter();
     this.surfFilter.type = 'lowpass'; this.surfFilter.frequency.value = 600; this.surfFilter.Q.value = 0.3;
@@ -53,6 +57,31 @@ export class OceanAudio {
     this.lapFilter.type = 'bandpass'; this.lapFilter.frequency.value = 900; this.lapFilter.Q.value = 1.4;
     this.lapGain = ctx.createGain(); this.lapGain.gain.value = 0;
     src(0.9).connect(this.lapFilter).connect(this.lapGain).connect(this.master);
+  }
+
+  setUnderwater(u) {
+    if (!this.ctx || this.under === u) return;
+    this.under = u;
+    this.muffle.frequency.setTargetAtTime(u ? 420 : 20000, this.ctx.currentTime, 0.06);
+  }
+
+  splash(strength) {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.enabled) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const s = Math.min(strength, 1.3);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1800 + 3000 * s, now);
+    f.frequency.exponentialRampToValueAtTime(260, now + 0.25 + 0.8 * s);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.25 + 0.9 * s, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.3 + 1.0 * s);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(now, Math.random() * 4);
+    src.stop(now + 1.5);
   }
 
   setEnabled(on) {

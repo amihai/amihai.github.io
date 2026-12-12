@@ -5,17 +5,35 @@ import { terrainHeight, shoreZ } from './terrain.js';
 const WIND_DIR = new THREE.Vector3(0.25, 0, 1).normalize();
 
 function trunkTexture() {
-  return canvasTexture(128, 512, (g, w, h) => {
+  return canvasTexture(256, 1024, (g, w, h) => {
     const rnd = mulberry32(5);
-    g.fillStyle = '#8f8270'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 900; i++) {
+    g.fillStyle = '#8a7d6b'; g.fillRect(0, 0, w, h);
+    // fibrous vertical streaks
+    for (let i = 0; i < 2600; i++) {
       const x = rnd() * w, y = rnd() * h;
-      g.fillStyle = `rgba(${40 + rnd() * 60},${35 + rnd() * 45},${30 + rnd() * 35},${0.25 + rnd() * 0.3})`;
-      g.fillRect(x, y, 1 + rnd() * 2, 6 + rnd() * 24);
+      const c = 70 + rnd() * 80;
+      g.fillStyle = `rgba(${c},${c * 0.9},${c * 0.75},${0.12 + rnd() * 0.25})`;
+      g.fillRect(x, y, 1 + rnd() * 2.5, 8 + rnd() * 40);
     }
-    for (let y = 0; y < h; y += 16 + Math.floor(rnd() * 6)) {
-      g.fillStyle = 'rgba(35,28,22,0.75)'; g.fillRect(0, y, w, 3 + rnd() * 2);
-      g.fillStyle = 'rgba(160,150,135,0.35)'; g.fillRect(0, y + 4, w, 2);
+    // irregular, wavy leaf-scar rings
+    let y = 0;
+    while (y < h) {
+      const gap = 18 + rnd() * 22;
+      const amp = 2 + rnd() * 4, ph = rnd() * 6.28, thick = 2 + rnd() * 3;
+      g.beginPath();
+      for (let x = 0; x <= w; x += 4) {
+        const yy = y + Math.sin((x / w) * Math.PI * 2 * (1 + Math.floor(rnd() * 0.0 + 1)) + ph) * amp;
+        x === 0 ? g.moveTo(x, yy) : g.lineTo(x, yy);
+      }
+      g.strokeStyle = `rgba(40,32,24,${0.45 + rnd() * 0.3})`; g.lineWidth = thick; g.stroke();
+      g.strokeStyle = 'rgba(175,165,148,0.28)'; g.lineWidth = 1.5;
+      g.save(); g.translate(0, thick + 1.5); g.stroke(); g.restore();
+      // short cracks between rings
+      for (let k = 0; k < 6; k++) {
+        const cx = rnd() * w, cy = y + rnd() * gap;
+        g.fillStyle = 'rgba(45,36,28,0.35)'; g.fillRect(cx, cy, 1.5, 3 + rnd() * 8);
+      }
+      y += gap;
     }
   });
 }
@@ -85,13 +103,13 @@ function buildPalmGeometry(spots, rnd) {
         const a = (j / NR) * Math.PI * 2;
         const p = c.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(side2, Math.sin(a) * r);
         tPos.push(p.x, p.y, p.z);
-        tUv.push((j / NR) * 2, (t * H) / 1.5);
+        tUv.push((j / NR) * 2, (t * H) / 2.6);
         tPalm.push(s.x, s.z, t, 0);
       }
     }
     for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) {
       const a = start + i * (NR + 1) + j, b = a + 1, c = a + NR + 1, d = c + 1;
-      tIdx.push(a, c, b, b, c, d);
+      tIdx.push(a, b, c, b, d, c);
     }
     // coconuts
     const top = curveAt(1);
@@ -205,7 +223,8 @@ export function buildVegetation({ AP }) {
     (x > -36 && x < -16 && z > 28 && z < 70) || // dune path
     (Math.abs(x) < 5 && z < 48) || // pier ramp
     Math.hypot(x - 34, z - 37) < 8 || // volleyball
-    Math.hypot(x + 42, z - 17) < 6; // lifeguard tower
+    Math.hypot(x + 42, z - 17) < 6 || // lifeguard tower
+    Math.hypot(x - 24, z - 40) < 4.5 || Math.hypot(x + 50, z - 4.2) < 4.5 || Math.hypot(x + 96, z - 6) < 4.5; // driftwood
   let tries = 0;
   while (spots.length < 30 && tries < 2000) {
     tries++;
@@ -397,6 +416,7 @@ diffuseColor *= fTex;`)
     const d = z - shoreZ(x);
     if (d < 47 || d > 210) continue;
     if (nearPath(x, z) || (x > -36 && x < -14 && z < 75) || Math.abs(x) < 4) continue;
+    if (Math.abs(x - 34) < 8 && Math.abs(z - 37) < 5) continue;
     if (fbm2(x * 0.03 + 5, z * 0.03, 3) < (d < 80 ? 0.1 : -0.15)) continue;
     const s = (d < 80 ? 0.6 : 1.0) * (0.7 + rnd() * 1.3);
     bushes.push({ x, z, s, r: rnd() * 6.28, c: rnd() });

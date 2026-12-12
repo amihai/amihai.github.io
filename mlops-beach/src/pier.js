@@ -191,6 +191,26 @@ export function buildPier({ planks, models, AP, ocean }) {
     bm.add(V(P.x + sx * (P.halfWidth + 0.03), P.deckY - 0.16, (P.zStart + P.zEnd) / 2), Q0, V(0.05, 0.3, P.zStart - P.zEnd),
       [0.4, (P.zStart - P.zEnd) / 0.7, rnd(), 0], 0);
   }
+  // ramp substructure (shore end): inclined stringers resting on posts
+  {
+    const yEnd = terrainHeight(0, P.zRampEnd) + 0.12;
+    const rampY = (z) => lerp(P.deckY, yEnd, (z - P.zStart) / (P.zRampEnd - P.zStart));
+    const len = Math.hypot(P.zRampEnd - P.zStart, P.deckY - yEnd);
+    const ang = Math.atan2(P.deckY - yEnd, P.zRampEnd - P.zStart);
+    for (const sx of [-1.45, -0.5, 0.5, 1.45]) {
+      const zm = (P.zStart + P.zRampEnd) / 2;
+      bm.add(V(P.x + sx, rampY(zm) - thick - 0.13, zm), qFromEuler(ang, 0, 0), V(0.08, 0.22, len), [1, 1, rnd(), rnd()], 0);
+    }
+    for (const zp of [P.zStart + 3.2, P.zStart + 6.6]) {
+      const top = rampY(zp) - thick - 0.24;
+      bm.add(V(P.x, top - 0.12, zp), Q0, V(3.6, 0.22, 0.22), [1, 1, rnd(), rnd()], 0);
+      for (const sx of [-1.6, 1.6]) {
+        const g0 = terrainHeight(P.x + sx, zp) - 0.6;
+        const h = top - 0.22 - g0;
+        if (h > 0.05) bm.add(V(P.x + sx, g0 + h / 2, zp), Q0, V(0.2, h, 0.2), [1, 1, rnd(), rnd()], 0);
+      }
+    }
+  }
   group.add(bm.build(box, beamMat));
   group.add(piles.build(cyl, pileMat));
 
@@ -218,7 +238,10 @@ export function buildPier({ planks, models, AP, ocean }) {
   railLine(hw, P.zStart, hw, P.zEnd);
   railLine(-hw, P.zEnd, P.head.x0, P.zEnd);
   railLine(hw, P.zEnd, P.head.x1, P.zEnd);
-  railLine(P.head.x0, P.head.z1, P.head.x0, P.head.z0);
+  // west side of the head: opening at the swim ladder
+  const ladderZ = P.head.z0 + 4.5;
+  railLine(P.head.x0, P.head.z1, P.head.x0, ladderZ + 0.6);
+  railLine(P.head.x0, ladderZ - 0.6, P.head.x0, P.head.z0);
   railLine(P.head.x1, P.head.z1, P.head.x1, P.head.z0);
   railLine(P.head.x0, P.head.z0, P.gangway.x - 0.7, P.head.z0);
   railLine(P.gangway.x + 0.7, P.head.z0, P.head.x1, P.head.z0);
@@ -248,19 +271,20 @@ export function buildPier({ planks, models, AP, ocean }) {
     let side = 1;
     for (let z = P.zStart - 6; z > P.zEnd + 4; z -= 20) {
       const l = models.lamp.clone(true);
-      l.position.set(P.x + side * (hw + 0.12), P.deckY, z);
+      l.position.set(P.x + side * (hw - 0.3), P.deckY, z);
       l.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
       group.add(l);
       lamps.push(l);
       colliders.push({ x: l.position.x, z, r: 0.2, yTop: P.deckY + 4 });
       side = -side;
     }
-    for (const [x, z] of [[P.head.x0 + 0.25, P.head.z0 + 0.25], [P.head.x1 - 0.25, P.head.z0 + 0.25]]) {
+    for (const [x, z] of [[P.head.x0 + 0.55, P.head.z1 - 0.55], [P.head.x1 - 0.55, P.head.z0 + 0.55]]) {
       const l = models.lamp.clone(true);
       l.position.set(x, P.deckY, z);
       l.rotation.y = Math.PI;
       group.add(l);
       lamps.push(l);
+      colliders.push({ x, z, r: 0.2, yTop: P.deckY + 4 });
     }
   }
   {
@@ -274,8 +298,12 @@ export function buildPier({ planks, models, AP, ocean }) {
   }
   if (models.lifebuoy) {
     const lb = models.lifebuoy.clone(true);
-    lb.position.set(P.head.x1 - 0.05, P.deckY + 1.25, P.head.z1 - 3.2);
-    lb.rotation.set(0, Math.PI / 2, 0);
+    lb.rotation.set(0, 0, Math.PI / 2);
+    lb.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(lb);
+    const c = bb.getCenter(new THREE.Vector3());
+    // hang it on the outer face of the east railing (clear of the 0.13 m top rail)
+    lb.position.set(P.head.x1 + 0.1 + (c.x - bb.min.x) - c.x, P.deckY + 0.68 - c.y, P.head.z1 - 5.0 - c.z);
     group.add(lb);
   }
 
@@ -384,7 +412,7 @@ transformed.y -= fx * fx * 0.04;`);
   // ladder down to the water (west side of the head)
   {
     const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.9, roughness: 0.35 });
-    const lx = P.head.x0 - 0.12, lz = P.head.z0 + 4.5;
+    const lx = P.head.x0 - 0.12, lz = ladderZ;
     for (const dz of [-0.28, 0.28]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.4, 8), steel);
       rail.position.set(lx, P.deckY - 1.0, lz + dz);
@@ -461,6 +489,9 @@ transformed.y -= fx * fx * 0.04;`);
   group.add(gangway);
 
   const state = { dockY: D.y, dockPitch: 0, dockRoll: 0 };
+  // swimmers bump into the floating dock (its top follows the waves)
+  // (only below the deck: people standing on the dock are not pushed off)
+  colliders.push({ box: { x0: D.x0, x1: D.x1, z0: D.z0, z1: D.z1 }, get yTop() { return state.dockY - 0.25; } });
   const cx = (D.x0 + D.x1) / 2, cz = (D.z0 + D.z1) / 2;
   const top = new THREE.Vector3(P.gangway.x, P.deckY, P.gangway.zTop + 0.1);
 
@@ -491,7 +522,7 @@ transformed.y -= fx * fx * 0.04;`);
   // walkable surfaces for explore mode / camera paths
   const surfaces = [
     (x, z) => {
-      if (Math.abs(x - P.x) <= hw - 0.05 && z <= P.zRampEnd && z >= P.zEnd) {
+      if (Math.abs(x - P.x) <= hw + 0.05 && z <= P.zRampEnd && z >= P.zEnd) {
         if (z > P.zStart) {
           const yEnd = terrainHeight(0, P.zRampEnd) + 0.12;
           return lerp(P.deckY, yEnd, (z - P.zStart) / (P.zRampEnd - P.zStart));
@@ -503,7 +534,7 @@ transformed.y -= fx * fx * 0.04;`);
     (x, z) => (x >= P.head.x0 && x <= P.head.x1 && z >= P.head.z0 && z <= P.head.z1 ? P.deckY : null),
     (x, z) => {
       const s = P.stairs;
-      if (x >= s.x0 - 0.3 && x <= s.x1 && z >= s.z0 && z <= s.z1) return lerp(beachY, P.deckY, clamp((x - s.x0) / (s.x1 - s.x0), 0, 1));
+      if (x >= s.x0 - 0.3 && x <= s.x1 + 0.2 && z >= s.z0 && z <= s.z1) return lerp(beachY, P.deckY, clamp((x - s.x0) / (s.x1 - s.x0), 0, 1));
       return null;
     },
     (x, z) => {
@@ -520,5 +551,18 @@ transformed.y -= fx * fx * 0.04;`);
   walls.push({ x0: P.gangway.x - 0.6, z0: P.gangway.zTop, x1: P.gangway.x - 0.6, z1: P.gangway.zBottom, yMin: -1, yMax: 4 });
   walls.push({ x0: P.gangway.x + 0.6, z0: P.gangway.zTop, x1: P.gangway.x + 0.6, z1: P.gangway.zBottom, yMin: -1, yMax: 4 });
 
-  return { group, update, surfaces, walls, colliders, state, dock };
+  const ladder = { x: P.head.x0 - 0.12, z: ladderZ, top: P.deckY, deckX: P.head.x0 + 0.7 };
+  // underside of the deck (stringers + cap beams) – keeps the explorer's head out of the beams
+  const ceilings = [
+    (x, z) => {
+      if (Math.abs(x - P.x) > hw + 0.6 || z > P.zRampEnd || z < P.zEnd) return null;
+      if (z > P.zStart) {
+        const yEnd = terrainHeight(0, P.zRampEnd) + 0.12;
+        return lerp(P.deckY, yEnd, (z - P.zStart) / (P.zRampEnd - P.zStart)) - 0.45;
+      }
+      return P.deckY - 0.55;
+    },
+    (x, z) => (x >= P.head.x0 - 0.3 && x <= P.head.x1 + 0.3 && z >= P.head.z0 - 0.3 && z <= P.head.z1 ? P.deckY - 0.65 : null),
+  ];
+  return { group, update, surfaces, walls, colliders, state, dock, ladder, ceilings };
 }

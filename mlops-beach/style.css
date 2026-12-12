@@ -195,12 +195,28 @@ kbd {
   background: rgba(14, 22, 30, 0.55);
 }
 #btn-back.big:hover { background: rgba(255,255,255,0.2); transform: translateX(-50%) translateY(-2px); }
+#ctx-hint {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(6px);
+  padding: 8px 14px; border-radius: 12px; font-size: 13.5px; white-space: nowrap;
+  background: rgba(10, 18, 26, 0.45); border: 1px solid rgba(255,255,255,0.16);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  opacity: 0; transition: opacity .35s ease, transform .35s ease;
+}
+#ctx-hint.show { opacity: 1; transform: translateX(-50%); }
 #crosshair {
   position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
   border-radius: 50%; background: rgba(255,255,255,0.8); box-shadow: 0 0 6px rgba(0,0,0,0.6);
   opacity: 0; transition: opacity 0.3s ease;
 }
-body.locked #crosshair { opacity: 1; }
+body.locked #ctx-hint {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(6px);
+  padding: 8px 14px; border-radius: 12px; font-size: 13.5px; white-space: nowrap;
+  background: rgba(10, 18, 26, 0.45); border: 1px solid rgba(255,255,255,0.16);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  opacity: 0; transition: opacity .35s ease, transform .35s ease;
+}
+#ctx-hint.show { opacity: 1; transform: translateX(-50%); }
+#crosshair { opacity: 1; }
 
 #toast {
   position: fixed; top: 22px; right: 22px; z-index: 40; padding: 10px 14px; border-radius: 12px;

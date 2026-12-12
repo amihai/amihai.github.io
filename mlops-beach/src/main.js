@@ -14,6 +14,7 @@ import { World, EYE } from './world.js';
 import { ExploreControls } from './controls.js';
 import { Director, renderSlide } from './presentation.js';
 import { OceanAudio } from './audio.js';
+import { Splashes } from './splash.js';
 import { SLIDES } from './slides.js';
 import { clamp, smoothstep } from './util.js';
 
@@ -62,7 +63,7 @@ const QUALITY = [
 ];
 let qi = params.has('q') ? clamp(+params.get('q'), 0, 2) : devicePixelRatio > 1.4 ? 1 : 0;
 
-let ocean, sky, pier, props, veg, birds, pipeline, sun, director, explore;
+let ocean, sky, pier, props, veg, birds, pipeline, sun, director, explore, splashes;
 let lampMats = [];
 let mode = 'loading';
 let current = 0;
@@ -81,6 +82,10 @@ function applySun(elev) {
   pipeline.godRays = 0.25 + 1.1 * low;
   const dusk = 1 - smoothstep(3, 11, elev);
   for (const m of lampMats) m.emissiveIntensity = 0.2 + dusk * 9;
+  const sc = ocean.uniforms.uScatter.value, amb = AP.skyAmbient, sl = AP.uniforms.apSunColor.value, sy = Math.max(AP.sunDir.y, 0) * 0.3;
+  pipeline.uwFog.setRGB(sc.r * (amb.r + sl.r * sy), sc.g * (amb.g + sl.g * sy), sc.b * (amb.b + sl.b * sy)).multiplyScalar(3.2);
+  const ab = AP.uniforms.apAbsorb.value;
+  pipeline.uwSigma.set(ab.x + 0.02, ab.y + 0.026, ab.z + 0.032);
   appliedSun = elev;
 }
 
@@ -125,8 +130,9 @@ async function init() {
   const gl = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
   const T = (f) => tl.loadAsync('assets/tex/' + f);
   const M = (f) => gl.loadAsync('assets/models/' + f + '.glb').then((g) => g.scene).catch((e) => { console.warn('Model failed', f, e); return null; });
-  const [sandDiff, sandNor, sandRough, plDiff, plNor, plArm, boulder, lifebuoy, buoy, lamp, driftwood, ship] = await Promise.all([
+  const [sandDiff, sandNor, sandRough, plDiff, plNor, plArm, rockMap, rockNor, boulder, lifebuoy, buoy, lamp, driftwood, ship] = await Promise.all([
     T('sand_diff.jpg'), T('sand_nor.jpg'), T('sand_rough.jpg'), T('planks_diff.jpg'), T('planks_nor.jpg'), T('planks_arm.jpg'),
+    T('rock_diff.jpg'), T('rock_nor.jpg'),
     M('boulder_01'), M('lifebuoy'), M('ocean_buoy'), M('street_lamp_01'), M('dead_tree_trunk'), M('ship_pinnace'),
   ]);
   for (const t of [plDiff, plNor, plArm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
@@ -149,9 +155,8 @@ async function init() {
   setProgress(0.62, 'Shaping the beach…');
   await nextFrame();
   const { data: hdata, tex: htex } = buildHeightData();
-  let rockMap = null, rockNor = null;
-  boulder?.traverse((o) => { if (o.isMesh && !rockMap) { rockMap = o.material.map; rockNor = o.material.normalMap; } });
-  for (const t of [rockMap, rockNor]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
+  rockMap.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [rockMap, rockNor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   scene.add(createTerrain({ sandDiff, sandNor, sandRough, rockMap, rockNor }, AP));
   sky = new Sky();
   scene.add(sky.mesh);
@@ -159,7 +164,7 @@ async function init() {
   setProgress(0.7, 'Filling the ocean…');
   await nextFrame();
   ocean = new Ocean(renderer, AP, htex, hdata, { x: PIER.x, halfWidth: PIER.halfWidth, zStart: PIER.zStart, zEnd: PIER.zEnd, head: PIER.head, deckY: PIER.deckY });
-  AP.uniforms.apPier.value.set(PIER.x, PIER.zStart, PIER.zEnd);
+  AP.uniforms.apPier.value.set(PIER.x, PIER.zRampEnd, PIER.zEnd);
 
   setProgress(0.76, 'Building the pier…');
   await nextFrame();
@@ -189,11 +194,19 @@ async function init() {
   world.surfaces.push(...pier.surfaces, ...props.surfaces);
   world.colliders.push(...pier.colliders, ...props.colliders, ...veg.colliders);
   world.walls.push(...pier.walls);
+  world.ceilings.push(...pier.ceilings);
 
   pipeline = new Pipeline(renderer, { scene, camera, ocean, sky, sun, sunDirRef: AP.sunDir });
+  splashes = new Splashes();
+  pipeline.fxScene = splashes.scene;
   resize();
   director = new Director(camera, world, SLIDES);
-  explore = new ExploreControls(camera, canvas, world);
+  const onSplash = (x, y, z, strength, small) => {
+    ocean.addSplash(x, z, strength, time);
+    splashes.emit(x, y, z, small ? strength * 0.35 : strength);
+    audio.splash(small ? strength * 0.45 : strength);
+  };
+  explore = new ExploreControls(camera, canvas, world, { ocean, ladder: pier.ladder, onSplash });
   const startSlide = params.has('slide') ? clamp(+params.get('slide') - 1, 0, SLIDES.length - 1) : 0;
   current = startSlide;
   sunElev = SLIDES[startSlide].sun;
@@ -283,7 +296,8 @@ function enterExplore() {
   hintEl.classList.add('hidden');
   exploreHud.classList.add('visible');
   $('back-slide').textContent = current + 1;
-  explore.enable();
+  document.activeElement?.blur?.();
+  explore.enable(time);
 }
 function exitExplore() {
   if (mode !== 'explore') return;
@@ -383,6 +397,52 @@ document.addEventListener('pointerlockchange', () => {
 });
 window.addEventListener('resize', () => { if (pipeline) resize(); });
 
+// ---------------- water: under-water state, lens drops, context hints ----------------
+let camWater = 0, wasUnder = false, wetT = 0;
+function updateWaterState(dt) {
+  const cp = camera.position;
+  let under = false;
+  if (cp.y < 4.5) {
+    camWater = ocean.heightAt(cp.x, cp.z, time);
+    const e = 0.5;
+    const sx = (ocean.heightAt(cp.x + e, cp.z, time) - camWater) / e;
+    const sz = (ocean.heightAt(cp.x, cp.z + e, time) - camWater) / e;
+    under = cp.y < camWater;
+    pipeline.under.set(camWater, sx, sz, cp.y < camWater + 0.35 ? 1 : 0);
+  } else {
+    camWater = 0;
+    pipeline.under.set(0, 0, 0, 0);
+  }
+  if (wasUnder && !under) wetT = 1;
+  wetT = Math.max(0, wetT - dt * 0.45);
+  pipeline.wet = wetT * wetT;
+  pipeline.underwater = under;
+  // eye adaptation: open up under water
+  pipeline.exposureMul += ((under ? 1.9 : 1) - pipeline.exposureMul) * (1 - Math.exp(-dt * (under ? 2.5 : 1.5)));
+  wasUnder = under;
+  audio.setUnderwater(under);
+}
+
+const ctxHint = $('ctx-hint');
+let ctxText = '';
+function updateContextHint() {
+  let t = '';
+  const p = explore.pos;
+  if (explore.state === 'swim') {
+    const L = pier.ladder;
+    if (Math.hypot(p.x - L.x, p.z - L.z) < 1.6) t = '<kbd>Space</kbd> climb the ladder';
+    else if (Math.abs(p.x - 6.2) < 4.2 && p.z < -65 && p.z > -76.5) t = 'Face the dock · <kbd>Space</kbd> climb out';
+    else t = '<kbd>C</kbd> dive · <kbd>Space</kbd> swim up · swim to the ladder at the end of the pier';
+  } else if (explore.state === 'ground' && explore.feetY > 2.2 && Math.abs(p.x) < 10 && p.z < -10) {
+    t = 'Walk into the railing + <kbd>Space</kbd> to jump into the sea';
+  }
+  if (t !== ctxText) {
+    ctxText = t;
+    ctxHint.innerHTML = t;
+    ctxHint.classList.toggle('show', !!t);
+  }
+}
+
 // ---------------- main loop ----------------
 let last = performance.now();
 let frameAvg = 16, perfTimer = 0, perfChecks = 0, envFrame = 0;
@@ -399,7 +459,8 @@ function loop(now) {
     sunElev = director.sun;
     if (director.moving) updateProgress();
   } else if (mode === 'explore') {
-    explore.update(dt);
+    explore.update(dt, time);
+    updateContextHint();
   }
 
   if (Math.abs(sunElev - appliedSun) > 0.01) applySun(sunElev);
@@ -416,6 +477,8 @@ function loop(now) {
   veg.update(time);
   birds.update(time);
   updateShadowCamera();
+  updateWaterState(dt);
+  splashes.update(dt, () => camWater - 0.05, camera, pipeline.h, AP.uniforms.apSunColor.value, AP.skyAmbient);
   pipeline.fade = Math.min(1, pipeline.fade + dt * 0.6);
   pipeline.render(time);
 
@@ -441,6 +504,6 @@ init().catch((e) => {
 });
 
 // debug helpers
-window.__beach = { get camera() { return camera; }, get explore() { return explore; }, get world() { return world; }, get director() { return director; }, go: (i) => go(i), enterExplore, exitExplore, setSun: (e) => { sunElev = e; }, get pipeline() { return pipeline; },
+window.__beach = { get scene() { return scene; }, get camera() { return camera; }, get explore() { return explore; }, get world() { return world; }, get director() { return director; }, go: (i) => go(i), enterExplore, exitExplore, setSun: (e) => { sunElev = e; }, get pipeline() { return pipeline; },
   place: (i) => { director.placeAt(i); current = i; sunElev = SLIDES[i].sun; hidePanel(); showPanel(i); updateProgress(); },
   view: (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); } };

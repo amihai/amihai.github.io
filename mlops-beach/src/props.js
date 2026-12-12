@@ -233,6 +233,15 @@ function makeIsland({ rx, rz, height, seed }) {
 }
 
 // ---------------------------------------------------------------------------
+// place obj at (x, z) on the terrain, aligned with the local slope, then yawed
+function alignToTerrain(obj, x, z, yaw, lift = 0) {
+  const n = terrainNormal(x, z, 0.6);
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw));
+  obj.quaternion.copy(q);
+  obj.position.set(x, terrainHeight(x, z) + lift, z);
+}
+
 export function makeBench() {
   const g = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: 0x8d6b4a, roughness: 0.7 });
@@ -267,6 +276,7 @@ export function makeBench() {
 export const SPOTS = {
   lifeguard: { x: -42, z: 17 },
   lighthouse: { x: 190, z: -70 },
+  keeperHouse: { x: 185.6, z: -51, rot: 0.8 },
   sailboat: { x: -70, z: -140 },
   tallShip: { x: -250, z: -560 },
   motorboat: { x: 11.0, z: -70.5 },
@@ -388,7 +398,7 @@ export function buildProps({ models, AP, ocean, planks }) {
     // rescue board leaning on a leg
     const board = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 2.2, 6, 12), red);
     board.scale.z = 0.25;
-    board.position.set(-1.55, 1.25, -1.3);
+    board.position.set(-1.62, 1.3, -1.72);
     board.rotation.set(0.1, 0.4, 0.25);
     t.add(board);
     t.position.set(x, gy, z);
@@ -501,9 +511,7 @@ export function buildProps({ models, AP, ocean, planks }) {
       tw.position.set(0, 0.39, 0.38);
       g.add(tw);
     }
-    g.position.set(px, gy, pz);
-    g.rotation.y = rotY;
-    g.rotation.x = Math.atan2(terrainHeight(px, pz + 1) - terrainHeight(px, pz - 1), 2) * 0.6;
+    alignToTerrain(g, px, pz, rotY, -0.02);
     shadowAll(g);
     colliders.push({ x: px, z: pz, r: 0.7, yTop: gy + 0.6 });
     return g;
@@ -530,10 +538,8 @@ export function buildProps({ models, AP, ocean, planks }) {
 
   // beach towels directly on the sand
   for (const [px, pz, r] of [[-26.5, 20, 0.3], [-58, 9.5, -0.2], [20, 11.5, 0.6]]) {
-    const gy = terrainHeight(px, pz);
     const tw = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.01, 1.8), new THREE.MeshStandardMaterial({ map: towelTex[Math.floor(rnd() * 4)], roughness: 0.95 }));
-    tw.position.set(px, gy + 0.01, pz);
-    tw.rotation.y = r;
+    alignToTerrain(tw, px, pz, r, 0.012);
     tw.receiveShadow = true;
     group.add(tw);
   }
@@ -574,8 +580,7 @@ export function buildProps({ models, AP, ocean, planks }) {
     for (const [px, pz, ry, s] of [[-50, 4.2, 0.4, 1.0], [24, 40, 1.9, 0.8], [-96, 6, -0.8, 1.2]]) {
       const d = models.driftwood.clone(true);
       const gy = terrainHeight(px, pz);
-      d.position.set(px, gy - 0.05, pz);
-      d.rotation.y = ry;
+      alignToTerrain(d, px, pz, ry, -0.06 * s);
       d.scale.setScalar(s);
       shadowAll(d);
       group.add(d);
@@ -585,10 +590,17 @@ export function buildProps({ models, AP, ocean, planks }) {
 
   // ---------------- headland boulders ----------------
   if (models.boulder) {
-    let geo = null, mat = null;
-    models.boulder.traverse((o) => { if (o.isMesh && !geo) { geo = o.geometry; mat = o.material; } });
+    let geo = null, mat = null, node = null;
+    models.boulder.updateMatrixWorld(true);
+    models.boulder.traverse((o) => { if (o.isMesh && !geo) { geo = o.geometry; mat = o.material; node = o; } });
     if (geo) {
+      // quantized (int16-normalized) positions would clamp when translated: de-quantize to float first
       geo = geo.clone();
+      const src = geo.attributes.position;
+      const f = new Float32Array(src.count * 3);
+      for (let i = 0; i < src.count; i++) { f[i * 3] = src.getX(i); f[i * 3 + 1] = src.getY(i); f[i * 3 + 2] = src.getZ(i); }
+      geo.setAttribute('position', new THREE.BufferAttribute(f, 3));
+      geo.applyMatrix4(node.matrixWorld);
       geo.computeBoundingBox();
       const bb = geo.boundingBox;
       geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
@@ -603,9 +615,10 @@ export function buildProps({ models, AP, ocean, planks }) {
         const px = px0 + Math.cos(ang) * dist, pz = pz0 + Math.sin(ang) * dist;
         const h = terrainHeight(px, pz);
         if (h < -2.2 || h > 9) continue;
-        if (Math.hypot(px - SPOTS.lighthouse.x, pz - SPOTS.lighthouse.z) < 7) continue;
-        if (items.some((it) => Math.hypot(it.x - px, it.z - pz) < it.s * 0.75)) continue;
         const s = (h < 1.8 ? 2.8 + rnd() * 3.6 : 1.6 + rnd() * 3.0);
+        if (Math.hypot(px - SPOTS.lighthouse.x, pz - SPOTS.lighthouse.z) < 4.5 + s * 0.75) continue;
+        if (Math.hypot(px - SPOTS.keeperHouse.x, pz - SPOTS.keeperHouse.z) < 6.5 + s * 0.75) continue;
+        if (items.some((it) => Math.hypot(it.x - px, it.z - pz) < it.s * 0.75)) continue;
         items.push({ x: px, z: pz, y: h - s * 0.58, s });
       }
       // a few on the east beach and at the foot of the headland
@@ -655,8 +668,12 @@ export function buildProps({ models, AP, ocean, planks }) {
     const towerGeo = new THREE.LatheGeometry(prof, 48);
     const tower = new THREE.Mesh(towerGeo, new THREE.MeshStandardMaterial({ map: stripeTex, roughness: 0.75 }));
     lh.add(tower);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, 1.2, 40), new THREE.MeshStandardMaterial({ color: 0x8c8880, roughness: 0.9 }));
-    base.position.y = 0.3;
+    let minG = Infinity;
+    for (let a = 0; a < 6.28; a += 0.2) minG = Math.min(minG, terrainHeight(x + Math.cos(a) * 3.1, z + Math.sin(a) * 3.1));
+    const baseBottom = Math.min(minG - gy - 0.4, -0.3);
+    const baseH = 0.9 - baseBottom;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.15, baseH, 40), new THREE.MeshStandardMaterial({ color: 0x8c8880, roughness: 0.9 }));
+    base.position.y = baseBottom + baseH / 2;
     lh.add(base);
     const black = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.5 });
     const gallery = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.1, 0.3, 40), black);
@@ -708,11 +725,18 @@ export function buildProps({ models, AP, ocean, planks }) {
     group.add(lh);
     colliders.push({ x, z, r: 3.2, yTop: gy + 20 });
     // keeper's house
-    const hx = x - 9, hz = z + 15;
-    let hy = -99;
-    for (const [ox, oz] of [[-4, -3], [4, -3], [-4, 3], [4, 3], [0, 0]]) hy = Math.max(hy, terrainHeight(hx + ox, hz + oz));
-    hy -= 0.3;
+    const { x: hx, z: hz, rot: hr } = SPOTS.keeperHouse;
+    let hMin = Infinity, hMax = -Infinity;
+    for (let dx = -4.3; dx <= 4.3; dx += 0.43) for (let dz = -3.0; dz <= 3.0; dz += 0.5) {
+      const th = terrainHeight(hx + dx * Math.cos(hr) + dz * Math.sin(hr), hz - dx * Math.sin(hr) + dz * Math.cos(hr));
+      hMin = Math.min(hMin, th); hMax = Math.max(hMax, th);
+    }
+    const hy = hMax + 0.12;
     const house = new THREE.Group();
+    const plinthH = hy - hMin + 0.35;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.5, plinthH, 6.0), new THREE.MeshStandardMaterial({ color: 0x77726a, roughness: 0.95 }));
+    plinth.position.y = -plinthH / 2 + 0.02;
+    house.add(plinth);
     const walls = new THREE.Mesh(new THREE.BoxGeometry(8, 3.2, 5.5), new THREE.MeshStandardMaterial({ color: 0xf0ece3, roughness: 0.85 }));
     walls.position.y = 1.6;
     house.add(walls);
@@ -730,16 +754,32 @@ export function buildProps({ models, AP, ocean, planks }) {
       gm.position.set(s * 4, 3.2, 0);
       house.add(gm);
     }
-    for (const wx of [-2.4, 0, 2.4]) {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f1518, roughness: 0.1 }));
-      w.position.set(wx, 1.9, -2.77);
-      house.add(w);
-    }
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x0f1518, roughness: 0.08 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x2b4c5e, roughness: 0.6 });
+    const addWin = (x, y, z, ry, w = 0.9, h = 1.1) => {
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.06), frameMat);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), winMat);
+      for (const m of [fr, gl]) { m.position.set(x, y, z); m.rotation.y = ry; house.add(m); }
+    };
+    for (const wx of [-2.4, 0, 2.4]) addWin(wx, 1.9, -2.77, 0);
+    for (const wx of [-2.4, 2.4]) addWin(wx, 1.9, 2.77, 0);
+    addWin(-4.02, 1.9, -1.2, Math.PI / 2);
+    addWin(4.02, 1.9, 1.2, Math.PI / 2);
+    addWin(4.02, 3.75, 0, Math.PI / 2, 0.55, 0.55);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 0.08), frameMat);
+    door.position.set(0, 1.05, 2.78);
+    house.add(door);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.6), new THREE.MeshStandardMaterial({ color: 0x77726a, roughness: 0.95 }));
+    step.position.set(0, -0.05, 3.05);
+    house.add(step);
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.6), new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.9 }));
+    chimney.position.set(2.6, 4.6, 1.0);
+    house.add(chimney);
     house.position.set(hx, hy, hz);
-    house.rotation.y = 0.4;
+    house.rotation.y = hr;
     shadowAll(house);
     group.add(house);
-    colliders.push({ x: hx, z: hz, r: 4.8, yTop: hy + 5 });
+    for (const k of [-1, 1]) colliders.push({ x: hx + Math.cos(hr) * 2.2 * k, z: hz - Math.sin(hr) * 2.2 * k, r: 3.05, yTop: hy + 5 });
     animated.push((time, AP) => {
       const dusk = 1 - smoothstep(4, 14, AP.elevation);
       lamp.material.emissiveIntensity = 2 + dusk * 30 * (0.6 + 0.4 * Math.max(0, Math.sin(time * 1.3)));
@@ -752,6 +792,9 @@ export function buildProps({ models, AP, ocean, planks }) {
   sb.rotation.y = 2.6;
   group.add(sb);
   floaters.push({ obj: sb, len: 10, beam: 3.2, draft: 0.05, yaw: 2.6, swing: 0.25 });
+  for (const t of [-3.6, -1.2, 1.2, 3.6]) {
+    colliders.push({ x: SPOTS.sailboat.x + Math.sin(2.6) * t, z: SPOTS.sailboat.z + Math.cos(2.6) * t, r: Math.abs(t) > 3 ? 1.0 : 1.6, yTop: 1.2 });
+  }
 
   const yacht = makeSailboat({ sailsUp: true });
   yacht.position.set(700, 0, -1100);
@@ -764,6 +807,7 @@ export function buildProps({ models, AP, ocean, planks }) {
   mb.rotation.y = Math.PI;
   group.add(mb);
   floaters.push({ obj: mb, len: 5.8, beam: 2.2, draft: 0.12, yaw: Math.PI, swing: 0.03 });
+  for (const dz of [-2.0, 0, 2.0]) colliders.push({ x: SPOTS.motorboat.x, z: SPOTS.motorboat.z + dz, r: dz === 0 ? 1.15 : 0.95, yTop: 1.0 });
   // mooring lines
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc4, roughness: 0.9 });
   const ropes = [rod(V(0, 0, 0), V(0, 1, 0), 0.015, ropeMat, 5), rod(V(0, 0, 0), V(0, 1, 0), 0.015, ropeMat, 5)];
@@ -794,6 +838,7 @@ export function buildProps({ models, AP, ocean, planks }) {
       wrap.position.set(bx, 0, bz);
       group.add(wrap);
       shadowAll(wrap);
+      colliders.push({ x: bx, z: bz, r: 0.9, yTop: 2.5 });
       floaters.push({ obj: wrap, len: 1.0, beam: 1.0, draft: 0.35, yaw: rnd() * 6, swing: 0.4, tilt: 1.6 });
     }
   }
@@ -804,6 +849,7 @@ export function buildProps({ models, AP, ocean, planks }) {
     wrap.add(b);
     wrap.position.set(x, 0, -52 + Math.sin(x * 0.05) * 3);
     group.add(wrap);
+    colliders.push({ x, z: wrap.position.z, r: 0.3, yTop: 0.4 });
     floaters.push({ obj: wrap, len: 0.5, beam: 0.5, draft: 0.1, yaw: 0, swing: 0, tilt: 1 });
   }
 

@@ -119,6 +119,6 @@ export const SLIDES = [
     subtitle: 'Or press <kbd>Esc</kbd> and take a walk on the beach.',
     chips: [],
     pos: [1.6, null, -61.2], look: null, sun: 4.2,
-    path: [[-3, -60.2]],
+    path: [[-3, -58.9], [0.4, -59.6]],
   },
 ];

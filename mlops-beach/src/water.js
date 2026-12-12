@@ -97,41 +97,78 @@ float shapeFn(float th, float sharp, float front) {
   float c = 0.5 + 0.5 * cos(2.0 * PI * u);
   return pow(max(c, 0.0), sharp);
 }
-struct ShoreP { float A; float sharp; float front; float mean; float w; float R; float group; float brk; float beach; };
-ShoreP shoreParams(vec2 xz, vec4 terr, float ph) {
-  ShoreP s;
+// ---- shore waves: two swell trains arriving at slightly different angles ----
+// uShore: x = period A (s), y = base amplitude (m), z = period B (s), w = amplitude ratio of B
+struct Train { float th; float ph; float A; float sharp; float front; float mean; float brk; float R; float amp; };
+Train shoreTrain(vec2 xz, vec4 terr, float T, float kx, float ampK, float idx) {
+  Train w;
   float D = -terr.x;
-  s.beach = terr.w;
-  float n2 = vnoise(vec2(xz.x * 0.0045 + 11.0, 1.3));
-  s.group = 0.7 + 0.3 * sin(ph * 2.0 * PI / 4.7 + n2 * 6.0);
-  float H0 = uShore.y * s.group * (0.75 + 0.5 * n2) * s.beach;
+  float wig = 0.17 * (vnoise(vec2(xz.x * 0.027 + idx * 13.1, 2.3 + idx)) - 0.5) + 0.05 * sin(xz.x * 0.083 + idx * 2.0);
+  w.ph = (uTime + terr.z) / T + xz.x * kx + wig;
+  w.th = fract(w.ph);
+  // every crest gets its own along-shore height profile (continuous in phase -> no popping)
+  float prof = 0.35 + 1.3 * vnoise(vec2(xz.x * 0.032 + idx * 31.7, w.ph * 0.8 + idx * 5.0));
+  float group = 0.72 + 0.28 * sin(w.ph * 2.0 * PI / 4.7 + idx * 1.7);
+  w.amp = group * prof;
+  float H0 = uShore.y * ampK * w.amp * terr.w;
   float shoal = pow(clamp(6.0 / max(D, 0.25), 1.0, 2.0), 0.3);
-  float fadeDeep = 1.0 - smoothstep(6.0, 16.0, D);
-  float Db = 0.9 + 0.7 * s.group;
-  s.brk = 1.0 - smoothstep(Db * 0.7, Db * 1.3, D);
-  float A = H0 * shoal * fadeDeep;
-  float boreA = 0.36 * max(D, 0.0) + 0.04;
-  s.A = mix(A, min(A, boreA), s.brk);
-  s.sharp = mix(1.3, 3.2, smoothstep(5.0, 1.2, D));
-  s.front = mix(0.42, 0.13, smoothstep(5.0, 1.0, D));
-  s.mean = inversesqrt(PI * (s.sharp + 0.25));
-  s.w = smoothstep(0.7, -0.05, D);
-  s.R = (0.14 + 0.26 * s.group * (0.6 + 0.8 * n2)) * s.beach;
-  return s;
+  float A = H0 * shoal * (1.0 - smoothstep(6.0, 16.0, D));
+  float Db = 0.5 + 2.6 * H0 * shoal;            // higher sections break further out
+  w.brk = 1.0 - smoothstep(Db * 0.75, Db * 1.25, D);
+  w.A = mix(A, min(A, 0.36 * max(D, 0.0) + 0.04), w.brk);
+  w.sharp = mix(1.3, 3.2, smoothstep(5.0, 1.2, D));
+  w.front = mix(0.42, 0.13, smoothstep(5.0, 1.0, D));
+  w.mean = inversesqrt(PI * (w.sharp + 0.25));
+  w.R = (0.08 + 0.22 * w.amp * ampK) * terr.w;
+  return w;
 }
-float swashLevel(float th, float R) {
-  float Smin = -0.07;
+float swashLevel(float th, float R, float beach) {
+  float Smin = -0.07 * beach;
   float rise = 0.07;
   if (th < rise) return mix(Smin, R, smoothstep(0.0, rise, th));
   return Smin + (R - Smin) * exp(-(th - rise) * 3.0) * (1.0 - smoothstep(0.8, 1.0, th));
 }
-float shoreSurface(float th, ShoreP s) {
-  float eta = s.A * (shapeFn(th, s.sharp, s.front) - s.mean);
-  return mix(eta, swashLevel(th, s.R), s.w);
+struct Shore { Train a; Train b; float w; float eta; float h; };
+Shore shoreAt(vec2 xz, vec4 terr) {
+  Shore s;
+  float D = -terr.x;
+  s.a = shoreTrain(xz, terr, uShore.x, 0.0042, 1.0, 0.0);
+  s.b = shoreTrain(xz, terr, uShore.z, -0.0031, uShore.w, 1.0);
+  s.w = smoothstep(0.7, -0.05, D);
+  s.eta = s.a.A * (shapeFn(s.a.th, s.a.sharp, s.a.front) - s.a.mean) + s.b.A * (shapeFn(s.b.th, s.b.sharp, s.b.front) - s.b.mean);
+  float sw = max(swashLevel(s.a.th, s.a.R, terr.w), swashLevel(s.b.th, s.b.R, terr.w));
+  s.h = mix(s.eta, sw, s.w);
+  return s;
 }
-float shorePhase(vec2 xz, vec4 terr) {
-  float n1 = vnoise(vec2(xz.x * 0.011, 3.7));
-  return (uTime + terr.z) / uShore.x + n1 * 0.9;
+bool hasShore(vec4 terr) { return terr.w > 0.001 && terr.x > -16.0; }
+float shoreHeight(vec2 xz) {
+  vec4 terr = terrainAt(xz);
+  return hasShore(terr) ? shoreAt(xz, terr).h : 0.0;
+}
+
+// ---- splash rings (jumps, swimming strokes) ----
+#define NSPL 8
+uniform vec4 uSplash[NSPL];
+float splashField(vec2 xz, out vec2 grad, out float foamS) {
+  float h = 0.0;
+  grad = vec2(0.0);
+  foamS = 0.0;
+  for (int i = 0; i < NSPL; i++) {
+    vec4 s = uSplash[i];
+    float age = uTime - s.z;
+    if (s.w <= 0.0 || age < 0.0 || age > 7.0) continue;
+    vec2 d = xz - s.xy;
+    float r = length(d) + 1e-4;
+    float front = age * (0.9 + 0.5 * s.w);
+    float wd = 0.3 + age * 0.3;
+    float env = exp(-pow((r - front) / wd, 2.0)) * s.w * exp(-age * 0.5) / (1.0 + r * 0.5);
+    float k = 8.0;
+    float ph = k * (r - age * 1.7);
+    h += env * 0.05 * sin(ph);
+    grad += (d / r) * env * 0.05 * k * cos(ph);
+    foamS += s.w * (1.0 - smoothstep(0.0, 0.35 + age * 0.45 * s.w, r)) * exp(-age * 0.7) * 1.4 + env * 0.35;
+  }
+  return h;
 }
 `;
 
@@ -157,12 +194,16 @@ void main() {
     disp.y += a * sin(th);
     disp.xz += B.z * a * A.xy * cos(th);
   }
-  float ph = shorePhase(xz, terr);
-  ShoreP s = shoreParams(xz, terr, ph);
-  float sh = shoreSurface(fract(ph), s);
+  float sh = 0.0, eta = 0.0, sw = 0.0;
+  if (hasShore(terr)) {
+    Shore s = shoreAt(xz, terr);
+    sh = s.h; eta = s.eta; sw = s.w;
+  }
+  vec2 sg; float sf;
+  sh += splashField(xz, sg, sf);
   disp.xz *= smoothstep(0.0, 2.0, D);
   vec3 wp = vec3(xz.x + disp.x, disp.y + sh, xz.y + disp.z);
-  vCrest = clamp((disp.y + s.A * (shapeFn(fract(ph), s.sharp, s.front) - s.mean) * (1.0 - s.w)) / 0.35, -1.0, 1.0);
+  vCrest = clamp((disp.y + eta * (1.0 - sw)) / 0.35, -1.0, 1.0);
   vWorld = wp;
   vXZ = xz;
   vec4 mv = viewMatrix * vec4(wp, 1.0);
@@ -241,22 +282,28 @@ void main() {
   }
 
   // ---- shore waves ----
-  float ph = shorePhase(xz, terr);
-  ShoreP sp = shoreParams(xz, terr, ph);
-  float th = fract(ph);
-  const float e = 0.004;
-  float dh = (shoreSurface(fract(th + e), sp) - shoreSurface(fract(th - e + 1.0), sp)) / (2.0 * e);
-  float eps = 0.8;
-  float tx1 = terrainAt(xz + vec2(eps, 0.0)).z, tx0 = terrainAt(xz - vec2(eps, 0.0)).z;
-  float tz1 = terrainAt(xz + vec2(0.0, eps)).z, tz0 = terrainAt(xz - vec2(0.0, eps)).z;
-  vec2 dtau = vec2(tx1 - tx0, tz1 - tz0) / (2.0 * eps);
-  vec2 gShore = dh * dtau / uShore.x;
+  vec2 gShore = vec2(0.0);
+  float brkF = 0.0, swF = 0.0, swW = 0.0;
+  if (hasShore(terr)) {
+    Shore sp = shoreAt(xz, terr);
+    const float e = 0.12;
+    gShore = vec2(shoreHeight(xz + vec2(e, 0.0)) - sp.h, shoreHeight(xz + vec2(0.0, e)) - sp.h) / e;
+    float tA = sp.a.th, tB = sp.b.th;
+    brkF = sp.a.brk * (exp(-tA * 6.0) * 0.95 + exp(-tA * 1.7) * 0.5 + smoothstep(0.93, 1.0, tA) * 0.6) * min(sp.a.amp, 1.3)
+         + sp.b.brk * (exp(-tB * 6.0) * 0.95 + exp(-tB * 1.7) * 0.5 + smoothstep(0.93, 1.0, tB) * 0.6) * min(sp.b.amp, 1.3) * 0.8;
+    swF = sp.w * max(exp(-tA * 2.6), exp(-tB * 2.6) * 0.8) * 0.85;
+    brkF *= terr.w; swF *= terr.w;
+    swW = sp.w;
+  }
+  vec2 gSpl; float foamSpl;
+  splashField(xz, gSpl, foamSpl);
+  gShore += gSpl;
 
   // ---- small ripples (GPU-animated dispersive texture) ----
   vec4 r1 = texture2D(uRipple, xz / uRipTile);
   mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
   vec4 r2 = texture2D(uRipple, rot * xz / (uRipTile * 2.7) + vec2(0.31, 0.77));
-  float ripAmt = mix(1.0, 0.45, sp.w);
+  float ripAmt = mix(1.0, 0.45, swW);
   vec2 sRip = (r1.xy + r2.xy * 0.55) * ripAmt;
   float varRip = (max(r1.z - dot(r1.xy, r1.xy), 0.0) + 0.3 * max(r2.z - dot(r2.xy, r2.xy), 0.0)) * ripAmt;
 
@@ -329,14 +376,30 @@ void main() {
   float fB = texture2D(uFoamTex, mat2(0.6, 0.8, -0.8, 0.6) * xz * 0.057 + vec2(uTime * 0.004, -uTime * 0.009)).g;
   float pattern = clamp(fA * 0.62 + fB * 0.55 - 0.05, 0.0, 1.0);
   float edge = 1.0 - smoothstep(0.0, 0.32 + 0.25 * fB, vthick);
+  edge *= mix(1.0, 0.3 + 0.4 * fA, smoothstep(1.2, 3.5, D));
   float J = (1.0 - jxx) * (1.0 - jzz) - jxz * jxz;
   float caps = smoothstep(0.66, 0.3, J) * smoothstep(3.0, 9.0, D) * 0.8;
-  float brkF = sp.brk * (exp(-th * 6.0) * 0.95 + exp(-th * 1.7) * 0.5 + smoothstep(0.93, 1.0, th) * 0.6) * sp.group;
-  float swF = sp.w * exp(-th * 2.6) * 0.85;
-  float shoreF = (brkF + swF) * sp.beach;
-  float cover = clamp(edge * 0.85 + caps + shoreF, 0.0, 1.0);
+  float shoreF = brkF + swF;
+  float cover = clamp(edge * 0.85 + caps + shoreF + foamSpl, 0.0, 1.0);
   float foam = clamp((pattern - (1.0 - cover)) / 0.22, 0.0, 1.0);
   float fshade = 0.78 + 0.22 * clamp(fA * 0.8 + fB * 0.6, 0.0, 1.0);
+  if (!gl_FrontFacing) {
+    // ---- seen from under water: Snell's window, total internal reflection, refracted sun ----
+    float cosI = clamp(dot(V, -N), 0.0, 1.0);
+    float sinT = 1.333 * sqrt(max(1.0 - cosI * cosI, 0.0));
+    float window = 1.0 - smoothstep(0.82, 1.0, sinT);
+    float Ft = 1.0 - (0.02 + 0.98 * pow(1.0 - cosI, 5.0));
+    vec3 above = texture2D(uRefrTex, suv - Nv.xy * 0.08).rgb;
+    vec3 Ld = refract(-L, vec3(0.0, 1.0, 0.0), 0.75);
+    float sg = max(dot(V, Ld), 0.0);
+    vec3 sunGlow = sunL * (pow(sg, 900.0) * 40.0 + pow(sg, 24.0) * 0.5) * shadow;
+    vec3 tir = uScatter * (uSkyAmb + sunL * max(L.y, 0.0) * 0.3) * 2.6;
+    vec3 colB = mix(tir, above * Ft + sunGlow, window);
+    vec3 foamB = (uSkyAmb * 0.9 + sunL * 0.15 * shadow) * 0.85;
+    colB = mix(colB, foamB, foam * 0.8);
+    gl_FragColor = vec4(colB, 1.0);
+    return;
+  }
   vec3 foamCol = vec3(0.9, 0.93, 0.95) * fshade * (sunL * max(dot(Nm, L), 0.0) * shadow / PI + uSkyAmb);
   // thin foam lets the water colour through
   col = mix(col, foamCol, foam * mix(0.7, 0.95, cover));
@@ -452,6 +515,33 @@ function shapeFn(th, sharp, front) {
   return Math.pow(Math.max(0.5 + 0.5 * Math.cos(2 * Math.PI * u), 0), sharp);
 }
 const mix = (a, b, t) => a + (b - a) * t;
+const clamp01 = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function shoreTrainCPU(x, terr, t, T, kx, ampK, idx, base) {
+  const D = -terr[0];
+  const wig = 0.17 * (vnoise(x * 0.027 + idx * 13.1, 2.3 + idx) - 0.5) + 0.05 * Math.sin(x * 0.083 + idx * 2.0);
+  const ph = (t + terr[2]) / T + x * kx + wig;
+  const th = fract(ph);
+  const prof = 0.35 + 1.3 * vnoise(x * 0.032 + idx * 31.7, ph * 0.8 + idx * 5.0);
+  const group = 0.72 + 0.28 * Math.sin((ph * 2 * Math.PI) / 4.7 + idx * 1.7);
+  const amp = group * prof;
+  const H0 = base * ampK * amp * terr[3];
+  const shoal = Math.pow(clamp01(6 / Math.max(D, 0.25), 1, 2), 0.3);
+  let A = H0 * shoal * (1 - smoothstep(6, 16, D));
+  const Db = 0.5 + 2.6 * H0 * shoal;
+  const brk = 1 - smoothstep(Db * 0.75, Db * 1.25, D);
+  A = mix(A, Math.min(A, 0.36 * Math.max(D, 0) + 0.04), brk);
+  const sharp = mix(1.3, 3.2, smoothstep(5, 1.2, D));
+  const front = mix(0.42, 0.13, smoothstep(5, 1, D));
+  const mean = 1 / Math.sqrt(Math.PI * (sharp + 0.25));
+  const R = (0.08 + 0.22 * amp * ampK) * terr[3];
+  return { th, ph, eta: A * (shapeFn(th, sharp, front) - mean), R };
+}
+function swashCPU(th, R, beach) {
+  const Smin = -0.07 * beach, rise = 0.07;
+  if (th < rise) return mix(Smin, R, smoothstep(0, rise, th));
+  return Smin + (R - Smin) * Math.exp(-(th - rise) * 3) * (1 - smoothstep(0.8, 1, th));
+}
 
 export class Ocean {
   constructor(renderer, AP, heightTex, heightData, pier) {
@@ -460,7 +550,9 @@ export class Ocean {
     this.hdata = heightData;
     this.waves = makeWaves();
     this.ripples = makeRipples();
-    this.shore = new THREE.Vector4(8.5, 0.3, 0, 0);
+    this.shore = new THREE.Vector4(8.5, 0.3, 11.3, 0.6);
+    this.splashes = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -100, 0));
+    this.splashIdx = 0;
     this.ripTile = 5.0;
 
     // animated ripple slope texture
@@ -512,12 +604,14 @@ export class Ocean {
       uDeckY: { value: pier.deckY - 0.15 },
       uSkyZenith: { value: new THREE.Color() },
       uSkyHorizon: { value: new THREE.Color() },
+      uSplash: { value: this.splashes },
     };
     this.material = new THREE.ShaderMaterial({
       name: 'Ocean',
       uniforms: this.uniforms,
       vertexShader: VERT,
       fragmentShader: FRAG.replace('APPARS', AP.parsGLSL),
+      side: THREE.DoubleSide,
     });
     // surf line per heightmap column (for audio): z of the breaking zone and wave travel time there
     this.surf = new Float32Array(HMAP.w * 2);
@@ -554,14 +648,20 @@ export class Ocean {
     this.rippleQuad.render(this.renderer, this.rippleRT);
   }
 
+  addSplash(x, z, strength, time) {
+    this.splashes[this.splashIdx].set(x, z, time, strength);
+    this.splashIdx = (this.splashIdx + 1) % this.splashes.length;
+  }
+
   surfInfo(x, z, t) {
     const i = Math.max(0, Math.min(HMAP.w - 1, Math.floor((x - HMAP.x0) / HMAP.cell)));
     const zb = this.surf[i * 2], tb = this.surf[i * 2 + 1];
-    const ph = (t + tb) / this.shore.x + vnoise(x * 0.011, 3.7) * 0.9;
+    const wig = 0.17 * (vnoise(x * 0.027, 2.3) - 0.5) + 0.05 * Math.sin(x * 0.083);
+    const ph = (t + tb) / this.shore.x + x * 0.0042 + wig;
     return { phase: fract(ph), dist: Math.abs(z - zb) };
   }
 
-  // CPU water height (used for floating objects & walking in shallow water)
+  // CPU water height (floating objects, swimming camera) – mirrors the vertex shader (without splash rings)
   heightAt(x, z, t) {
     const terr = sampleHeightData(this.hdata, x, z);
     const D = -terr[0];
@@ -570,22 +670,13 @@ export class Ocean {
       const dep = smoothstep(0.04 * w.lambda, 0.4 * w.lambda, D);
       y += w.A * dep * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
     }
-    const ph = (t + terr[2]) / this.shore.x + vnoise(x * 0.011, 3.7) * 0.9;
-    const th = fract(ph);
-    const beach = terr[3];
-    const n2 = vnoise(x * 0.0045 + 11.0, 1.3);
-    const group = 0.7 + 0.3 * Math.sin((ph * 2 * Math.PI) / 4.7 + n2 * 6.0);
-    const H0 = this.shore.y * group * (0.75 + 0.5 * n2) * beach;
-    const shoal = Math.pow(Math.min(Math.max(6.0 / Math.max(D, 0.25), 1), 2), 0.3);
-    const fadeDeep = 1 - smoothstep(6, 16, D);
-    const Db = 0.9 + 0.7 * group;
-    const brk = 1 - smoothstep(Db * 0.7, Db * 1.3, D);
-    let A = H0 * shoal * fadeDeep;
-    A = mix(A, Math.min(A, 0.36 * Math.max(D, 0) + 0.04), brk);
-    const sharp = mix(1.3, 3.2, smoothstep(5.0, 1.2, D));
-    const front = mix(0.42, 0.13, smoothstep(5.0, 1.0, D));
-    const mean = 1 / Math.sqrt(Math.PI * (sharp + 0.25));
-    const eta = A * (shapeFn(th, sharp, front) - mean);
-    return y + eta;
+    if (terr[3] > 0.001 && terr[0] > -16) {
+      const a = shoreTrainCPU(x, terr, t, this.shore.x, 0.0042, 1, 0, this.shore.y);
+      const b = shoreTrainCPU(x, terr, t, this.shore.z, -0.0031, this.shore.w, 1, this.shore.y);
+      const w = smoothstep(0.7, -0.05, D);
+      const sw = Math.max(swashCPU(a.th, a.R, terr[3]), swashCPU(b.th, b.R, terr[3]));
+      y += mix(a.eta + b.eta, sw, w);
+    }
+    return y;
   }
 }
