@@ -288,7 +288,7 @@ export function buildPier({ planks, models, AP, ocean }) {
     }
   }
   {
-    for (const [x, z, ry] of [[-4.5, P.head.z0 + 0.9, Math.PI], [-1.2, P.head.z0 + 0.9, Math.PI], [P.head.x1 - 0.9, -60.2, Math.PI / 2]]) {
+    for (const [x, z, ry] of [[-4.5, P.head.z0 + 0.9, Math.PI], [-1.2, P.head.z0 + 0.9, Math.PI], [P.head.x1 - 0.9, -58.3, Math.PI / 2]]) {
       const b = makeBench();
       b.position.set(x, P.deckY, z);
       b.rotation.y = ry;

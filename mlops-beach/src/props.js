@@ -398,7 +398,7 @@ export function buildProps({ models, AP, ocean, planks }) {
     // rescue board leaning on a leg
     const board = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 2.2, 6, 12), red);
     board.scale.z = 0.25;
-    board.position.set(-1.62, 1.3, -1.72);
+    board.position.set(-1.62, 1.12, -1.72);
     board.rotation.set(0.1, 0.4, 0.25);
     t.add(board);
     t.position.set(x, gy, z);
@@ -417,7 +417,7 @@ export function buildProps({ models, AP, ocean, planks }) {
   function umbrella(px, pz, scheme, tilt) {
     const g = new THREE.Group();
     const gy = terrainHeight(px, pz);
-    const R = 1.25, Hc = 0.38, ribs = 8, rings = 6, sub = 4;
+    const R = 1.25, Hc = 0.38, ribs = 8, rings = 10, sub = 5;
     const pos = [], col = [], idx = [];
     const c1 = new THREE.Color(scheme[0]), c2 = new THREE.Color(scheme[1]);
     pos.push(0, Hc, 0); col.push(1, 1, 1);
@@ -459,13 +459,14 @@ export function buildProps({ models, AP, ocean, planks }) {
     cg.setIndex(idx);
     cg.computeVertexNormals();
     const canopy = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
-    canopy.position.y = 2.15;
+    // canopy edge ~2 m above the sand (pole is planted 0.35 m deep)
+    canopy.position.y = 2.6;
     g.add(canopy);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.9, 8), new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.4, metalness: 0.5 }));
-    pole.position.y = 1.0;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 3.35, 8), new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.4, metalness: 0.5 }));
+    pole.position.y = 1.0 + 0.225;
     g.add(pole);
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
-    top.position.y = 2.15 + Hc + 0.02;
+    top.position.y = 2.6 + Hc + 0.02;
     g.add(top);
     g.position.set(px, gy - 0.35, pz);
     g.rotation.set(tilt[0], rnd() * 6.28, tilt[1]);
