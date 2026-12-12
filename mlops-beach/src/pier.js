@@ -132,8 +132,9 @@ const RUST_BUMP = /* glsl */ `
 }
 `;
 
-// Hut sign: sun-bleached white board, Aegean-blue lettering, Greek key (meander) borders and two small flags.
-function drawWelcomeSign(g, w, h) {
+// Hut sign: sun-bleached white board, Aegean-blue lettering (Greek on top, English below),
+// Greek key (meander) borders and two small flags.
+function drawHutSign(g, w, h) {
   const blue = '#0d5eaf', white = '#f5f2ea';
   const rnd = mulberry32(7);
   g.fillStyle = white; g.fillRect(0, 0, w, h);
@@ -165,12 +166,14 @@ function drawWelcomeSign(g, w, h) {
     return Math.min(m, maxW);
   };
   g.fillStyle = blue; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fontStretch = 'condensed'; // where the font has a condensed face the long Greek line stays big
   g.letterSpacing = '4px';
-  fit('ΚΑΛΩΣ ΗΡΘΑΤΕ ΣΤΗΝ ΚΡΗΤΗ', 'bold', 132, w - 230);
-  g.fillText('ΚΑΛΩΣ ΗΡΘΑΤΕ ΣΤΗΝ ΚΡΗΤΗ', w / 2, h * 0.405);
-  g.letterSpacing = '16px';
-  const tw = fit('WELCOME TO CRETE', '600', 60, w * 0.55);
-  g.fillText('WELCOME TO CRETE', w / 2 + 8, h * 0.648);
+  fit('ΕΒΔΟΜΑΔΑ ΓΚΑΡΑΖ · ΧΕΙΜΩΝΑΣ 2026', 'bold', 132, w - 230);
+  g.fillText('ΕΒΔΟΜΑΔΑ ΓΚΑΡΑΖ · ΧΕΙΜΩΝΑΣ 2026', w / 2, h * 0.405);
+  g.fontStretch = 'normal';
+  g.letterSpacing = '12px';
+  const tw = fit('GARAGE WEEK WINTER 2026', '600', 60, w * 0.6);
+  g.fillText('GARAGE WEEK WINTER 2026', w / 2 + 6, h * 0.648);
   const flag = (x, y, fh) => {
     const fw = fh * 1.5, sh = fh / 9, c = sh * 5;
     for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ffffff' : blue; g.fillRect(x, y + i * sh, fw, sh + 0.6); }
@@ -412,7 +415,7 @@ export function buildPier({ planks, models, AP, ocean }) {
     group.add(lb);
   }
 
-  // hut on the head (north-east corner); welcome sign on brackets in front of the eave
+  // hut on the head (north-east corner); event sign on brackets in front of the eave
   {
     const hut = new THREE.Group();
     const paint = new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.85 });
@@ -469,7 +472,7 @@ export function buildPier({ planks, models, AP, ocean }) {
     const board = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.12, signH + 0.12, 0.06), trim);
     board.position.set(0, sy, sz);
     hut.add(board);
-    const signTex = canvasTexture(2048, 420, drawWelcomeSign, { repeat: false, aniso: 16 });
+    const signTex = canvasTexture(2048, 420, drawHutSign, { repeat: false, aniso: 16 });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5 }));
     face.position.set(0, sy, sz - 0.031);
     face.rotation.y = Math.PI;

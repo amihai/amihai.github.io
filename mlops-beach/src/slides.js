@@ -24,7 +24,7 @@ export const SLIDES = [
       'Hand-offs between data science, engineering and ops create <b>friction</b>',
       '<b>Reproducibility, auditability and cost</b> have to be designed in',
     ],
-    pos: [-31, null, 36], look: [-46, 2.2, -8], sun: 28,
+    pos: [-31, null, 36], look: [-35.6, 2.2, -7.8], sun: 28,
     path: [[-24.5, 56], [-27.5, 46]],
   },
   {
@@ -47,7 +47,7 @@ export const SLIDES = [
       'Track <b>lineage</b> from raw data to every prediction',
     ],
     chips: ['DVC', 'lakeFS', 'Feast', 'Great Expectations'],
-    pos: [0.35, 'low', 5.2], look: [0.2, 0.75, -40], sun: 23,
+    pos: [0.35, 'low', 5.2], look: [-15.4, 0.75, -37], sun: 23,
     path: [[-8, 6.6, 'low'], [-3.6, 5.3, 'low']],
   },
   {
@@ -110,7 +110,7 @@ export const SLIDES = [
       'Autoscale on CPU/GPU, optimize with <b>ONNX / TensorRT</b>',
     ],
     chips: ['KServe', 'Triton', 'BentoML', 'Ray Serve'],
-    pos: [6.5, null, -70.6], look: [-240, 10, -540], sun: 15, duration: 8.5,
+    pos: [6.5, null, -70.6], look: [-121, 10, -595], sun: 15, duration: 8.5,
     path: [[0.6, -27], [0.9, -44], [1.0, -48.5], [1.5, -52.5], [3.8, -56.2], [5.8, -59.2], [6.2, -62.6], [6.2, -66.2], [6.4, -68.6]],
   },
   {
@@ -123,7 +123,7 @@ export const SLIDES = [
       '<b>Alert, explain</b> and trigger retraining automatically',
     ],
     chips: ['Evidently', 'Prometheus', 'Grafana', 'WhyLabs'],
-    pos: [6.6, null, -57.4], look: [190, 13, -72], sun: 12,
+    pos: [6.6, null, -57.4], look: [169.8, 13, -146.6], sun: 12,
     path: [[6.2, -66.4], [6.2, -62.2], [6.5, -60]],
   },
   {

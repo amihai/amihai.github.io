@@ -287,20 +287,19 @@ export function buildProps({ models, AP, ocean, planks }) {
   const rnd = mulberry32(99);
   const colliders = [];
   const surfaces = [];
+  const walls = [];
   const floaters = [];
   const animated = [];
 
-  // ---------------- lifeguard tower ----------------
+  // ---------------- lifeguard tower (open platform under a shade canopy) ----------------
   {
     const t = new THREE.Group();
     const { x, z } = SPOTS.lifeguard;
     const gy = terrainHeight(x, z);
     const H = 2.5;
     const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(2.6, 2.55, 2.45), roughness: 0.8, map: planks.diff, normalMap: planks.nor });
-    const blue = new THREE.MeshStandardMaterial({ color: 0x6fb7c4, roughness: 0.75 });
     const red = new THREE.MeshStandardMaterial({ color: 0xc8372d, roughness: 0.7 });
     const white = new THREE.MeshStandardMaterial({ color: 0xf1eee6, roughness: 0.7 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x0a1014, roughness: 0.05 });
     for (const [lx, lz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, H + 0.8, 0.16), wood);
       leg.position.set(lx, (H + 0.8) / 2 - 0.8, lz);
@@ -318,60 +317,96 @@ export function buildProps({ models, AP, ocean, planks }) {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 4.2), wood);
     deck.position.set(0, H, -0.3);
     t.add(deck);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.0, 2.4), blue);
-    cab.position.set(0, H + 1.06, 0.3);
-    t.add(cab);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 3.2), red);
-    roof.position.set(0, H + 2.2, 0.15);
-    roof.rotation.x = 0.08;
+    const deckTop = H + 0.06;
+    // shade canopy on four posts over the seating area; it slopes back so the view of the sea stays open
+    const cx = 1.62, cz0 = -2.15, cz1 = 0.75, slope = 0.09;
+    const capAt = (lz) => H + 2.35 - (lz - cz0) * Math.tan(slope);
+    for (const px of [-cx, cx]) {
+      for (const pz of [cz0, cz1]) {
+        const len = capAt(pz) - deckTop;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, len, 0.1), white);
+        post.position.set(px, deckTop + len / 2, pz);
+        t.add(post);
+        colliders.push({ x: x + px, z: z + pz, r: 0.09, yMin: gy + H - 0.3, yTop: gy + capAt(pz) });
+      }
+    }
+    for (const pz of [cz0, cz1]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2 * cx + 0.18, 0.12, 0.1), white);
+      beam.position.set(0, capAt(pz) - 0.06, pz);
+      t.add(beam);
+    }
+    for (const px of [-cx, cx]) {
+      const run = cz1 - cz0;
+      const rafter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, run / Math.cos(slope)), white);
+      rafter.position.set(px, capAt((cz0 + cz1) / 2) - 0.05, (cz0 + cz1) / 2);
+      rafter.rotation.x = slope;
+      t.add(rafter);
+    }
+    const zm = (cz0 + cz1) / 2, roofLen = cz1 - cz0 + 0.9, roofT = 0.07;
+    // painted plank sheet: red on top, white underneath and on the edges
+    const roofTex = (tex, rx, ry) => { const c = tex.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+    const roofTop = new THREE.MeshStandardMaterial({ color: 0xd0473a, roughness: 0.62, map: roofTex(planks.diff, 1.2, 1.6), normalMap: roofTex(planks.nor, 1.2, 1.6) });
+    const roofUnder = new THREE.MeshStandardMaterial({ color: new THREE.Color(2.4, 2.36, 2.28), roughness: 0.75, map: roofTex(planks.diff, 1.2, 1.6), normalMap: roofTex(planks.nor, 1.2, 1.6) });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2 * cx + 0.6, roofT, roofLen / Math.cos(slope)), [white, white, roofTop, roofUnder, white, white]);
+    roof.position.set(0, capAt(zm) + roofT / (2 * Math.cos(slope)), zm);
+    roof.rotation.x = slope;
     t.add(roof);
-    const win = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 0.05), glass);
-    win.position.set(0, H + 1.4, -0.92);
-    t.add(win);
-    for (const s of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 1.6), glass);
-      sw.position.set(s * 1.31, H + 1.4, 0.3);
-      t.add(sw);
-    }
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.75, 0.05), white);
-    door.position.set(-0.5, H + 0.95, 1.52);
-    t.add(door);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb8b8b8, metalness: 0.9, roughness: 0.3 }));
-    knob.position.set(-0.2, H + 0.95, 1.56);
-    t.add(knob);
-    const bwin = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.05), glass);
-    bwin.position.set(0.6, H + 1.4, 1.52);
-    t.add(bwin);
-    for (const [px, py, pz, sx, sy, sz] of [[0, H + 2.13, 0.3, 2.7, 0.06, 2.5], [-1.31, H + 1.06, 0.3, 0.06, 2.0, 0.08], [1.31, H + 1.06, 0.3, 0.06, 2.0, 0.08]]) {
-      const tr2 = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), white);
-      tr2.position.set(px, py, pz);
-      t.add(tr2);
-    }
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.18, 2.44), white);
-    stripe.position.set(0, H + 0.62, 0.3);
-    t.add(stripe);
+    // LIFEGUARD board under the front edge of the canopy (faces the sea)
     const signTex = canvasTexture(512, 128, (g, w, h) => {
       g.fillStyle = '#f1eee6'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#c8372d'; g.fillRect(14, 30, 68, 68);
       g.fillStyle = '#fff'; g.fillRect(40, 38, 16, 52); g.fillRect(22, 56, 52, 16);
       g.fillStyle = '#c8372d'; g.font = 'bold 64px Helvetica, Arial'; g.textBaseline = 'middle'; g.fillText('LIFEGUARD', 100, 66);
     });
+    const signY = capAt(cz0) - 0.345;
+    const signBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.66, 0.05), white);
+    signBack.position.set(0, signY, cz0 - 0.08);
+    t.add(signBack);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 }));
-    sign.position.set(0, H + 2.48, -1.42);
+    sign.position.set(0, signY, cz0 - 0.106);
     sign.rotation.y = Math.PI;
     t.add(sign);
-    const signBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.66, 0.05), white);
-    signBack.position.set(0, H + 2.48, -1.39);
-    t.add(signBack);
-    // front railing
-    for (let i = 0; i <= 6; i++) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), white);
-      p.position.set(-1.65 + i * 0.55, H + 0.5, -2.35);
-      t.add(p);
+    // railings on three sides (opening at the back for the ramp)
+    const railSeg = (x0, z0, x1, z1) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(1, Math.round(len / 0.55));
+      for (let i = 0; i <= n; i++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), white);
+        p.position.set(lerp(x0, x1, i / n), deckTop + 0.45, lerp(z0, z1, i / n));
+        t.add(p);
+      }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0) + 0.08, 0.06, Math.abs(z1 - z0) + 0.08), white);
+      top.position.set((x0 + x1) / 2, deckTop + 0.9, (z0 + z1) / 2);
+      t.add(top);
+      const mid = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0) + 0.04, 0.04, Math.abs(z1 - z0) + 0.04), white);
+      mid.position.set((x0 + x1) / 2, deckTop + 0.45, (z0 + z1) / 2);
+      t.add(mid);
+      walls.push({ x0: x + x0, z0: z + z0, x1: x + x1, z1: z + z1, yMin: gy + H - 0.3, yMax: gy + H + 1.2 });
+    };
+    railSeg(-1.65, -2.35, 1.65, -2.35);
+    railSeg(-1.65, -2.35, -1.65, 1.75);
+    railSeg(1.65, -2.35, 1.65, 1.75);
+    railSeg(-1.65, 1.75, -0.62, 1.75);
+    railSeg(0.62, 1.75, 1.65, 1.75);
+    // bench on the right, facing the sea
+    const bench = makeBench();
+    bench.position.set(0.62, deckTop, -0.95);
+    bench.rotation.y = Math.PI;
+    t.add(bench);
+    colliders.push({ box: { x0: x + 0.62 - 0.92, x1: x + 0.62 + 0.92, z0: z - 0.95 - 0.2, z1: z - 0.95 + 0.4 }, yMin: gy + H - 0.3, yTop: gy + deckTop + 1 });
+    // life ring on a peg, outside the right back post (next to the bench)
+    if (models.lifebuoy) {
+      const peg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.035), white);
+      peg.position.set(cx + 0.1, deckTop + 1.83, cz1);
+      t.add(peg);
+      const lb = models.lifebuoy.clone(true);
+      lb.rotation.set(0, 0, Math.PI / 2);
+      lb.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(lb);
+      const c = bb.getCenter(new THREE.Vector3());
+      lb.position.set(cx + 0.075 - bb.min.x, deckTop + 1.84 - bb.max.y, cz1 - c.z);
+      t.add(lb);
     }
-    const tr = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 0.08), white);
-    tr.position.set(0, H + 0.95, -2.35);
-    t.add(tr);
     // ramp down to the sand (landward)
     const rampLen = 5.2;
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, rampLen), wood);
@@ -379,12 +414,13 @@ export function buildProps({ models, AP, ocean, planks }) {
     ramp.position.set(0, (H + endY) / 2, 1.5 + rampLen * 0.47);
     ramp.rotation.x = Math.atan2(H - endY, rampLen * 0.95);
     t.add(ramp);
-    // flag
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8), white);
-    pole.position.set(1.4, H + 2.6, 1.3);
+    // flag on a pole standing on the platform, behind the canopy
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, H + 4.2 - deckTop, 8), white);
+    pole.position.set(1.4, (deckTop + H + 4.2) / 2, 1.45);
     t.add(pole);
+    colliders.push({ x: x + 1.4, z: z + 1.45, r: 0.05, yMin: gy + H - 0.3, yTop: gy + H + 4.2 });
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6, 10, 6), new THREE.MeshStandardMaterial({ color: 0xd8b21c, side: THREE.DoubleSide, roughness: 0.8 }));
-    flag.position.set(1.4 + 0.45, H + 3.9, 1.3);
+    flag.position.set(1.4 + 0.45, H + 3.9, 1.45);
     t.add(flag);
     animated.push((time) => {
       const p = flag.geometry.attributes.position;
@@ -905,5 +941,5 @@ export function buildProps({ models, AP, ocean, planks }) {
     for (const fn of animated) fn(time, AP);
   }
 
-  return { group, update, colliders, surfaces };
+  return { group, update, colliders, surfaces, walls };
 }

@@ -342,8 +342,15 @@ void main() {
   float F = 0.02 + (Fmax - 0.02) * pow(1.0 - NdotV, 5.0);
   vec4 rc = uReflMatrix * vec4(P.x, 0.0, P.z, 1.0);
   vec2 ruv = rc.xy / rc.w + Nv.xy * vec2(0.022, 0.04) / (1.0 + dist * 0.015);
-  float rlod = clamp(log2(1.0 + alpha * 30.0 + dist * 0.002) + 0.5, 0.0, 5.0);
-  vec3 refl = textureLod(uReflTex, ruv, rlod).rgb;
+  // glossy blur as an anisotropic footprint: sharp across, stretched vertically at grazing angles (how rough water
+  // smears reflections). Isotropic coarse mips here made distant reflections into detached blobs that popped
+  // whenever the camera moved a little.
+  vec2 rts = vec2(textureSize(uReflTex, 0));
+  float rblur = exp2(clamp(log2(1.0 + alpha * 30.0) + 0.5, 0.0, 5.0));
+  float rgraze = 1.0 - smoothstep(0.02, 0.3, V.y);
+  vec2 rdx = vec2(rblur * mix(1.0, 0.25, rgraze) / rts.x, 0.0);
+  vec2 rdy = vec2(0.0, rblur * (1.0 + 3.0 * rgraze) / rts.y);
+  vec3 refl = textureGrad(uReflTex, ruv, rdx, rdy).rgb;
   // statistically, tilted facets reflect sky higher above the horizon (bluer) -> distinct sea horizon
   vec3 Rr = reflect(-V, N);
   float el = clamp(Rr.y + 0.9 * alpha + 0.03, 0.0, 1.0);

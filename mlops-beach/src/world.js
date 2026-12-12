@@ -49,6 +49,7 @@ export class World {
     let contact = null;
     for (const c of this.colliders) {
       if (feetY > c.yTop - 0.1) continue;
+      if (c.yMin !== undefined && feetY < c.yMin) continue; // e.g. furniture up on a platform
       if (c.box) {
         const cx = clamp(p.x, c.box.x0, c.box.x1), cz = clamp(p.z, c.box.z0, c.box.z1);
         const dx = p.x - cx, dz = p.z - cz;

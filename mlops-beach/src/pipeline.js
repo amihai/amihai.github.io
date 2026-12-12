@@ -320,8 +320,10 @@ export class Pipeline {
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.FloatType);
     this.copyRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.LinearFilter });
     const rw = Math.max(2, Math.floor(W * this.reflScale)), rh = Math.max(2, Math.floor(H * this.reflScale));
+    // anti-aliased + anisotropically filtered: distant reflections stay stable while the camera moves
     this.reflRT = new THREE.WebGLRenderTarget(rw, rh, {
       type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: true,
+      samples: this.samples, anisotropy: this.r.capabilities.getMaxAnisotropy(),
     });
     this.bloomRTs = [];
     let bw = W, bh = H;

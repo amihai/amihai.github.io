@@ -171,7 +171,7 @@ async function init() {
   await nextFrame();
   pier = buildPier({ planks, models: { lamp, lifebuoy }, AP, ocean });
   scene.add(pier.group);
-  props = buildProps({ models: { boulder, driftwood, ship, buoy }, AP, ocean, planks });
+  props = buildProps({ models: { boulder, driftwood, ship, buoy, lifebuoy }, AP, ocean, planks });
   scene.add(props.group);
 
   setProgress(0.82, 'Planting palm trees…');
@@ -194,7 +194,7 @@ async function init() {
   AP.patchObject(scene);
   world.surfaces.push(...pier.surfaces, ...props.surfaces);
   world.colliders.push(...pier.colliders, ...props.colliders, ...veg.colliders);
-  world.walls.push(...pier.walls);
+  world.walls.push(...pier.walls, ...props.walls);
   world.ceilings.push(...pier.ceilings);
 
   pipeline = new Pipeline(renderer, { scene, camera, ocean, sky, sun, sunDirRef: AP.sunDir });
