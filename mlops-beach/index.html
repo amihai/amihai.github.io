@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  MLOps — a presentation inside a 3D beach world (three.js, WebGL2).
+  Keys: → / Space next · ← previous · Esc explore · P back to the presentation · F fullscreen · M sound · Q quality.
+  URL params: ?slide=N start slide · ?q=0|1|2 quality · ?noui hide the UI.
+  3D models & textures: Poly Haven (polyhaven.com), CC0. Everything else is procedural.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLOps — A Walk on the Beach</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl" tabindex="0"></canvas>
+
+  <!-- Loading screen -->
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="loader-kicker">A presentation in a 3D world</div>
+      <h1>MLOps<span>.</span></h1>
+      <div class="loader-bar"><div id="loader-fill"></div></div>
+      <div id="loader-status">Loading the beach…</div>
+    </div>
+  </div>
+
+  <!-- Slide panel -->
+  <section id="slide" class="panel layout-left" aria-live="polite">
+    <div class="kicker" id="slide-kicker"></div>
+    <h2 id="slide-title"></h2>
+    <p class="subtitle" id="slide-subtitle"></p>
+    <div id="slide-body"></div>
+  </section>
+
+  <!-- Presentation HUD -->
+  <nav id="hud">
+    <div class="hud-left">
+      <span class="brand">MLOps <em>· beach edition</em></span>
+    </div>
+    <div class="hud-center" id="progress"></div>
+    <div class="hud-right">
+      <button id="btn-explore" class="btn" title="Walk around freely (Esc)"><kbd>Esc</kbd> Explore</button>
+      <button id="btn-sound" class="btn icon" title="Sound (M)">🔊</button>
+      <button id="btn-quality" class="btn icon" title="Quality (Q)">HQ</button>
+      <button id="btn-fs" class="btn icon" title="Fullscreen (F)">⛶</button>
+    </div>
+  </nav>
+  <div id="hint">← → or Space to navigate · <kbd>Esc</kbd> to explore the world</div>
+
+  <!-- Explore HUD -->
+  <div id="explore-hud">
+    <div class="explore-top">
+      <span class="pill">Explore mode</span>
+      <span id="explore-help">Click to look around (<kbd>Esc</kbd> frees the mouse) · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>[</kbd><kbd>]</kbd> time of day</span>
+    </div>
+    <button id="btn-back" class="btn big">⟵ Back to presentation · slide <span id="back-slide">1</span> <kbd>P</kbd></button>
+    <div id="crosshair"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
