@@ -85,7 +85,8 @@ function applySun(elev) {
   const sc = ocean.uniforms.uScatter.value, amb = AP.skyAmbient, sl = AP.uniforms.apSunColor.value, sy = Math.max(AP.sunDir.y, 0) * 0.3;
   pipeline.uwFog.setRGB(sc.r * (amb.r + sl.r * sy), sc.g * (amb.g + sl.g * sy), sc.b * (amb.b + sl.b * sy)).multiplyScalar(3.2);
   const ab = AP.uniforms.apAbsorb.value;
-  pipeline.uwSigma.set(ab.x + 0.02, ab.y + 0.026, ab.z + 0.032);
+  // seen from under water the sea is very clear (red is still absorbed quickly)
+  pipeline.uwSigma.set(ab.x * 0.95, ab.y * 0.72, ab.z * 0.66);
   appliedSun = elev;
 }
 
@@ -201,12 +202,15 @@ async function init() {
   pipeline.fxScene = splashes.scene;
   resize();
   director = new Director(camera, world, SLIDES);
-  const onSplash = (x, y, z, strength, small) => {
+  // opts.noParticles: rings + sound only (splashes right at the lens would be huge blobs)
+  const onSplash = (x, y, z, strength, small, opts = {}) => {
     ocean.addSplash(x, z, strength, time);
-    splashes.emit(x, y, z, small ? strength * 0.35 : strength);
+    if (!opts.noParticles) splashes.emit(x, y, z, small ? strength * 0.35 : strength);
     audio.splash(small ? strength * 0.45 : strength);
   };
-  explore = new ExploreControls(camera, canvas, world, { ocean, ladder: pier.ladder, onSplash });
+  director.ocean = ocean;
+  director.onSplash = onSplash;
+  explore = new ExploreControls(camera, canvas, world, { ocean, ladders: pier.ladders, onSplash });
   const startSlide = params.has('slide') ? clamp(+params.get('slide') - 1, 0, SLIDES.length - 1) : 0;
   current = startSlide;
   sunElev = SLIDES[startSlide].sun;
@@ -308,6 +312,7 @@ function exitExplore() {
   const d = camera.position.distanceTo(director.viewOf(current).pos);
   director.index = current;
   director.sun = sunElev;
+  director.syncFromCamera();
   director.goTo(current, { fly: true, duration: clamp(1.6 + d / 30, 2, 5) });
 }
 
@@ -399,6 +404,16 @@ window.addEventListener('resize', () => { if (pipeline) resize(); });
 
 // ---------------- water: under-water state, lens drops, context hints ----------------
 let camWater = 0, wasUnder = false, wetT = 0;
+// Bigger near plane right at the surface: the lower part of the "lens" dips into the water (over-under view)
+function updateNearPlane() {
+  const cp = camera.position;
+  const h = cp.y < 4.5 ? Math.abs(cp.y - ocean.heightAt(cp.x, cp.z, time)) : 99;
+  const near = 0.15 + 0.13 * (1 - smoothstep(0.12, 0.5, h));
+  if (Math.abs(near - camera.near) > 1e-4) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+}
 function updateWaterState(dt) {
   const cp = camera.position;
   let under = false;
@@ -407,7 +422,7 @@ function updateWaterState(dt) {
     const e = 0.5;
     const sx = (ocean.heightAt(cp.x + e, cp.z, time) - camWater) / e;
     const sz = (ocean.heightAt(cp.x, cp.z + e, time) - camWater) / e;
-    under = cp.y < camWater;
+    under = cp.y < camWater + (wasUnder ? 0.01 : -0.01);
     pipeline.under.set(camWater, sx, sz, cp.y < camWater + 0.35 ? 1 : 0);
   } else {
     camWater = 0;
@@ -429,10 +444,9 @@ function updateContextHint() {
   let t = '';
   const p = explore.pos;
   if (explore.state === 'swim') {
-    const L = pier.ladder;
-    if (Math.hypot(p.x - L.x, p.z - L.z) < 1.6) t = '<kbd>Space</kbd> climb the ladder';
+    if (pier.ladders.some((L) => Math.hypot(p.x - L.x, p.z - L.z) < 1.6)) t = '<kbd>Space</kbd> climb the ladder';
     else if (Math.abs(p.x - 6.2) < 4.2 && p.z < -65 && p.z > -76.5) t = 'Face the dock · <kbd>Space</kbd> climb out';
-    else t = '<kbd>C</kbd> dive · <kbd>Space</kbd> swim up · swim to the ladder at the end of the pier';
+    else t = '<kbd>C</kbd> dive · <kbd>Space</kbd> swim up · swim to a ladder on the pier';
   } else if (explore.state === 'ground' && explore.feetY > 2.2 && Math.abs(p.x) < 10 && p.z < -10) {
     t = 'Walk into the railing + <kbd>Space</kbd> to jump into the sea';
   }
@@ -455,6 +469,7 @@ function loop(now) {
   AP.uniforms.apTime.value = time;
 
   if (mode === 'present') {
+    director.time = time;
     director.update(dt);
     sunElev = director.sun;
     if (director.moving) updateProgress();
@@ -462,6 +477,7 @@ function loop(now) {
     explore.update(dt, time);
     updateContextHint();
   }
+  updateNearPlane();
 
   if (Math.abs(sunElev - appliedSun) > 0.01) applySun(sunElev);
   envFrame++;
@@ -504,6 +520,6 @@ init().catch((e) => {
 });
 
 // debug helpers
-window.__beach = { get scene() { return scene; }, get camera() { return camera; }, get explore() { return explore; }, get world() { return world; }, get director() { return director; }, go: (i) => go(i), enterExplore, exitExplore, setSun: (e) => { sunElev = e; }, get pipeline() { return pipeline; },
+window.__beach = { get scene() { return scene; }, get camera() { return camera; }, get explore() { return explore; }, get world() { return world; }, get director() { return director; }, get ocean() { return ocean; }, get time() { return time; }, get pier() { return pier; }, go: (i) => go(i), enterExplore, exitExplore, setSun: (e) => { sunElev = e; }, get pipeline() { return pipeline; },
   place: (i) => { director.placeAt(i); current = i; sunElev = SLIDES[i].sun; hidePanel(); showPanel(i); updateProgress(); },
   view: (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); } };

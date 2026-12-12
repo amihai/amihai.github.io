@@ -289,9 +289,9 @@ void main() {
     const float e = 0.12;
     gShore = vec2(shoreHeight(xz + vec2(e, 0.0)) - sp.h, shoreHeight(xz + vec2(0.0, e)) - sp.h) / e;
     float tA = sp.a.th, tB = sp.b.th;
-    brkF = sp.a.brk * (exp(-tA * 6.0) * 0.95 + exp(-tA * 1.7) * 0.5 + smoothstep(0.93, 1.0, tA) * 0.6) * min(sp.a.amp, 1.3)
-         + sp.b.brk * (exp(-tB * 6.0) * 0.95 + exp(-tB * 1.7) * 0.5 + smoothstep(0.93, 1.0, tB) * 0.6) * min(sp.b.amp, 1.3) * 0.8;
-    swF = sp.w * max(exp(-tA * 2.6), exp(-tB * 2.6) * 0.8) * 0.85;
+    brkF = sp.a.brk * (exp(-tA * 6.0) * 0.95 + exp(-tA * 2.6) * 0.38 + smoothstep(0.93, 1.0, tA) * 0.6) * min(sp.a.amp, 1.3)
+         + sp.b.brk * (exp(-tB * 6.0) * 0.95 + exp(-tB * 2.6) * 0.38 + smoothstep(0.93, 1.0, tB) * 0.6) * min(sp.b.amp, 1.3) * 0.8;
+    swF = sp.w * max(exp(-tA * 3.2), exp(-tB * 3.2) * 0.8) * 0.85;
     brkF *= terr.w; swF *= terr.w;
     swW = sp.w;
   }
@@ -325,7 +325,8 @@ void main() {
   float sceneZ = linDepth(sc.a);
   if (sceneZ < vViewZ) { sc = sc0; sceneZ = sceneZ0; }
   float path = max(sceneZ - vViewZ, 0.0) * ratio;
-  float vthick = path0 * max(V.y, 0.02);
+  // contact foam: seen from right above the water (swimming) a grazing view would stretch it into bands
+  float vthick = path0 * max(V.y, mix(0.3, 0.02, smoothstep(0.3, 1.2, cameraPosition.y - P.y)));
 
   vec3 L = apSunDir;
   float shadow = pierShadow(P, L);
@@ -396,13 +397,15 @@ void main() {
     vec3 tir = uScatter * (uSkyAmb + sunL * max(L.y, 0.0) * 0.3) * 2.6;
     vec3 colB = mix(tir, above * Ft + sunGlow, window);
     vec3 foamB = (uSkyAmb * 0.9 + sunL * 0.15 * shadow) * 0.85;
-    colB = mix(colB, foamB, foam * 0.8);
+    // no contact foam from below (the depth-difference trick is meaningless from this side)
+    float foamU = clamp((pattern - (1.0 - clamp(caps + shoreF + foamSpl, 0.0, 1.0))) / 0.22, 0.0, 1.0);
+    colB = mix(colB, foamB, foamU * 0.8);
     gl_FragColor = vec4(colB, 1.0);
     return;
   }
   vec3 foamCol = vec3(0.9, 0.93, 0.95) * fshade * (sunL * max(dot(Nm, L), 0.0) * shadow / PI + uSkyAmb);
   // thin foam lets the water colour through
-  col = mix(col, foamCol, foam * mix(0.7, 0.95, cover));
+  col = mix(col, foamCol, foam * mix(0.55, 0.95, cover));
 
   col = apApply(col, P);
   gl_FragColor = vec4(col, 1.0);

@@ -32,7 +32,10 @@ export class Splashes {
           vType = aData.w;
           vA = aData.w > 0.5 ? (1.0 - t) * smoothstep(0.0, 0.15, t) * 0.32 : (1.0 - t * t) * 0.9;
           float size = aData.z * (aData.w > 0.5 ? (1.0 + t * 1.8) : 1.0);
-          gl_PointSize = clamp(size * uScale / -mv.z, 1.0, 400.0);
+          // no giant blobs right in front of the lens (droplets close by stay small)
+          float dz = -mv.z;
+          gl_PointSize = clamp(size * uScale / max(dz, 1.6) * (aData.w > 0.5 ? 1.0 : clamp(dz / 3.5, 0.4, 1.0)), 1.0, 400.0);
+          vA *= smoothstep(0.35, 1.1, dz);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `

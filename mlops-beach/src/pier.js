@@ -9,6 +9,7 @@ export const PIER = {
   stairs: { x0: -5.2, x1: -1.6, z0: 14.4, z1: 16.0 },
   dock: { x0: 3.4, x1: 9.0, z0: -75, z1: -66.4, y: 0.45 },
   gangway: { x: 6.2, zTop: -62, zBottom: -66.4, halfWidth: 0.55 },
+  walkLadderZ: -14.2,
 };
 
 // Instanced wood: texture coordinates from the real (scaled) local position, grain along the longest axis.
@@ -77,6 +78,109 @@ class InstBuilder {
 const Q0 = new THREE.Quaternion();
 const qFromEuler = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// Weathered galvanized steel (swim ladders), procedural in world space (uses the atmosphere patch's vApWorld):
+// rust patches + streaks running down from every tread joint, marine growth below the waterline,
+// barnacles in the splash zone, handrail tops polished by hands; pitting / growth as a derivative bump.
+const RUST_GLSL = /* glsl */ `
+float rsHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float rsNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rsHash(i), rsHash(i + vec2(1.0, 0.0)), u.x), mix(rsHash(i + vec2(0.0, 1.0)), rsHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float rsFbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * rsNoise(p); p = p * 2.07 + 17.3; a *= 0.5; } return s; }
+`;
+const rustMain = (deckY, streaks, extra = 0) => /* glsl */ `
+vec3 rsW = vApWorld;
+vec2 rsQ = vec2(rsW.x * 0.7 + rsW.z, rsW.y);
+float rsBig = rsFbm(rsQ * vec2(5.0, 3.0));
+float rsFine = rsFbm(rsQ * vec2(38.0, 30.0) + 5.1);
+// salt spray rusts the lower part most; water pools where the rails enter the deck; hands polish the top
+float rsSpray = 1.0 - smoothstep(0.6, ${(deckY + 0.4).toFixed(3)}, rsW.y);
+float rsPool = (1.0 - smoothstep(${deckY.toFixed(3)}, ${(deckY + 0.2).toFixed(3)}, rsW.y)) * step(${(deckY - 0.05).toFixed(3)}, rsW.y);
+float rsHand = smoothstep(${(deckY + 0.55).toFixed(3)}, ${(deckY + 0.9).toFixed(3)}, rsW.y);
+// thin streaks running down from every tread / bracket joint (only on the ladder below the deck)
+float rsBelow = 1.0 - smoothstep(${(deckY - 0.3).toFixed(3)}, ${(deckY - 0.1).toFixed(3)}, rsW.y);
+float rsJoint = mod(${(deckY - 0.3).toFixed(3)} - rsW.y, 0.3);
+float rsStreak = ${streaks ? 'smoothstep(0.5, 0.85, rsNoise(vec2(rsQ.x * 90.0, rsW.y * 0.9))) * exp(-rsJoint * 4.5) * rsBelow' : '0.0'};
+float rsSpots = smoothstep(0.68, 0.84, rsNoise(rsQ * vec2(60.0, 45.0) + 3.3));
+float rsCover = rsBig * 0.75 + rsFine * 0.3 + rsStreak * 0.7 + rsSpray * 0.18 + rsPool * 0.3 + rsSpots * 0.22 + ${extra.toFixed(2)};
+float rsRust = smoothstep(0.65, 0.88, rsCover) * (1.0 - 0.6 * rsHand);
+// marine growth below the waterline, barnacles in the splash zone
+float rsWl = -0.1 + (rsBig - 0.5) * 0.4;
+float rsAlg = 1.0 - smoothstep(rsWl - 0.1, rsWl + 0.05, rsW.y);
+float rsBarn = step(0.8, rsNoise(rsQ * 85.0)) * smoothstep(-0.55, -0.2, rsW.y) * (1.0 - smoothstep(0.15, 0.55, rsW.y));
+vec3 rsSteel = vec3(0.22, 0.23, 0.24) * (0.82 + 0.36 * rsFine) * (1.0 - 0.3 * rsPool) * (1.0 + 0.1 * rsHand);
+vec3 rsRustC = mix(vec3(0.09, 0.03, 0.01), vec3(0.28, 0.1, 0.03), rsFine);
+vec3 rsAlgC = mix(vec3(0.025, 0.04, 0.015), vec3(0.07, 0.075, 0.03), rsBig);
+diffuseColor.rgb = mix(rsSteel, rsRustC, rsRust);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.52, 0.45), rsBarn * 0.85);
+diffuseColor.rgb = mix(diffuseColor.rgb, rsAlgC, rsAlg);
+roughnessFactor = mix(mix(0.56, 0.9, rsRust), 0.3, rsHand * (1.0 - rsRust));
+roughnessFactor = mix(roughnessFactor, 0.9, max(max(rsAlg, rsBarn), rsPool * 0.6));
+metalnessFactor = mix(0.6, 0.05, max(max(rsRust, rsAlg), rsBarn));
+float rsH = rsRust * (rsFine - 0.5) * 0.003 + rsAlg * (rsBig - 0.5) * 0.006 + rsBarn * 0.002;
+${streaks ? '' : '// anti-slip ribs across the treads\nrsH += 0.0012 * smoothstep(0.3, 0.45, abs(fract(rsW.x * 58.0) - 0.5));'}
+`;
+const RUST_BUMP = /* glsl */ `
+{
+  vec3 rsSX = dFdx(-vViewPosition), rsSY = dFdy(-vViewPosition);
+  vec3 rsR1 = cross(rsSY, normal), rsR2 = cross(normal, rsSX);
+  float rsDet = dot(rsSX, rsR1);
+  vec3 rsGrad = sign(rsDet) * (dFdx(rsH) * rsR1 + dFdy(rsH) * rsR2);
+  normal = normalize(abs(rsDet) * normal - rsGrad);
+}
+`;
+
+// Hut sign: sun-bleached white board, Aegean-blue lettering, Greek key (meander) borders and two small flags.
+function drawWelcomeSign(g, w, h) {
+  const blue = '#0d5eaf', white = '#f5f2ea';
+  const rnd = mulberry32(7);
+  g.fillStyle = white; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `rgba(120,108,88,${0.012 + rnd() * 0.03})`;
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 18, 0, Math.PI * 2); g.fill();
+  }
+  const grime = g.createLinearGradient(0, 0, 0, h);
+  grime.addColorStop(0, 'rgba(0,0,0,0)'); grime.addColorStop(1, 'rgba(70,58,40,0.14)');
+  g.fillStyle = grime; g.fillRect(0, 0, w, h);
+  g.strokeStyle = blue; g.lineWidth = 10; g.strokeRect(22, 22, w - 44, h - 44);
+  // running meander: up, across, down, back in, down to the baseline, along to the next period
+  const meander = (top, bh) => {
+    const u = bh / 4, n = Math.floor((w - 140) / (4 * u)), x0 = (w - n * 4 * u) / 2;
+    const unit = [[0, 0], [3, 0], [3, 3], [1, 3], [1, 4], [4, 4]];
+    g.lineWidth = u * 0.55; g.lineJoin = 'miter'; g.lineCap = 'square';
+    g.beginPath();
+    g.moveTo(x0, top + 4 * u);
+    for (let i = 0; i < n; i++) for (const [px, py] of unit) g.lineTo(x0 + (i * 4 + px) * u, top + py * u);
+    g.stroke();
+  };
+  meander(46, 40);
+  meander(h - 86, 40);
+  const font = (weight, px) => `${weight} ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  const fit = (txt, weight, px, maxW) => {
+    g.font = font(weight, px);
+    const m = g.measureText(txt).width;
+    if (m > maxW) g.font = font(weight, Math.floor((px * maxW) / m));
+    return Math.min(m, maxW);
+  };
+  g.fillStyle = blue; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.letterSpacing = '4px';
+  fit('ΚΑΛΩΣ ΗΡΘΑΤΕ ΣΤΗΝ ΚΡΗΤΗ', 'bold', 132, w - 230);
+  g.fillText('ΚΑΛΩΣ ΗΡΘΑΤΕ ΣΤΗΝ ΚΡΗΤΗ', w / 2, h * 0.405);
+  g.letterSpacing = '16px';
+  const tw = fit('WELCOME TO CRETE', '600', 60, w * 0.55);
+  g.fillText('WELCOME TO CRETE', w / 2 + 8, h * 0.648);
+  const flag = (x, y, fh) => {
+    const fw = fh * 1.5, sh = fh / 9, c = sh * 5;
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ffffff' : blue; g.fillRect(x, y + i * sh, fw, sh + 0.6); }
+    g.fillStyle = blue; g.fillRect(x, y, c, c);
+    g.fillStyle = '#ffffff'; g.fillRect(x, y + 2 * sh, c, sh); g.fillRect(x + 2 * sh, y, sh, c);
+  };
+  const fy = h * 0.648 - 27;
+  flag(w / 2 - tw / 2 - 150, fy, 54);
+  flag(w / 2 + tw / 2 + 69, fy, 54);
+}
 
 export function buildPier({ planks, models, AP, ocean }) {
   const group = new THREE.Group();
@@ -234,7 +338,8 @@ export function buildPier({ planks, models, AP, ocean }) {
   };
   const hw = P.halfWidth;
   railLine(-hw, P.zStart, -hw, P.stairs.z1);
-  railLine(-hw, P.stairs.z0, -hw, P.zEnd);
+  railLine(-hw, P.stairs.z0, -hw, P.walkLadderZ + 0.6);
+  railLine(-hw, P.walkLadderZ - 0.6, -hw, P.zEnd);
   railLine(hw, P.zStart, hw, P.zEnd);
   railLine(-hw, P.zEnd, P.head.x0, P.zEnd);
   railLine(hw, P.zEnd, P.head.x1, P.zEnd);
@@ -307,14 +412,17 @@ export function buildPier({ planks, models, AP, ocean }) {
     group.add(lb);
   }
 
-  // hut (bait & tackle shed) on the head, north-east corner
+  // hut on the head (north-east corner); welcome sign on brackets in front of the eave
   {
     const hut = new THREE.Group();
     const paint = new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.85 });
     const trim = new THREE.MeshStandardMaterial({ color: 0x2e5d7a, roughness: 0.7 });
     const roof = new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.55, metalness: 0.4 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x0d1418, roughness: 0.08, metalness: 0.0 });
-    const W = 4.2, Dp = 3.0, H = 2.5;
+    const iron = new THREE.MeshStandardMaterial({ color: 0x2a2e32, roughness: 0.5, metalness: 0.7 });
+    const W = 4.2, Dp = 3.0, H = 2.5, rise = 0.5;
+    const pitch = Math.atan2(rise, Dp / 2);
+    const ov = 0.3, gov = 0.2, tr = 0.08; // eave overhang, gable overhang, roof sheet thickness
     const walls3 = new THREE.Mesh(new THREE.BoxGeometry(W, H, Dp), paint);
     walls3.position.y = H / 2;
     hut.add(walls3);
@@ -324,15 +432,20 @@ export function buildPier({ planks, models, AP, ocean }) {
     }, { srgb: false });
     sidingTex.repeat.set(2, 3);
     paint.bumpMap = sidingTex; paint.bumpScale = 1.5;
-    const roofG = new THREE.BoxGeometry(W + 0.5, 0.1, Dp / 2 / Math.cos(0.32) + 0.35);
+    // roof sheets: the underside lies exactly on the gable slope, from the ridge out over the eaves
+    const run = Dp / 2 + ov;
+    const roofG = new THREE.BoxGeometry(W + 2 * gov, tr, run / Math.cos(pitch));
     for (const s of [-1, 1]) {
       const r = new THREE.Mesh(roofG, roof);
-      r.position.set(0, H + 0.42, s * Dp / 4);
-      r.rotation.x = s * 0.32;
-      r.castShadow = r.receiveShadow = true;
+      r.position.set(0, H + rise - (run / 2) * Math.tan(pitch) + (Math.cos(pitch) * tr) / 2, s * (run / 2 + (Math.sin(pitch) * tr) / 2));
+      r.rotation.x = s * pitch;
       hut.add(r);
     }
-    const gable = new THREE.Shape([new THREE.Vector2(-Dp / 2, 0), new THREE.Vector2(Dp / 2, 0), new THREE.Vector2(0, 0.5)]);
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, W + 2 * gov + 0.04, 12), roof);
+    ridge.rotation.z = Math.PI / 2;
+    ridge.position.y = H + rise + tr / Math.cos(pitch) - 0.02;
+    hut.add(ridge);
+    const gable = new THREE.Shape([new THREE.Vector2(-Dp / 2, 0), new THREE.Vector2(Dp / 2, 0), new THREE.Vector2(0, rise)]);
     for (const s of [-1, 1]) {
       const gm = new THREE.Mesh(new THREE.ShapeGeometry(gable), paint);
       gm.rotation.y = Math.PI / 2 * s;
@@ -350,17 +463,36 @@ export function buildPier({ planks, models, AP, ocean }) {
       fr.position.set(x, 1.55, -Dp / 2 - 0.005);
       hut.add(fr);
     }
-    const signTex = canvasTexture(512, 128, (g, w, h) => {
-      g.fillStyle = '#1f4a63'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#f3efe4'; g.font = 'bold 64px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('BAIT & TACKLE', w / 2, h / 2 + 4);
-    });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.62), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 }));
-    sign.position.set(0, H + 0.05, -Dp / 2 - 0.06);
-    sign.rotation.y = Math.PI;
-    hut.add(sign);
+    // sign board (front = local -z): stands clear of the eave so nothing hides the lettering
+    const signW = 3.9, signH = 0.8;
+    const sz = -(Dp / 2 + ov + 0.1), sy = H - 0.3 + signH / 2;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.12, signH + 0.12, 0.06), trim);
+    board.position.set(0, sy, sz);
+    hut.add(board);
+    const signTex = canvasTexture(2048, 420, drawWelcomeSign, { repeat: false, aniso: 16 });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5 }));
+    face.position.set(0, sy, sz - 0.031);
+    face.rotation.y = Math.PI;
+    hut.add(face);
+    const rodBetween = (a, b, r) => {
+      const d = b.clone().sub(a);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), iron);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      return m;
+    };
+    const back = sz + 0.03;
+    for (const x of [-1.4, 1.4]) {
+      // arm from the wall (under the eave) to the back of the board + a strut resting on the roof
+      const armLen = -back - Dp / 2;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, armLen), iron);
+      arm.position.set(x, H - 0.24, -Dp / 2 - armLen / 2);
+      hut.add(arm);
+      const zr = -1.1;
+      hut.add(rodBetween(V(x, sy + 0.25, back), V(x, H + rise - Math.abs(zr) * Math.tan(pitch) + tr / Math.cos(pitch) + 0.015, zr), 0.018));
+    }
     hut.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const hz = P.head.z1 - 2.0;
+    const hz = P.head.z1 - 2.4;
     hut.position.set(5.9, P.deckY, hz);
     hut.rotation.y = Math.PI;
     group.add(hut);
@@ -409,26 +541,70 @@ transformed.y -= fx * fx * 0.04;`);
     flag.position.set(-8.3 + Math.cos(0.9) * 0.94, P.deckY + 6.35, P.head.z0 + 0.7 - Math.sin(0.9) * 0.94);
   }
 
-  // ladder down to the water (west side of the head)
+  // swim ladders (west side of the head and of the walkway): weathered galvanized steel
   {
-    const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.9, roughness: 0.35 });
-    const lx = P.head.x0 - 0.12, lz = ladderZ;
-    for (const dz of [-0.28, 0.28]) {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.4, 8), steel);
-      rail.position.set(lx, P.deckY - 1.0, lz + dz);
-      group.add(rail);
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 6, 12, Math.PI), steel);
-      hook.position.set(lx + 0.3, P.deckY + 1.2, lz + dz);
-      hook.rotation.y = Math.PI / 2;
-      hook.rotation.x = Math.PI / 2;
-      group.add(hook);
-    }
-    for (let y = P.deckY - 0.3; y > -1.5; y -= 0.3) {
-      const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 6), steel);
-      rung.rotation.x = Math.PI / 2;
-      rung.position.set(lx, y, lz);
-      group.add(rung);
-    }
+    const makeSteel = (streaks, extra = 0) => {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.5 });
+      AP.patch(m); // wet / under-water look registered first, so the rust below runs before it (and stacks)
+      addShaderHook(m, `rust${streaks ? 'S' : ''}${extra}`, (shader) => {
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\n' + RUST_GLSL)
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + rustMain(P.deckY, streaks, extra))
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RUST_BUMP);
+      });
+      return m;
+    };
+    const steel = makeSteel(true);   // rails: rust streaks run down from the joints
+    const treadMat = makeSteel(false);
+    const bracketMat = makeSteel(true, 0.22); // under the deck the damp never dries out
+    const D = P.deckY;
+    const stepG = new THREE.BoxGeometry(0.085, 0.026, 0.56);
+    const boltG = new THREE.CylinderGeometry(0.011, 0.011, 0.014, 6);
+    const flangeG = new THREE.CylinderGeometry(0.045, 0.05, 0.014, 14);
+    // lx, lz: ladder (in the water, deck toward +x); mountX / mountY: face of the timber the brackets are bolted to
+    const addLadder = (lx, lz, mountX, mountY) => {
+      for (const dz of [-0.28, 0.28]) {
+        const z = lz + dz;
+        // straight legs + a true semicircular arch over the deck edge
+        const pts = [V(lx, -1.7, z), V(lx, D - 0.2, z), V(lx, D + 0.45, z)];
+        const r = 0.27, cy = D + 0.85;
+        for (let i = 0; i <= 12; i++) {
+          const a = Math.PI * (1 - i / 12);
+          pts.push(V(lx + r + Math.cos(a) * r, cy + Math.sin(a) * r, z));
+        }
+        pts.push(V(lx + 2 * r, D + 0.45, z), V(lx + 2 * r, D - 0.01, z));
+        const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+        const rail = new THREE.Mesh(new THREE.TubeGeometry(path, 160, 0.024, 12, false), steel);
+        rail.castShadow = true;
+        group.add(rail);
+        const flange = new THREE.Mesh(flangeG, steel);
+        flange.position.set(lx + 0.54, D + 0.007, z);
+        group.add(flange);
+        colliders.push({ x: lx + 0.54, z, r: 0.05, yTop: D + 1.2 });
+        // stand-off bracket: arm from the rail to the pier, plate with two bolts on the timber
+        const len = mountX - lx;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(len, 0.035, 0.03), bracketMat);
+        arm.position.set(lx + len / 2, mountY, z);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.11, 0.09), bracketMat);
+        plate.position.set(mountX - 0.006, mountY, z);
+        group.add(arm, plate);
+        for (const by of [-0.032, 0.032]) {
+          const bolt = new THREE.Mesh(boltG, bracketMat);
+          bolt.rotation.z = Math.PI / 2;
+          bolt.position.set(mountX - 0.019, mountY + by, z);
+          group.add(bolt);
+        }
+      }
+      // flat treads (easier on bare feet than round rungs)
+      for (let y = D - 0.3; y > -1.5; y -= 0.3) {
+        const step = new THREE.Mesh(stepG, treadMat);
+        step.position.set(lx, y, lz);
+        step.castShadow = true;
+        group.add(step);
+      }
+    };
+    addLadder(P.head.x0 - 0.12, ladderZ, P.head.x0 + 0.26, P.deckY - 0.155); // bolted to the first stringer
+    addLadder(-hw - 0.12, P.walkLadderZ, -(hw + 0.055), P.deckY - 0.16);      // bolted to the fascia board
   }
 
   // ---------------- floating dock + gangway ----------------
@@ -540,8 +716,13 @@ transformed.y -= fx * fx * 0.04;`);
     (x, z) => {
       const g = P.gangway;
       if (Math.abs(x - g.x) <= g.halfWidth && z <= g.zTop && z >= g.zBottom) {
-        const t = (g.zTop - z) / (g.zTop - g.zBottom);
-        return lerp(P.deckY, state.dockY + 0.07, t);
+        // straight ramp with short rounded ends (C1), flush with the (tilting) dock deck: no kink, no hidden step
+        const L = g.zTop - g.zBottom, a = 0.45, d = g.zTop - z;
+        const y0 = P.deckY, y1 = dockSurface(g.x, g.zBottom) + 0.02;
+        const s = (y0 - y1) / (L - a);
+        if (d < a) return y0 - (s * d * d) / (2 * a);
+        if (d > L - a) { const e = L - d; return y1 + (s * e * e) / (2 * a); }
+        return y0 - s * (d - a / 2);
       }
       return null;
     },
@@ -551,7 +732,10 @@ transformed.y -= fx * fx * 0.04;`);
   walls.push({ x0: P.gangway.x - 0.6, z0: P.gangway.zTop, x1: P.gangway.x - 0.6, z1: P.gangway.zBottom, yMin: -1, yMax: 4 });
   walls.push({ x0: P.gangway.x + 0.6, z0: P.gangway.zTop, x1: P.gangway.x + 0.6, z1: P.gangway.zBottom, yMin: -1, yMax: 4 });
 
-  const ladder = { x: P.head.x0 - 0.12, z: ladderZ, top: P.deckY, deckX: P.head.x0 + 0.7 };
+  const ladders = [
+    { x: P.head.x0 - 0.12, z: ladderZ, top: P.deckY, deckX: P.head.x0 + 0.7 },
+    { x: -hw - 0.12, z: P.walkLadderZ, top: P.deckY, deckX: -hw + 0.75 },
+  ];
   // underside of the deck (stringers + cap beams) – keeps the explorer's head out of the beams
   const ceilings = [
     (x, z) => {
@@ -564,5 +748,5 @@ transformed.y -= fx * fx * 0.04;`);
     },
     (x, z) => (x >= P.head.x0 - 0.3 && x <= P.head.x1 + 0.3 && z >= P.head.z0 - 0.3 && z <= P.head.z1 ? P.deckY - 0.65 : null),
   ];
-  return { group, update, surfaces, walls, colliders, state, dock, ladder, ceilings };
+  return { group, update, surfaces, walls, colliders, state, dock, ladders, ceilings };
 }

@@ -8,6 +8,22 @@ export const smoothstep = (a, b, x) => {
 };
 export const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 
+// Footstep head bob. The cadence rises only a little with speed (walk ≈ 1.75 steps/s, run ≈ 2.6)
+// and the amplitude stays small and eases in/out, so fast movement glides instead of shaking.
+export class Gait {
+  constructor() { this.phase = 0; this.amp = 0; this.y = 0; this.x = 0; this.step = false; }
+  update(dt, speed) {
+    const target = lerp(0.011, 0.015, smoothstep(2, 7, speed)) * smoothstep(0.25, 1.3, speed);
+    this.amp += (target - this.amp) * (1 - Math.exp(-dt * 4));
+    const prev = this.phase;
+    if (this.amp > 4e-4) this.phase += dt * lerp(1.75, 2.6, smoothstep(1.4, 7.5, speed));
+    this.step = Math.floor(prev) !== Math.floor(this.phase);
+    this.y = Math.sin(this.phase * 2 * Math.PI) * this.amp;
+    this.x = Math.sin(this.phase * Math.PI) * this.amp * 0.55;
+    return this;
+  }
+}
+
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { EYE } from './world.js';
-import { clamp, lerp } from './util.js';
+import { clamp, lerp, Gait } from './util.js';
 import { terrainHeight } from './terrain.js';
 
 const SWIM_EYE = 0.13;     // eye above the water surface while swimming
@@ -9,12 +9,12 @@ const GRAVITY = 13.5;
 
 // First-person free roaming: walk, run, jump, wade, swim, dive, climb.
 export class ExploreControls {
-  constructor(camera, dom, world, { ocean, ladder, onSplash } = {}) {
+  constructor(camera, dom, world, { ocean, ladders = [], onSplash } = {}) {
     this.camera = camera;
     this.dom = dom;
     this.world = world;
     this.ocean = ocean;
-    this.ladder = ladder;
+    this.ladders = ladders;
     this.onSplash = onSplash;
     this.enabled = false;
     this.keys = new Set();
@@ -27,7 +27,7 @@ export class ExploreControls {
     this.eyeY = 0;
     this.state = 'ground';
     this.vault = 0;
-    this.bob = 0;
+    this.gait = new Gait();
     this.stroke = 0;
     this.stepSplash = 0;
     this.climb = null;
@@ -95,6 +95,15 @@ export class ExploreControls {
 
   get swimming() { return this.state === 'swim'; }
 
+  nearestLadder(p, maxDist) {
+    let best = null, bd = maxDist;
+    for (const L of this.ladders) {
+      const d = Math.hypot(p.x - L.x, p.z - L.z);
+      if (d < bd) { bd = d; best = L; }
+    }
+    return best;
+  }
+
   input() {
     const k = this.keys;
     const fwd = (k.has('KeyW') || k.has('ArrowUp') || this.touchWalk ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
@@ -150,7 +159,7 @@ export class ExploreControls {
     const wade = clamp((water - this.feetY) / 1.1, 0, 1);
     const speed = (inp.run ? 7.5 : 3.0) * (1 - 0.62 * wade);
     const onGround = this.state === 'ground';
-    const a = 1 - Math.exp(-dt * (onGround ? 10 : 1.2));
+    const a = 1 - Math.exp(-dt * (onGround ? 7 : 1.2));
     if (onGround || wish.lengthSq() > 0) {
       this.vel.x = lerp(this.vel.x, wish.x * speed, a);
       this.vel.z = lerp(this.vel.z, wish.z * speed, a);
@@ -214,14 +223,12 @@ export class ExploreControls {
     this.eyeY = this.state === 'ground' ? lerp(this.eyeY, target, 1 - Math.exp(-dt * 14)) : target;
 
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    const prevBob = this.bob;
-    this.bob += hs * dt * 1.85;
-    const amp = this.state === 'ground' ? clamp(hs / 3, 0, 1) * 0.04 : 0;
+    const g = this.gait.update(dt, this.state === 'ground' ? hs : 0);
     // splashing footsteps in shallow water
-    if (this.state === 'ground' && wade > 0.08 && Math.floor(this.bob * 2) !== Math.floor(prevBob * 2) && hs > 0.5) {
+    if (this.state === 'ground' && wade > 0.08 && g.step && hs > 0.5) {
       this.onSplash?.(p.x + fwdFlat.x * 0.4, water, p.z + fwdFlat.z * 0.4, 0.08 + 0.22 * wade, true);
     }
-    return { bobY: Math.sin(this.bob * Math.PI * 2) * amp, bobX: Math.sin(this.bob * Math.PI) * amp * 0.5 };
+    return { bobY: g.y, bobX: g.x };
   }
 
   updateSwim(dt, inp, wish, fwdFlat) {
@@ -274,9 +281,9 @@ export class ExploreControls {
       return { bobY };
     }
     if (inp.jump && this.eyeY > water - 0.7) {
-      const L = this.ladder;
-      if (L && Math.hypot(p.x - L.x, p.z - L.z) < 1.3) {
-        this.climb = { kind: 'ladder', t: 0, x0: p.x, z0: p.z, y0: this.eyeY };
+      const L = this.nearestLadder(p, 1.3);
+      if (L) {
+        this.climb = { kind: 'ladder', L, t: 0, x0: p.x, z0: p.z, y0: this.eyeY };
         this.state = 'climb';
         return { bobY: 0 };
       }
@@ -296,7 +303,7 @@ export class ExploreControls {
   updateClimb(dt) {
     const c = this.climb, p = this.pos;
     if (c.kind === 'ladder') {
-      const L = this.ladder;
+      const L = c.L;
       c.t += dt;
       const toLadder = clamp(c.t / 0.5, 0, 1);
       const bx = L.x - 0.38;

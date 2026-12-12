@@ -1,6 +1,9 @@
 // Slide content + where each slide "lives" in the world.
-// pos: [x, y|null|'low', z] (null => top walkable surface + eye, 'low' => terrain + eye), look: target point,
-// path: waypoints walked to reach the slide ([x, z] or [x, z, 'low'] for terrain level, e.g. under the pier).
+// pos: [x, y|null|'low'|'float', z] (null => top walkable surface + eye, 'low' => terrain + eye,
+// 'float' => on the water surface + floatOff), look: target point,
+// path: waypoints walked to reach the slide ([x, z] or [x, z, 'low'] for terrain level, e.g. under the pier),
+// enter: scripted transition from the previous slide instead of a path (keys documented in presentation.js),
+// duration: seconds for the transition into this slide (default 5).
 export const SLIDES = [
   {
     layout: 'hero',
@@ -48,7 +51,7 @@ export const SLIDES = [
     path: [[-8, 6.6, 'low'], [-3.6, 5.3, 'low']],
   },
   {
-    layout: 'right',
+    layout: 'left',
     kicker: '04 · Science, but reproducible',
     title: 'Experiment tracking',
     bullets: [
@@ -57,8 +60,20 @@ export const SLIDES = [
       'Promote the winner through a <b>model registry</b> with stages',
     ],
     chips: ['MLflow', 'Weights & Biases', 'Neptune', 'DVCLive'],
-    pos: [0, null, 2.5], look: [0.6, 3.4, -50], sun: 20.5,
-    path: [[-1.0, 5.2, 'low'], [-3.0, 5.6, 'low'], [-6.4, 12.4], [-5.5, 15.2], [-1.9, 15.2], [-0.6, 13.4]],
+    // floating out past the shallows, riding the swell
+    pos: [-5.8, 'float', -15.6], floatOff: 0.12, look: [-1.5, 1.0, -70], sun: 20.5,
+    // out from under the pier, wade into the clear water, then swim out
+    enter: {
+      duration: 10, fx: 'walk',
+      keys: [
+        { t: 1.5, p: [-1.25, 5.0], y: 'low', look: { path: true, pitch: -0.04 }, fx: 'walk' },
+        { t: 2.8, p: [-3.3, 3.1], y: 'low', look: { path: true, pitch: -0.18 }, fx: 'wade' },
+        { t: 4.3, p: [-4.5, -1.8], y: 'low', look: { path: true, pitch: -0.22 }, fx: 'wade' },
+        // about 1 m deep, past most of the surf: look down into the clear water
+        { t: 5.9, p: [-5.1, -6.6], y: 'low', look: { path: true, pitch: -0.55 }, fx: 'wade' },
+        { t: 7.2, p: [-5.5, -9.8], y: ['water', 0.14], look: { path: true, pitch: -0.12 }, fx: 'swim' },
+      ],
+    },
   },
   {
     layout: 'left',
@@ -70,8 +85,20 @@ export const SLIDES = [
       '<b>CT</b> — retrain automatically on new data or detected drift',
       'Pipelines as code: <b>Kubeflow, Airflow, GitHub Actions</b>',
     ],
-    pos: [0.45, null, -33], look: [-70, 2.5, -140], sun: 18,
-    path: [[0.2, -15]],
+    pos: [0.3, null, -14.9], look: [-70, 2.5, -140], sun: 18,
+    // a breath, head under water (piles + light shafts), back up, swim to the ladder and climb onto the pier
+    enter: {
+      duration: 11, fx: 'swim',
+      keys: [
+        { t: 1.3, p: [-5.5, -15.4], y: ['water', 0.24], look: [-1.75, 0.3, -14.6], fx: 'dunk' },
+        { t: 2.2, p: [-5.25, -15.25], y: ['water', -0.8], look: [-1.75, -0.9, -15.6], fx: 'dunk' },
+        { t: 3.4, p: [-4.85, -15.0], y: ['water', -0.9], look: [-1.75, -0.6, -13.4], fx: 'dunk' },
+        { t: 4.1, p: [-4.5, -14.8], y: ['water', 0.12], look: [-1.72, 0.9, -14.2], fx: 'swim' },
+        { t: 5.9, p: [-2.38, -14.2], y: ['water', 0.1], look: { yaw: -Math.PI / 2, pitch: 0.5 }, fx: 'climb' },
+        { t: 8.9, p: [-2.06, -14.2], y: ['abs', 4.42], look: { yaw: -Math.PI / 2, pitch: -0.3 }, fx: 'walk' },
+        { t: 9.7, p: [-0.85, -14.2], y: ['abs', 4.28], look: { yaw: -0.6, pitch: -0.1 }, fx: 'walk' },
+      ],
+    },
   },
   {
     layout: 'right',
@@ -83,8 +110,8 @@ export const SLIDES = [
       'Autoscale on CPU/GPU, optimize with <b>ONNX / TensorRT</b>',
     ],
     chips: ['KServe', 'Triton', 'BentoML', 'Ray Serve'],
-    pos: [6.5, null, -70.6], look: [-240, 10, -540], sun: 15,
-    path: [[0.9, -44], [1.0, -48.5], [1.5, -52.5], [3.8, -56.2], [5.8, -59.2], [6.2, -62.6], [6.2, -66.2], [6.4, -68.6]],
+    pos: [6.5, null, -70.6], look: [-240, 10, -540], sun: 15, duration: 8.5,
+    path: [[0.6, -27], [0.9, -44], [1.0, -48.5], [1.5, -52.5], [3.8, -56.2], [5.8, -59.2], [6.2, -62.6], [6.2, -66.2], [6.4, -68.6]],
   },
   {
     layout: 'left',

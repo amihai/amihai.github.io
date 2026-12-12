@@ -114,13 +114,18 @@ void main() {
   float rnd = hash(gl_FragCoord.xy + fract(uTime * 7.31) * 113.0);
 
   // ---- which pixels look through water (camera under / at the surface) ----
-  float under = 0.0;
+  float under = 0.0, men = 0.0;
   if (uUnder.w > 0.5) {
     vec4 np = uInvViewProj * vec4(uv * 2.0 - 1.0, -1.0, 1.0);
     np /= np.w;
     float surf = uUnder.x + dot(uUnder.yz, np.xz - uCamPos.xz);
-    under = smoothstep(0.006, -0.006, np.y - surf);
+    // the waterline on the lens wobbles with the small waves running over it; thin meniscus along it
+    surf += (sin(uv.x * 9.0 + uTime * 1.3) * 0.6 + sin(uv.x * 23.0 - uTime * 2.1) * 0.3) * 0.0035;
+    float dy = np.y - surf;
+    under = smoothstep(0.006, -0.006, dy);
+    men = exp(-dy * dy / 0.00002);
     uv += under * vec2(sin(uv.y * 23.0 + uTime * 1.7), cos(uv.x * 19.0 + uTime * 1.3)) * 0.0025;
+    uv.y += men * 0.004;
   }
   float rim = 0.0;
   if (uWet > 0.0) uv += lensDrops(uv, uTime, rim) * uWet;
@@ -179,6 +184,7 @@ void main() {
     vec3 uw = col * T + fogc * (1.0 - T);
     col = mix(col, uw, under);
   }
+  col *= 1.0 - men * 0.3;
 
   // ---- sun: occlusion-aware god rays + lens flare ----
   vec2 aspect = vec2(uRes.x / uRes.y, 1.0);
