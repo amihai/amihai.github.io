@@ -8,8 +8,8 @@
 export const SLIDES = [
   {
     layout: 'hero', panelClass: 'title-slide',
-    kicker: '01 · A NEW KIND OF PRESENTATION',
-    title: '<span class="lead">3D GENERATE with</span> D<span class="d3">3</span>GENERATE',
+    kicker: '01 · 3D GENERATE with D<span class="d3">3</span>GENERATE',
+    title: 'A NEW KIND OF PRESENTATION',
     bullets: [
       'Beyond slides. Beyond templates. Beyond flat.',
       'Presentations you can actually step inside.',

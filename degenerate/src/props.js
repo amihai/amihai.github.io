@@ -288,6 +288,7 @@ export function buildProps({ models, AP, ocean, planks }) {
   const colliders = [];
   const surfaces = [];
   const walls = [];
+  const ceilings = [];
   const floaters = [];
   const animated = [];
 
@@ -351,22 +352,32 @@ export function buildProps({ models, AP, ocean, planks }) {
     roof.position.set(0, capAt(zm) + roofT / (2 * Math.cos(slope)), zm);
     roof.rotation.x = slope;
     t.add(roof);
-    // LIFEGUARD board under the front edge of the canopy (faces the sea)
+    // the canopy's underside (beams included) stops a jump from putting the camera into the roof
+    ceilings.push((px, pz) => {
+      const lz = pz - z;
+      return Math.abs(px - x) <= cx + 0.3 && Math.abs(lz - zm) <= roofLen / 2 ? gy + capAt(lz) - 0.12 : null;
+    });
+    // LIFEGUARD board standing on the canopy above its front beam: lettered on both faces (beach and sea side)
+    // and up out of the line of sight from the platform
     const signTex = canvasTexture(512, 128, (g, w, h) => {
       g.fillStyle = '#f1eee6'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#c8372d'; g.fillRect(14, 30, 68, 68);
       g.fillStyle = '#fff'; g.fillRect(40, 38, 16, 52); g.fillRect(22, 56, 52, 16);
       g.fillStyle = '#c8372d'; g.font = 'bold 64px Helvetica, Arial'; g.textBaseline = 'middle'; g.fillText('LIFEGUARD', 100, 66);
     });
-    const signY = capAt(cz0) - 0.345;
-    const signBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.66, 0.05), white);
-    signBack.position.set(0, signY, cz0 - 0.08);
-    t.add(signBack);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 }));
-    sign.position.set(0, signY, cz0 - 0.106);
-    sign.rotation.y = Math.PI;
-    t.add(sign);
-    // railings on three sides (opening at the back for the ramp)
+    const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 });
+    const roofTopY = capAt(cz0) + roofT / Math.cos(slope);
+    const signY = roofTopY + 0.12 + 0.3;
+    // one board lettered on both big faces (no overlay planes, which z-fight at a distance)
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.6, 0.05), [white, white, white, white, signMat, signMat]);
+    signBoard.position.set(0, signY, cz0);
+    t.add(signBoard);
+    for (const s of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.04), white);
+      leg.position.set(s * 0.95, roofTopY + 0.13, cz0);
+      t.add(leg);
+    }
+    // railings on the sides and at the back (gap for the ramp); the front is open: jump down to the sand
     const railSeg = (x0, z0, x1, z1) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
       const n = Math.max(1, Math.round(len / 0.55));
@@ -383,7 +394,6 @@ export function buildProps({ models, AP, ocean, planks }) {
       t.add(mid);
       walls.push({ x0: x + x0, z0: z + z0, x1: x + x1, z1: z + z1, yMin: gy + H - 0.3, yMax: gy + H + 1.2 });
     };
-    railSeg(-1.65, -2.35, 1.65, -2.35);
     railSeg(-1.65, -2.35, -1.65, 1.75);
     railSeg(1.65, -2.35, 1.65, 1.75);
     railSeg(-1.65, 1.75, -0.62, 1.75);
@@ -941,5 +951,5 @@ export function buildProps({ models, AP, ocean, planks }) {
     for (const fn of animated) fn(time, AP);
   }
 
-  return { group, update, colliders, surfaces, walls };
+  return { group, update, colliders, surfaces, walls, ceilings };
 }

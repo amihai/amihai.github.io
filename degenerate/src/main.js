@@ -195,7 +195,7 @@ async function init() {
   world.surfaces.push(...pier.surfaces, ...props.surfaces);
   world.colliders.push(...pier.colliders, ...props.colliders, ...veg.colliders);
   world.walls.push(...pier.walls, ...props.walls);
-  world.ceilings.push(...pier.ceilings);
+  world.ceilings.push(...pier.ceilings, ...props.ceilings);
 
   pipeline = new Pipeline(renderer, { scene, camera, ocean, sky, sun, sunDirRef: AP.sunDir });
   splashes = new Splashes();

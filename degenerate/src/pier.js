@@ -132,7 +132,29 @@ const RUST_BUMP = /* glsl */ `
 }
 `;
 
-// Hut sign: sun-bleached white board, Aegean-blue lettering (Greek on top, English below),
+// Event sign (walkway side of the hut): white lettering on the blue of the pier flag, sun-faded paint.
+function drawEventSign(g, w, h) {
+  const rnd = mulberry32(11);
+  g.fillStyle = '#0a4f9c'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2200; i++) {
+    g.fillStyle = rnd() < 0.6 ? `rgba(255,255,255,${0.008 + rnd() * 0.022})` : `rgba(0,16,40,${0.012 + rnd() * 0.03})`;
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 18, 0, Math.PI * 2); g.fill();
+  }
+  const weather = g.createLinearGradient(0, 0, 0, h);
+  weather.addColorStop(0, 'rgba(255,255,255,0.05)'); weather.addColorStop(0.5, 'rgba(255,255,255,0)'); weather.addColorStop(1, 'rgba(30,22,10,0.16)');
+  g.fillStyle = weather; g.fillRect(0, 0, w, h);
+  const font = (px) => `bold ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  g.fillStyle = '#fbfaf6'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.letterSpacing = '8px'; // the spacing also trails the last letter: shift by half of it to stay centred
+  let px = 178;
+  g.font = font(px);
+  const m = g.measureText('GARAGE WEEK').width;
+  if (m > w * 0.8) { px = Math.floor((px * w * 0.8) / m); g.font = font(px); }
+  g.fillText('GARAGE WEEK', w / 2 + 4, h * 0.32 + 6);
+  g.fillText('WINTER 2026', w / 2 + 4, h * 0.71 + 6);
+}
+
+// Welcome board (sea side of the hut): sun-bleached white, Aegean-blue lettering (Greek on top, English below),
 // Greek key (meander) borders and two small flags.
 function drawHutSign(g, w, h) {
   const blue = '#0d5eaf', white = '#f5f2ea';
@@ -415,7 +437,8 @@ export function buildPier({ planks, models, AP, ocean }) {
     group.add(lb);
   }
 
-  // hut on the head (north-east corner); event sign on brackets in front of the eave
+  // hut on the head (north-east corner): event sign on brackets in front of the eave, Greek board on the back wall
+  let hutSignCeiling = null;
   {
     const hut = new THREE.Group();
     const paint = new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.85 });
@@ -466,16 +489,21 @@ export function buildPier({ planks, models, AP, ocean }) {
       fr.position.set(x, 1.55, -Dp / 2 - 0.005);
       hut.add(fr);
     }
-    // sign board (front = local -z): stands clear of the eave so nothing hides the lettering
+    // event sign (front = local -z, the walkway side): stands clear of the eave so nothing hides the lettering
     const signW = 3.9, signH = 0.8;
     const sz = -(Dp / 2 + ov + 0.1), sy = H - 0.3 + signH / 2;
     const board = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.12, signH + 0.12, 0.06), trim);
     board.position.set(0, sy, sz);
     hut.add(board);
-    const signTex = canvasTexture(2048, 420, drawHutSign, { repeat: false, aniso: 16 });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5 }));
-    face.position.set(0, sy, sz - 0.031);
-    face.rotation.y = Math.PI;
+    const signTex = canvasTexture(2048, 420, drawEventSign, { repeat: false, aniso: 16 });
+    // lettered panels are thin boxes standing 2 cm proud of their backing: a coplanar overlay z-fights at a distance
+    const panel = (w, h, map, frontFace) => {
+      const mats = Array(6).fill(trim);
+      mats[frontFace] = new THREE.MeshStandardMaterial({ map, roughness: 0.5 });
+      return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), mats);
+    };
+    const face = panel(signW, signH, signTex, 5); // box face 5 looks toward -z
+    face.position.set(0, sy, sz - 0.04);
     hut.add(face);
     const rodBetween = (a, b, r) => {
       const d = b.clone().sub(a);
@@ -494,12 +522,33 @@ export function buildPier({ planks, models, AP, ocean }) {
       const zr = -1.1;
       hut.add(rodBetween(V(x, sy + 0.25, back), V(x, H + rise - Math.abs(zr) * Math.tan(pitch) + tr / Math.cos(pitch) + 0.015, zr), 0.018));
     }
+    // Greek welcome board (back = local +z, the sea side): fixed flat on the wall at eye level, under the eave,
+    // so from the sea the hut keeps its roof line
+    {
+      const bw = 3.3, bh = (bw * 420) / 2048, by = 1.72;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.1, bh + 0.1, 0.03), trim);
+      plate.position.set(0, by, Dp / 2 + 0.015);
+      hut.add(plate);
+      const welcome = panel(bw, bh, canvasTexture(2048, 420, drawHutSign, { repeat: false, aniso: 16 }), 4); // face 4 looks toward +z
+      welcome.position.set(0, by, Dp / 2 + 0.04);
+      hut.add(welcome);
+    }
     hut.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const hz = P.head.z1 - 2.4;
     hut.position.set(5.9, P.deckY, hz);
     hut.rotation.y = Math.PI;
     group.add(hut);
     colliders.push({ box: { x0: 5.9 - 2.2, x1: 5.9 + 2.2, z0: hz - 1.6, z1: hz + 1.6 }, yTop: P.deckY + 3 });
+    // jumping beside the hut: the head stops under the event sign (walkway side) and under the eave (sea side);
+    // the hut is turned around, so its front faces world +z
+    const signBottom = P.deckY + sy - signH / 2 - 0.06;
+    const eaveTip = P.deckY + H - ov * Math.tan(pitch) - 0.06;
+    hutSignCeiling = (x, z) => {
+      const d = Math.abs(z - hz);
+      if (Math.abs(x - 5.9) > W / 2 + gov + 0.15 || d < Dp / 2) return null;
+      if (z > hz) return d <= Dp / 2 + ov + 0.1 + 0.3 ? signBottom : null;
+      return d <= Dp / 2 + ov + 0.2 ? eaveTip : null;
+    };
   }
 
   // flagpole with a waving "blue flag"
@@ -750,6 +799,7 @@ transformed.y -= fx * fx * 0.04;`);
       return P.deckY - 0.55;
     },
     (x, z) => (x >= P.head.x0 - 0.3 && x <= P.head.x1 + 0.3 && z >= P.head.z0 - 0.3 && z <= P.head.z1 ? P.deckY - 0.65 : null),
+    hutSignCeiling,
   ];
   return { group, update, surfaces, walls, colliders, state, dock, ladders, ceilings };
 }

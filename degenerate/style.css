@@ -127,13 +127,11 @@ kbd {
   font-size: calc(21 * var(--u)); color: rgba(255,255,255,0.94); text-shadow: 0 1px 14px rgba(0,0,0,0.55);
 }
 .panel.hero li::before { display: none; }
-/* title slide: lead-in line above the product name */
-.panel.hero.title-slide h2 { font-size: min(calc(108 * var(--u)), 11vw); }
-.panel.hero h2 .lead {
-  display: block; margin-bottom: 0.16em;
-  font-size: 0.3em; font-weight: 700; letter-spacing: 0.08em; line-height: 1.1; opacity: 0.94;
-}
-.panel.hero h2 .d3 { color: var(--accent); }
+/* title slide: the claim is the headline ("PRESENTATION" ≈ 6.7em in caps must fit the 676u content box),
+   the brand line rides in a larger kicker */
+.panel.hero.title-slide h2 { font-size: min(calc(96 * var(--u)), 10.5vw); line-height: 0.98; }
+.panel.hero.title-slide .kicker { font-size: calc(15 * var(--u)); font-weight: 700; letter-spacing: 0.24em; margin-bottom: calc(16 * var(--u)); }
+.panel.hero .d3 { color: var(--accent); }
 
 /* lifecycle diagram */
 .cycle { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)); margin: calc(6 * var(--u)) 0 calc(4 * var(--u)); }

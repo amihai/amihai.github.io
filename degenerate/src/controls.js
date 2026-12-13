@@ -202,7 +202,14 @@ export class ExploreControls {
     }
     if (this.state === 'air') {
       this.vy -= GRAVITY * dt;
+      const lastFeet = this.feetY;
       this.feetY += this.vy * dt;
+      // head bump: rising stops where the head would reach an overhead structure (canopy, deck beams)
+      const headLimit = this.world.ceilingAt(p.x, p.z, lastFeet) - EYE - 0.17;
+      if (this.vy > 0 && this.feetY > headLimit) {
+        this.feetY = Math.max(lastFeet, headLimit);
+        this.vy = 0;
+      }
       const g = this.world.groundAt(p.x, p.z, this.feetY + 0.05, 0.05);
       if (this.vy < 0 && this.feetY < water && water - g.y > 1.0) {
         this.onSplash?.(p.x, water, p.z, clamp(-this.vy / 8, 0.3, 1.25));
