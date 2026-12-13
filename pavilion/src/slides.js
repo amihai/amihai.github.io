@@ -1,0 +1,100 @@
+// Slide content + where each slide "lives" in the pavilion.
+// pos / look: camera position and target (m; x east, y up, z south). Eye height: 1.84 on the plinth, 0.63 on the plaza.
+// sun: [elevation°, azimuth°] (azimuth from north toward west: 90 = west, 180 = south). Over the deck an
+// afternoon passes: from a high sun in the south-southwest to a low golden sun in the west.
+// via: waypoints of the glide from the previous slide; duration: seconds of that glide; follow: how much the view
+// turns toward the direction of travel on the way (0 = a pure dolly).
+// layout: 'hero' (centred title over the scene) | 'left' | 'right' (museum label on that side).
+export const SLIDES = [
+  {
+    layout: 'hero', panelClass: 'title-slide',
+    kicker: 'Eight lessons from a pavilion',
+    title: 'Less is more.',
+    body: ['A walk through a building made of almost nothing: a plinth, a roof, eight columns, a few walls of stone and glass.'],
+    note: 'After the German Pavilion by Ludwig Mies van der Rohe &amp; Lilly Reich · Barcelona, 1929',
+    noteFirst: true,
+    pos: [19, 0.63, 33], look: [-3, 7.2, -2], fov: 50, sun: [33, 165],
+  },
+  {
+    layout: 'left',
+    kicker: 'I · The plinth',
+    title: 'Raise it up.',
+    body: ['A low base of travertine lifts the whole building off the street. Seven shallow steps are enough to leave the city behind.'],
+    lesson: 'Set the stage first.',
+    pos: [28.6, 0.66, 15.6], look: [8, 0.5, 7.6], fov: 48, sun: [31, 160],
+    via: [[24.4, 0.63, 23.2]], duration: 3.6, follow: 0.2,
+  },
+  {
+    layout: 'left',
+    kicker: 'II · The water',
+    title: 'Let it reflect.',
+    body: ['A shallow pool lined with dark stone doubles the travertine wall, and brings the sky down to your feet.'],
+    lesson: 'Leave room for things to echo.',
+    pos: [22.2, 1.84, 6.6], look: [14.5, 0.9, -8.6], fov: 50, sun: [29, 154],
+    via: [[24.2, 0.64, 13.0], [21.3, 1.0, 10.5], [21.5, 1.8, 8.2]], duration: 3.6, follow: 0.3,
+  },
+  {
+    layout: 'left',
+    kicker: 'III · The free plan',
+    title: 'Guide, don’t enclose.',
+    body: ['Walls of stone and glass slide past one another and rarely meet. They suggest a path without ever forcing one.'],
+    lesson: 'Show the way, then let people walk it.',
+    pos: [12.6, 1.84, 6.9], look: [-6.0, 1.2, 0.2], fov: 52, sun: [27, 148],
+    via: [[17.6, 1.84, 6.5]], duration: 2.8, follow: 0.3,
+  },
+  {
+    layout: 'left',
+    kicker: 'IV · The columns',
+    title: 'Show the structure.',
+    body: ['Eight slender cross-shaped columns, clad in chrome, carry the entire roof. Polished until they almost disappear, they hold everything and claim nothing.'],
+    lesson: 'Strength doesn’t need to shout.',
+    pos: [10.2, 1.62, 7.1], look: [4.6, 2.05, 3.0], fov: 50, sun: [26, 145],
+    duration: 2.2, follow: 0,
+  },
+  {
+    layout: 'top',
+    kicker: 'V · The onyx wall',
+    title: 'Material is the message.',
+    body: ['A single block of golden onyx, found in a Hamburg stone yard, set the height of the whole building. Cut and book-matched, the stone mirrors itself.'],
+    lesson: 'Choose one thing worth looking at.',
+    pos: [-8.8, 1.72, 7.9], look: [-8.8, 2.45, -1.1], fov: 50, sun: [24, 140],
+    via: [[2.0, 1.75, 7.3], [-4.6, 1.74, 7.7]], duration: 4.0, follow: 0.25,
+  },
+  {
+    layout: 'left',
+    kicker: 'VI · The chair',
+    title: 'God is in the details.',
+    body: ['Designed for the opening ceremony, for the King and Queen of Spain. Nearly a century later it is still being made.'],
+    lesson: 'Care most where no one is looking.',
+    pos: [-6.05, 1.27, 3.15], look: [-8.9, 0.55, 0.75], fov: 46, sun: [22, 135],
+    via: [[-6.2, 1.6, 5.0]], duration: 2.4, follow: 0,
+  },
+  {
+    layout: 'right',
+    kicker: 'VII · The glass',
+    title: 'Light is a material.',
+    body: ['Grey and green glass tint the daylight before it reaches the stone. The walls don’t keep the light out — they give it a colour.'],
+    lesson: 'Shape the light, not just the space.',
+    pos: [-13.2, 1.84, 5.2], look: [-16.4, 1.45, -2.6], fov: 52, sun: [19, 128],
+    via: [[-9.6, 1.62, 4.3]], duration: 2.6, follow: 0.2,
+  },
+  {
+    layout: 'left',
+    kicker: 'VIII · The statue',
+    title: 'Keep a person at the centre.',
+    body: ['In a small, dark pool framed by green marble stands a single bronze figure. Everything else is quietly measured against her.'],
+    note: 'The original pavilion held Georg Kolbe’s <em>Morning</em> (1925); this figure is a stand-in.',
+    lesson: 'Build to human scale.',
+    pos: [-19.4, 1.84, 2.7], look: [-25.1, 1.55, -6.1], fov: 48, sun: [16, 121],
+    via: [[-16.3, 1.84, 3.9]], duration: 2.6, follow: 0.25,
+  },
+  {
+    layout: 'hero', panelClass: 'end-slide',
+    kicker: 'Barcelona · 1929',
+    title: 'What will you remove next?',
+    body: ['The pavilion stood for barely eight months and was rebuilt in 1986. It is still teaching.'],
+    note: 'A D3GENERATE world · press <kbd>Esc</kbd> to walk in',
+    pos: [-38, 11.5, 19], look: [1.5, 0.2, -2.5], fov: 50, sun: [9, 110],
+    via: [[-19.1, 4.2, 3.4], [-24.5, 7.6, 9.6], [-32, 10.4, 15.6]], duration: 5.2, follow: 0,
+  },
+];

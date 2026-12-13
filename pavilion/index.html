@@ -1,0 +1,79 @@
+<!doctype html>
+<!--
+  Less is more. — a presentation inside a modernist pavilion (three.js, WebGL2), built with the D3GENERATE engine.
+  Keys: → / Space next · ← previous · Esc explore · P back to the presentation · F fullscreen · M sound · Q quality.
+  URL params: ?slide=N start slide · ?q=0|1|2 quality · ?noui hide the UI.
+  Inspired by the German Pavilion by Ludwig Mies van der Rohe and Lilly Reich (Barcelona, 1929).
+  Everything is procedural: geometry, the statue, trees, and the stone textures (tools/gen_textures.py).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Less is more. — a walk through a pavilion</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl" tabindex="0"></canvas>
+
+  <!-- Loading screen -->
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="loader-kicker">A walk through a pavilion</div>
+      <h1>Less is more.</h1>
+      <div class="loader-bar"><div id="loader-fill"></div></div>
+      <div id="loader-status">Cutting the stone…</div>
+    </div>
+  </div>
+
+  <!-- Slide panel: a museum label -->
+  <section id="slide" class="panel layout-left" aria-live="polite">
+    <div class="folio" id="slide-folio"></div>
+    <div class="kicker" id="slide-kicker"></div>
+    <h2 id="slide-title"></h2>
+    <div id="slide-body"></div>
+  </section>
+
+  <!-- Presentation HUD -->
+  <nav id="hud">
+    <div class="hud-left">
+      <span class="brand">D3GENERATE <em>· Pavilion</em></span>
+    </div>
+    <div class="hud-center" id="progress"></div>
+    <div class="hud-right">
+      <button id="btn-explore" class="btn" title="Walk around freely (Esc)"><kbd>Esc</kbd> Explore</button>
+      <button id="btn-sound" class="btn icon" title="Sound (M)" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button id="btn-quality" class="btn icon" title="Quality (Q)">HQ</button>
+      <button id="btn-fs" class="btn icon" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    </div>
+  </nav>
+  <div id="hint">→ or Space to walk on · <kbd>Esc</kbd> to explore the pavilion</div>
+
+  <!-- Explore HUD -->
+  <div id="explore-hud">
+    <div class="explore-top">
+      <span class="pill">Exploring</span>
+      <span id="explore-help">Click to look · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> faster · <kbd>Space</kbd> jump · <kbd>[</kbd><kbd>]</kbd> sun</span>
+    </div>
+    <button id="btn-back" class="btn big">⟵ Back to the presentation · slide <span id="back-slide">1</span> <kbd>P</kbd></button>
+    <div id="crosshair"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
