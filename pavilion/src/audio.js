@@ -105,6 +105,27 @@ export class PavilionAudio {
     }
   }
 
+  // a foot moving through shallow water: a low gurgle under a bright splash
+  wade(strength = 0.5) {
+    if (!this.ctx || !this.enabled) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    for (const [f0, f1, q, g, d] of [[2400, 900, 0.8, 0.22, 0.28], [700, 300, 1.4, 0.3, 0.38]]) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0 * (0.85 + Math.random() * 0.3), t);
+      bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+      const e = ctx.createGain();
+      e.gain.setValueAtTime(0, t);
+      e.gain.linearRampToValueAtTime(g * strength, t + 0.03);
+      e.gain.exponentialRampToValueAtTime(0.001, t + d);
+      src.connect(bp).connect(e);
+      e.connect(this.master);
+      e.connect(this.verb);
+      src.start(t, Math.random() * 3, d + 0.05);
+    }
+  }
+
   // footstep on stone
   step(strength = 0.5) {
     if (!this.ctx || !this.enabled) return;

@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { EYE } from './world.js';
-import { clamp, lerp, Gait } from './util.js';
+import { clamp, lerp, smoothstep, Gait } from './util.js';
 
 const GRAVITY = 13.5;
 
 // First-person free roaming: walk, run, jump.
 export class ExploreControls {
-  constructor(camera, dom, world, { onStep, bounds } = {}) {
+  constructor(camera, dom, world, { onStep, poolAt, bounds } = {}) {
     this.camera = camera;
     this.dom = dom;
     this.world = world;
-    this.onStep = onStep;
+    this.onStep = onStep;     // (strength, { water, x, z })
+    this.poolAt = poolAt || (() => null);
+    this.climb = null;
     this.bounds = bounds || { x0: -110, x1: 110, z0: -130, z1: 68 };
     this.enabled = false;
     this.keys = new Set();
@@ -62,6 +64,7 @@ export class ExploreControls {
     this.eyeY = c.y;
     this.keys.clear();
     this.jumpQueued = false;
+    this.climb = null;
     const feet = c.y - EYE;
     const g = this.world.groundAt(c.x, c.z, feet + 0.3);
     if (feet - g.y > 0.35) { this.state = 'air'; this.feetY = feet; }
@@ -85,8 +88,12 @@ export class ExploreControls {
 
   outOfBounds(p) { const b = this.bounds; return p.x < b.x0 || p.x > b.x1 || p.z < b.z0 || p.z > b.z1; }
 
+  // depth of water at the feet (the pools' surface is y = 0)
+  wadeDepth() { return this.poolAt(this.pos.x, this.pos.z) ? Math.max(0, -this.feetY) : 0; }
+
   update(dt) {
     if (!this.enabled) return;
+    if (this.climb) { this.updateClimb(dt); return; }
     const inp = this.input();
     const fwdFlat = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -94,7 +101,8 @@ export class ExploreControls {
     if (wish.lengthSq() > 0) wish.normalize();
     const p = this.pos;
 
-    const speed = inp.run ? 5.2 : 2.1;
+    const wade = clamp(this.wadeDepth() / 0.5, 0, 1);
+    const speed = (inp.run ? 5.2 : 2.1) * (1 - 0.5 * wade);
     const onGround = this.state === 'ground';
     const a = 1 - Math.exp(-dt * (onGround ? 7 : 1.2));
     if (onGround || wish.lengthSq() > 0) {
@@ -104,8 +112,20 @@ export class ExploreControls {
     const prev = p.clone();
     p.x += this.vel.x * dt;
     p.z += this.vel.z * dt;
-    this.world.resolve(p, this.feetY, 0.3);
+    const contact = this.world.resolve(p, this.feetY, 0.3);
     if (this.outOfBounds(p)) { p.copy(prev); this.vel.multiplyScalar(0.2); }
+    // walking into the coping from inside a pool: climb out (a knee on the edge, then stand up)
+    if (contact && contact.ledge && this.state === 'ground' && wish.lengthSq() > 0
+      && wish.x * -contact.nx + wish.z * -contact.nz > 0.5) {
+      const tx = p.x - contact.nx * 0.55, tz = p.z - contact.nz * 0.55;
+      const g = this.world.groundAt(tx, tz, this.feetY + 1.0, 0);
+      if (g.y - this.feetY > 0.25 && g.y - this.feetY < 1.0) {
+        this.climb = { t: 0, x0: p.x, z0: p.z, x1: tx, z1: tz, f0: this.feetY, f1: g.y };
+        this.vel.set(0, 0, 0);
+        this.onStep?.(0.5, { water: true, x: p.x, z: p.z });
+        return;
+      }
+    }
 
     if (this.state === 'ground') {
       const g = this.world.groundAt(p.x, p.z, this.feetY);
@@ -127,7 +147,7 @@ export class ExploreControls {
       if (this.vy > 0 && this.feetY > headLimit) { this.feetY = headLimit; this.vy = 0; }
       const g = this.world.groundAt(p.x, p.z, this.feetY + 0.05, 0.05);
       if (this.feetY <= g.y) {
-        if (this.vy < -3) this.onStep?.(Math.min(1, -this.vy / 7));
+        if (this.vy < -2.5) this.onStep?.(Math.min(1, -this.vy / 6), { water: !!this.poolAt(p.x, p.z), x: p.x, z: p.z, splash: true });
         this.feetY = g.y;
         this.vy = 0;
         this.state = 'ground';
@@ -140,11 +160,37 @@ export class ExploreControls {
 
     const hs = Math.hypot(this.vel.x, this.vel.z);
     const g = this.gait.update(dt, this.state === 'ground' ? hs : 0);
-    if (g.step && this.state === 'ground' && hs > 0.6) this.onStep?.(clamp(hs / 5, 0.25, 0.9));
+    const inWater = this.wadeDepth() > 0.05;
+    if (g.step && this.state === 'ground' && hs > (inWater ? 0.3 : 0.6)) {
+      this.onStep?.(clamp(hs / 5, 0.25, 0.9), { water: inWater, x: p.x, z: p.z });
+    }
+    // standing in the water: the legs still stir it now and then
+    this.idleRipple = (this.idleRipple || 0) - dt;
+    if (inWater && hs < 0.3 && this.idleRipple < 0) {
+      this.idleRipple = 1.4 + Math.random() * 1.6;
+      this.onStep?.(0.12, { water: true, x: p.x, z: p.z, quiet: true });
+    }
+    this.place(g.y, g.x);
+  }
 
+  place(bobY = 0, bobX = 0) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
     const rightV = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-    this.camera.position.set(p.x, this.eyeY + g.y, p.z).addScaledVector(rightV, g.x);
+    this.camera.position.set(this.pos.x, this.eyeY + bobY, this.pos.z).addScaledVector(rightV, bobX);
     this.camera.quaternion.copy(q);
+  }
+
+  // over the edge of a pool: the body rises first, then moves forward onto the stone (0.7 s)
+  updateClimb(dt) {
+    const c = this.climb, p = this.pos;
+    c.t = Math.min(1, c.t + dt / 0.7);
+    const up = smoothstep(0, 0.6, c.t), fwd = smoothstep(0.3, 1, c.t);
+    p.x = lerp(c.x0, c.x1, fwd); p.z = lerp(c.z0, c.z1, fwd);
+    this.feetY = lerp(c.f0, c.f1, up);
+    // the eye dips a little as you push up with the hands, then straightens
+    this.eyeY = this.feetY + EYE - Math.sin(Math.PI * c.t) * 0.35;
+    this.jumpQueued = false;
+    if (c.t >= 1) { this.climb = null; this.state = 'ground'; this.vy = 0; this.feetY = c.f1; this.eyeY = c.f1 + EYE; }
+    this.place();
   }
 }

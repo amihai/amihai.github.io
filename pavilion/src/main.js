@@ -47,6 +47,7 @@ renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 20000);
+camera.layers.enable(1); // grass: main view only (not the pool reflections or the hall probe)
 const AP = new Atmosphere();
 const world = new World();
 const lighting = new Lighting();
@@ -183,7 +184,14 @@ async function init() {
   pipeline = new Pipeline(renderer, { scene, camera, pools, sky, sun, sunDirRef: AP.sunDir });
   resize();
   director = new GlideDirector(camera, SLIDES, pavilion.obstacles);
-  explore = new ExploreControls(camera, canvas, world, { onStep: (s) => audio.step(s) });
+  explore = new ExploreControls(camera, canvas, world, {
+    poolAt: pavilion.poolAt,
+    onStep: (s, o = {}) => {
+      if (!o.water) return audio.step(s);
+      pools.addDrop(o.x, o.z, o.splash ? 1.6 : o.quiet ? 0.35 : 0.6 + s, time);
+      if (!o.quiet) audio.wade(o.splash ? 1 : 0.35 + 0.5 * s);
+    },
+  });
   const startSlide = params.has('slide') ? clamp(+params.get('slide') - 1, 0, SLIDES.length - 1) : 0;
   current = startSlide;
   director.placeAt(startSlide);

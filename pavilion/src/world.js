@@ -78,7 +78,7 @@ export class World {
       const d = Math.hypot(dx, dz);
       if (d < r && d > 1e-5) {
         p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r;
-        contact = { nx: dx / d, nz: dz / d };
+        contact = { nx: dx / d, nz: dz / d, ledge: !!w.ledge };
       }
     }
     return contact;

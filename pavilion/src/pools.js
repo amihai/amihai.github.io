@@ -24,6 +24,8 @@ uniform vec4 uRect;        // x0, x1, z0, z1 of this pool
 uniform vec3 uAbsorb;
 uniform vec3 uScatter;
 uniform vec4 uRoof;        // roof footprint (shadow of the sun glint)
+#define N_DROPS 12
+uniform vec4 uDrops[N_DROPS]; // x, z, start time, strength (rings spreading from footsteps)
 uniform float uRoofY;
 ${apPars}
 ${GLSL_NOISE}
@@ -53,7 +55,22 @@ vec2 ripple(vec2 p, float t) {
   const float e = 0.06;
   vec2 g = vec2(fbm3(q + vec2(e, 0.0)) - fbm3(q - vec2(e, 0.0)), fbm3(q + vec2(0.0, e)) - fbm3(q - vec2(0.0, e))) / (2.0 * e);
   s += g * 0.006 * gust;
-  return s * (0.45 + 0.9 * gust);
+  s *= 0.45 + 0.9 * gust;
+  // rings: a short packet of capillary-gravity waves running outward, fading as it spreads
+  for (int i = 0; i < N_DROPS; i++) {
+    vec4 d = uDrops[i];
+    float age = t - d.z;
+    if (d.w <= 0.0 || age < 0.0 || age > 4.0) continue;
+    vec2 dp = p - d.xy;
+    float r = length(dp) + 1e-4;
+    float front = 0.08 + 0.5 * age;
+    float x = r - front;
+    float env = exp(-x * x / (0.02 + 0.05 * age)) * exp(-age * 0.75) / (1.0 + 1.6 * r);
+    float k = 22.0 / (1.0 + age * 0.5);
+    // derivative of A sin(k x) with respect to r -> slope along the radius
+    s += (dp / r) * d.w * env * (k * cos(k * x) * 0.028);
+  }
+  return s;
 }
 
 void main() {
@@ -120,7 +137,9 @@ export class Pools {
       uScreen: { value: new THREE.Vector4(1, 1, 0.1, 20000) }, uTime: { value: 0 },
       uSkyAmb: { value: new THREE.Color(0.3, 0.35, 0.45) },
       uRoof: { value: new THREE.Vector4(roof.x0, roof.x1, roof.z0, roof.z1) }, uRoofY: { value: roofY },
+      uDrops: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, -100, 0)) },
     };
+    this.dropIndex = 0;
     this.boxes = [];
     for (const p of pools) {
       const mat = new THREE.ShaderMaterial({
@@ -151,6 +170,12 @@ export class Pools {
   }
 
   setLighting(AP) { this.uniforms.uSkyAmb.value.copy(AP.skyAmbient); }
+
+  // a disturbance at (x, z): footsteps, someone standing in the water, a jump
+  addDrop(x, z, strength, time) {
+    this.uniforms.uDrops.value[this.dropIndex].set(x, z, time, strength);
+    this.dropIndex = (this.dropIndex + 1) % this.uniforms.uDrops.value.length;
+  }
 
   update(time, camera, width, height) {
     this.uniforms.uTime.value = time;

@@ -111,14 +111,32 @@ function chair(M) {
 // Barcelona stool: X frames on both sides, one cushion
 function stool(M) {
   const g = new THREE.Group();
+  // X frames just inside the cushion's side edges; the top ends of the bars carry the cushion
   const X1 = [[0.27, 0.0], [0.17, 0.085], [0.0, 0.2], [-0.16, 0.29], [-0.255, 0.335]];
   const X2 = X1.map(([z, y]) => [-z, y]);
+  const FX = 0.255, T = 0.012;
   const bars = [];
-  for (const xc of [-0.27, 0.27]) bars.push(flatBar(X1, xc, 0.04, 0.012, 32).geo, flatBar(X2, xc, 0.04, 0.012, 32).geo);
-  const frame = new THREE.Mesh(mergeGeometries(bars), M.chrome);
+  for (const xc of [-FX, FX]) bars.push(flatBar(X1, xc, 0.04, T, 32).geo, flatBar(X2, xc, 0.04, T, 32).geo);
+  // two flat rails joining the frames under the front and back edges of the cushion
+  for (const z of [-0.236, 0.236]) {
+    const r = new THREE.BoxGeometry(2 * FX + 0.04, 0.012, 0.035);
+    r.translate(0, 0.335, z);
+    r.deleteAttribute('uv');
+    bars.push(r);
+  }
+  const frame = new THREE.Mesh(mergeGeometries(bars.map((b) => b.toNonIndexed())), M.chrome);
   frame.castShadow = frame.receiveShadow = true;
-  const cush = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.09, 0.56, 4, 0.035), [M.leatherPlain, M.leatherPlain, M.leather, M.leatherPlain, M.leatherPlain, M.leatherPlain]);
-  cush.position.set(0, 0.385, 0);
+  // leather straps stretched between the rails
+  const strapGeo = new THREE.BoxGeometry(0.045, 0.005, 0.47);
+  for (let i = 0; i < 4; i++) {
+    const st = new THREE.Mesh(strapGeo, M.strap);
+    st.position.set(-0.15 + i * 0.1, 0.338, 0);
+    g.add(st);
+  }
+  // the cushion rests on top of the bar ends and rails (bottom at 0.341)
+  const P = M.leatherPlain, L = M.leather;
+  const cush = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.09, 0.56, 4, 0.035), [P, P, L, P, P, P]);
+  cush.position.set(0, 0.341 + 0.045 - 0.002, 0);
   cush.castShadow = cush.receiveShadow = true;
   g.add(frame, cush);
   return g;

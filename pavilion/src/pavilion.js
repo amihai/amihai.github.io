@@ -309,13 +309,16 @@ export function buildPavilion({ M, lighting }) {
   wall(P.x1, P.z0, P.x1, P.z1, -50, below);
   wall(STEPS.x0, P.z1, STEPS.x0, STEPS_Z1 + STEPS.tread, -50, TOP - 0.9);
   wall(STEPS.x1, P.z1, STEPS.x1, STEPS_Z1 + STEPS.tread, -50, TOP - 0.9);
-  // pools: a museum, not a swimming pool
+  // pools: you can step down into the water; the coping is a ledge you climb back over (controls.js)
   for (const p of [PB, PS]) {
-    wall(p.x0, p.z0, p.x1, p.z0, TOP - 0.3, TOP + 1.2);
-    wall(p.x0, p.z1, p.x1, p.z1, TOP - 0.3, TOP + 1.2);
-    wall(p.x0, p.z0, p.x0, p.z1, TOP - 0.3, TOP + 1.2);
-    wall(p.x1, p.z0, p.x1, p.z1, TOP - 0.3, TOP + 1.2);
+    const ledge = (x0, z0, x1, z1) => walls.push({ x0, z0, x1, z1, yMin: -50, yMax: TOP - 0.2, ledge: true });
+    ledge(p.x0, p.z0, p.x1, p.z0);
+    ledge(p.x0, p.z1, p.x1, p.z1);
+    ledge(p.x0, p.z0, p.x0, p.z1);
+    ledge(p.x1, p.z0, p.x1, p.z1);
   }
+  // the statue's pedestal rises out of the small pool
+  colliders.push({ box: { x0: STATUE.x - 0.3, x1: STATUE.x + 0.3, z0: STATUE.z - 0.3, z1: STATUE.z + 0.3 }, yTop: STATUE.pedestal + 2, yMin: PS.floor - 0.5 });
   const ceilings = [(x, z) => (inRect(x, z, ROOF) ? CEIL : null)];
 
   // solid volumes a camera path must not cross (checked by the director for jumps)
@@ -330,5 +333,8 @@ export function buildPavilion({ M, lighting }) {
   for (const c of colliders) if (c.box) obstacles.push({ ...c.box, y0: TOP - 0.3, y1: Math.min(c.yTop, CEIL) });
   for (const [x, z] of COLUMNS) obstacles.push({ x0: x - 0.14, x1: x + 0.14, y0: TOP, y1: CEIL, z0: z - 0.14, z1: z + 0.14 });
 
-  return { group, surfaces, colliders, walls, ceilings, obstacles, furniture, statue };
+  // which pool (if any) is at x, z
+  const poolAt = (x, z) => (inRect(x, z, PB) ? PB : inRect(x, z, PS) ? PS : null);
+
+  return { group, surfaces, colliders, walls, ceilings, obstacles, furniture, statue, poolAt };
 }
