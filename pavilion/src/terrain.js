@@ -107,6 +107,9 @@ vec4 cGr2 = texture2D(tGround, mat2(0.8, 0.6, -0.6, 0.8) * tuv / 11.0 + 0.37);
 float gm = terNoise(tuv * 0.06);
 vec4 cGro = mix(cGr1, cGr2, 0.35 + 0.3 * gm);
 cGro.rgb *= mix(0.86, 1.08, terNoise(tuv * 0.11 + 7.0));
+// a meadow rather than bare soil: olive-green, with drier straw-coloured patches
+float meadow = smoothstep(0.25, 0.75, terNoise(tuv * 0.045 + 3.0));
+cGro.rgb *= mix(vec3(0.78, 0.98, 0.55), vec3(1.0, 0.96, 0.78), meadow * 0.6);
 vec4 sampledDiffuseColor = mix(mix(cPav, cGra * vec4(0.94, 0.93, 0.92, 1.0), tz.x), cGro, tz.y);
 diffuseColor *= sampledDiffuseColor;
 `)

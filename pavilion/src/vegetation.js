@@ -3,7 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { mulberry32, fbm2, noise2, addShaderHook, clamp, smoothstep, canvasTexture } from './util.js';
 import { terrainHeight, PLAZA } from './terrain.js';
 
-// Mediterranean planting around the pavilion: umbrella pines, Italian cypresses, low shrubs and dry grass.
+// Mediterranean planting around the pavilion: umbrella pines, Italian cypresses and a meadow of grass.
 // Foliage is built from alpha-tested cards (needle tufts, cypress sprays, grass blades — all drawn procedurally
 // into canvases) around a dark inner core, so silhouettes are fine-grained and light filters through.
 // Everything moves in a wind field: gust fronts travel across the site, trees bend with them, cards flutter.
@@ -342,25 +342,6 @@ function cypressGeometry(seed) {
   return { coreGeo: core, cardGeo: cards.geometry() };
 }
 
-// Low evergreen shrub (lentisk / rosemary): a rounded mound of sprays, unit radius
-function shrubGeometry(seed) {
-  const r = mulberry32(seed);
-  const core = smoothSphere(1);
-  core.scale(0.78, 0.5, 0.78);
-  addAO(core, (x, y) => 0.25 + 0.25 * smoothstep(-0.3, 0.4, y));
-  core.computeVertexNormals();
-  const cards = new Cards();
-  for (let i = 0; i < 150; i++) {
-    const u = new THREE.Vector3(r() * 2 - 1, r() * 1.2 - 0.15, r() * 2 - 1);
-    if (u.lengthSq() > 1 || u.lengthSq() < 1e-3) { i--; continue; }
-    u.normalize();
-    const p = new THREE.Vector3(u.x * 0.92, Math.max(0.05, u.y * 0.62 + 0.05), u.z * 0.92);
-    const sn = u.clone().lerp(new THREE.Vector3(0, 1, 0), 0.3).normalize();
-    cards.add(p, u, sn, 0.5 + r() * 0.25, 0.5 + r() * 0.25, clamp(0.45 + 0.6 * Math.max(u.y, 0) + 0.2 * r(), 0.25, 1), r, true, 0.1);
-  }
-  return { coreGeo: core, cardGeo: cards.geometry() };
-}
-
 // A grass tuft: three crossed cards, 0.5 m tall (unit = metres)
 function tuftGeometry() {
   const cards = new Cards();
@@ -505,7 +486,6 @@ export function buildVegetation({ AP }) {
   const W = {
     pine: { sway: 0.32, hScale: 1 / 11, flutter: 0.05, freq: 0.8 },
     cyp: { sway: 0.28, hScale: 1, flutter: 0.035, freq: 0.9 },
-    shrub: { sway: 0.06, hScale: 1, flutter: 0.03, freq: 1.4 },
     grass: { sway: 0.16, hScale: 2, flutter: 0.025, freq: 1.8 },
   };
   const M = {
@@ -514,8 +494,6 @@ export function buildVegetation({ AP }) {
     pineCards: cardMaterial(tex.needle, AP, wind, W.pine, { color: new THREE.Color(1.05, 1.05, 0.95), translucency: 0.16 }),
     cypCore: coreMaterial(new THREE.Color(0.05, 0.085, 0.04), AP, wind, W.cyp),
     cypCards: cardMaterial(tex.spray, AP, wind, W.cyp, { color: new THREE.Color(0.82, 0.92, 0.78), translucency: 0.1 }),
-    shrubCore: coreMaterial(new THREE.Color(0.12, 0.14, 0.08), AP, wind, W.shrub),
-    shrubCards: cardMaterial(tex.spray, AP, wind, W.shrub, { color: new THREE.Color(1.4, 1.35, 1.05), translucency: 0.12 }),
     grass: cardMaterial(tex.grass, AP, wind, W.grass, { translucency: 0.22, alphaTest: 0.45 }),
   };
   addShaderHook(M.bark, 'wind-bark', windHook(wind, { sway: W.pine.sway, hScale: W.pine.hScale, flutter: 0 }));
@@ -599,47 +577,16 @@ export function buildVegetation({ AP }) {
     instanced(v.cardGeo, M.pineCards, pineM[i]);
   });
 
-  // ---- shrubs: under the pines, along the cypress row and on the banks ----
-  const shrubs = [];
-  const tryShrub = (x, z, rad) => {
-    if (!free(x, z, 1.5)) return;
-    if (shrubs.some(([sx, sz, sr]) => Math.hypot(sx - x, sz - z) < (sr + rad) * 0.8)) return;
-    if (pines.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.2) || cyp.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 1.3)) return;
-    shrubs.push([x, z, rad]);
-  };
-  for (let i = 0; i < 2600 && shrubs.length < 340; i++) {
-    const x = -100 + rand() * 200, z = -95 + rand() * 150;
-    const d = Math.hypot(x, z + 10);
-    if (d > 105) continue;
-    if (fbm2(x * 0.05 + 3, z * 0.05) < 0.02) continue;
-    tryShrub(x, z, 0.5 + rand() * 0.8);
-  }
-  const shrubVariants = [shrubGeometry(51), shrubGeometry(52)];
-  const shrubM = shrubVariants.map(() => []), shrubC = shrubVariants.map(() => []);
-  for (const [x, z, rad] of shrubs) {
-    const v = Math.floor(rand() * shrubVariants.length);
-    q.setFromAxisAngle(Y, rand() * Math.PI * 2);
-    shrubM[v].push(mtx.compose(pos.set(x, terrainHeight(x, z) - 0.08, z), q, s.set(rad, rad * (0.75 + rand() * 0.4), rad)).clone());
-    // lentisk (deep green) and rosemary (grey-green)
-    const grey = rand() < 0.4;
-    shrubC[v].push(grey ? new THREE.Color(0.82, 0.9, 0.82) : new THREE.Color(0.75 + rand() * 0.2, 0.85 + rand() * 0.2, 0.6));
-    if (rad > 0.7) colliders.push({ x, z, r: rad * 0.6, yTop: terrainHeight(x, z) + rad });
-  }
-  shrubVariants.forEach((v, i) => {
-    instanced(v.coreGeo, M.shrubCore, shrubM[i]);
-    instanced(v.cardGeo, M.shrubCards, shrubM[i], { colors: shrubC[i] });
-  });
-
   // ---- dry grass: tufts over the planted ground (not the plaza, its gravel margin or the paths) ----
   const tufts = [], tuftC = [];
   const BAND = 2.4 + 1.6;
-  for (let i = 0; i < 400000 && tufts.length < 42000; i++) {
-    const x = -110 + rand() * 220, z = -105 + rand() * 175;
+  for (let i = 0; i < 700000 && tufts.length < 60000; i++) {
+    const x = -130 + rand() * 260, z = -125 + rand() * 200;
     const dx = Math.max(PLAZA.x0 - x, x - PLAZA.x1), dz = Math.max(PLAZA.z0 - z, z - PLAZA.z1);
     const outside = Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
     if (Math.max(dx, dz) <= 0 || outside < BAND + rand() * 1.5) continue;
     // densest right around the plaza (where you see it), thinning out over the hills
-    if (rand() > Math.exp(-outside / 28)) continue;
+    if (rand() > 0.12 + 0.88 * Math.exp(-outside / 32)) continue;
     // patchy: denser in some places, bare soil in others, thinner under the pines' shade
     const dens = 0.55 + 0.9 * fbm2(x * 0.07 + 11, z * 0.07 - 5);
     if (rand() > dens) continue;
@@ -651,42 +598,6 @@ export function buildVegetation({ AP }) {
   }
   // grass is only seen by the main camera (not the pool reflections or the hall probe): layer 1
   instanced(tuftGeometry(), M.grass, tufts, { shadow: false, colors: tuftC, layer: 1 });
-
-  // ---- distant woods on the hills: lumpy clumps, tinted per instance (no shadows) ----
-  const clumps = [];
-  for (let c = 0; c < 6; c++) {
-    const g = smoothSphere(1);
-    const a = (c / 6) * Math.PI * 2 + rand() * 0.5;
-    const rr = c === 0 ? 0.62 : 0.42 + rand() * 0.1;
-    g.scale(rr, rr * 0.72, rr);
-    if (c > 0) g.translate(Math.cos(a) * 0.45, -0.12 + rand() * 0.15, Math.sin(a) * 0.45);
-    else g.translate(0, 0.15, 0);
-    clumps.push(g);
-  }
-  const farGeo = mergeGeometries(clumps);
-  const fp = farGeo.attributes.position;
-  for (let i = 0; i < fp.count; i++) {
-    const x = fp.getX(i), y = fp.getY(i), z = fp.getZ(i);
-    const k = 1 + 0.28 * n3(x * 5, y * 5, z * 5);
-    fp.setXYZ(i, x * k, y * k, z * k);
-  }
-  addAO(farGeo, (x, y) => 0.4 + 0.6 * smoothstep(-0.5, 0.6, y));
-  farGeo.computeVertexNormals();
-  const far = [], farC = [];
-  for (let i = 0; i < 9000 && far.length < 2200; i++) {
-    const a = rand() * Math.PI * 2, d = 110 + Math.pow(rand(), 0.8) * 560;
-    const x = Math.cos(a) * d, z = Math.sin(a) * d * 0.9 - 30;
-    if (!free(x, z, 40)) continue;
-    if (fbm2(x * 0.011, z * 0.011) < -0.02) continue;
-    const r = 2.6 + rand() * 2.6;
-    q.setFromAxisAngle(Y, rand() * Math.PI * 2);
-    far.push(mtx.compose(pos.set(x, terrainHeight(x, z) + r * 0.55, z), q, s.set(r, r * (0.8 + rand() * 0.5), r)).clone());
-    const k = 0.7 + rand() * 0.6;
-    farC.push(new THREE.Color(k * (0.85 + rand() * 0.25), k, k * (0.8 + rand() * 0.3)));
-  }
-  // holm oaks and pines seen from afar: dark, matte, slightly blue-grey with distance
-  const farMat = coreMaterial(new THREE.Color(0.055, 0.075, 0.04), AP, wind, { sway: 0, hScale: 0, flutter: 0 });
-  instanced(farGeo, farMat, far, { shadow: false, colors: farC });
 
   return {
     group, colliders, wind,
