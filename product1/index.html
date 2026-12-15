@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  AEVUM Meridian A1 — an 8-slide product presentation built with the D3GENERATE engine (glide director + HDR pipeline,
+  here with depth of field). The watch, its movement and the studio are entirely procedural. AEVUM is a fictional brand.
+  Keys: → / Space next · ← previous · Esc look around · F fullscreen · Q quality · H hide the text.
+  URL params: ?slide=N · ?q=0|1|2 · ?noui
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEVUM Meridian A1</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2311151a' stroke='%23b9bdc2' stroke-width='2'/%3E%3Cpath d='M16 16V7M16 16l6 3' stroke='%23e9eef2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl" tabindex="0"></canvas>
+
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="mark">AEVUM</div>
+      <div class="loader-bar"><div id="loader-fill"></div></div>
+      <div id="loader-status">Setting up the studio…</div>
+    </div>
+  </div>
+
+  <header id="top">
+    <div class="brand">AEVUM</div>
+    <div id="folio"></div>
+  </header>
+
+  <section id="panel" class="panel left" aria-live="polite"></section>
+  <div id="callouts"></div>
+  <div id="editions"></div>
+
+  <nav id="hud">
+    <div class="nav-arrows">
+      <button id="btn-prev" class="btn icon" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button id="btn-next" class="btn icon" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    </div>
+    <div id="progress"></div>
+    <div class="hud-right">
+      <button id="btn-explore" class="btn" title="Look around (Esc)">360°</button>
+      <button id="btn-quality" class="btn icon" title="Quality (Q)">HQ</button>
+      <button id="btn-fs" class="btn icon" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    </div>
+  </nav>
+  <div id="explore-note">Drag to turn · scroll to zoom · <kbd>Esc</kbd> back</div>
+  <div id="toast"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
