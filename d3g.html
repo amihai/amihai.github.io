@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D3GENERATE — presentations you can step inside</title>
+  <meta name="description" content="Four interactive 3D presentations built with the D3GENERATE engine.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d0f12'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='700' font-size='15' fill='%23ffb347'%3ED3%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #08090b; --fg: #f1f3f5; --muted: rgba(241, 243, 245, 0.66); --faint: rgba(241, 243, 245, 0.42);
+      --line: rgba(241, 243, 245, 0.12); --card: #101216; --accent: #ffb347;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+    header { padding: 88px 0 56px; }
+    .eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--accent); }
+    h1 { margin: 18px 0 18px; font-weight: 500; font-size: clamp(40px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.035em; }
+    h1 .d3 { color: var(--accent); }
+    .lead { max-width: 680px; margin: 0; font-weight: 300; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; color: var(--muted); }
+    .keys { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--faint); }
+    kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; margin-right: 4px; border: 1px solid var(--line); border-radius: 5px; font: 500 12px/1.6 inherit; text-align: center; color: var(--fg); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; padding-bottom: 72px; }
+    .card {
+      position: relative; display: flex; flex-direction: column; overflow: hidden; text-decoration: none;
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      transition: transform 0.35s cubic-bezier(.2, .8, .2, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .card:hover, .card:focus-visible { transform: translateY(-4px); border-color: rgba(241, 243, 245, 0.28); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); outline: none; }
+    .art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+    .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(16, 18, 22, 0.9)); }
+    .num { position: absolute; z-index: 2; top: 16px; left: 18px; font-size: 12px; font-weight: 500; letter-spacing: 0.2em; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+    .body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .tag { font-size: 11px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); }
+    .card h2 { margin: 0; font-weight: 500; font-size: 26px; letter-spacing: -0.02em; }
+    .card p { margin: 0; font-weight: 300; font-size: 15px; line-height: 1.6; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .chips span { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .open { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 500; }
+    .open .path { font-weight: 400; font-size: 12.5px; color: var(--faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .open .go { display: inline-flex; align-items: center; gap: 8px; }
+    .open .go svg { width: 16px; height: 16px; transition: transform 0.3s ease; }
+    .card:hover .go svg { transform: translateX(4px); }
+
+    /* ---- CSS-only previews ---- */
+    /* degenerate: an evening beach with a pier */
+    .a-degenerate { background: linear-gradient(180deg, #2b3d6b 0%, #b0628a 38%, #ffb36b 52%, #2a6f8f 53%, #0f3049 100%); }
+    .a-degenerate .sun { position: absolute; left: 62%; top: 34%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff3c4 0%, #ffcb6b 45%, rgba(255, 170, 90, 0) 70%); }
+    .a-degenerate .sea { position: absolute; left: 0; right: 0; top: 53%; bottom: 0; background: repeating-linear-gradient(180deg, rgba(255, 220, 170, 0.13) 0 2px, rgba(0, 0, 0, 0) 2px 11px); }
+    .a-degenerate .pier { position: absolute; left: 8%; top: 49%; width: 56%; height: 3.5%; background: #2a1c14; transform: skewY(-3deg); }
+    .a-degenerate .pier::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 340%; background: repeating-linear-gradient(90deg, #22160f 0 4px, transparent 4px 34px); }
+    .a-degenerate .sand { position: absolute; left: -10%; right: 40%; bottom: -12%; height: 30%; border-radius: 50%; background: #c99c6a; filter: blur(1px); }
+    /* pavilion: travertine, onyx, water */
+    .a-pavilion { background: linear-gradient(180deg, #9fc1dc 0%, #dfe8ee 52%, #cbbfa8 52.5%, #b9ab92 100%); }
+    .a-pavilion .roof { position: absolute; left: 12%; right: 8%; top: 22%; height: 5%; background: #f3efe6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+    .a-pavilion .onyx { position: absolute; left: 40%; top: 27%; width: 22%; height: 26%; background: linear-gradient(120deg, #c9934d, #f0cf8c 40%, #b9803e 60%, #e9c27e); }
+    .a-pavilion .wall { position: absolute; left: 16%; top: 27%; width: 18%; height: 26%; background: #5c6a52; }
+    .a-pavilion .glass { position: absolute; left: 66%; top: 27%; width: 20%; height: 26%; background: rgba(60, 90, 80, 0.45); border-left: 2px solid #e8e8e8; }
+    .a-pavilion .col { position: absolute; top: 27%; width: 1%; height: 26%; background: linear-gradient(90deg, #fff, #8a8a8a, #fff); }
+    .a-pavilion .pool { position: absolute; left: 6%; right: 30%; top: 58%; height: 22%; background: linear-gradient(180deg, #2d4752, #172b33); border-top: 2px solid #d9cfba; }
+    /* product1: a watch in a dark studio */
+    .a-product1 { background: radial-gradient(ellipse at 62% 45%, #2b3038 0%, #0b0c0e 62%); }
+    .a-product1 .strap { position: absolute; left: 50%; top: 6%; width: 16%; height: 88%; border-radius: 40px; background: linear-gradient(90deg, #22262b, #3d4147 50%, #22262b); }
+    .a-product1 .case { position: absolute; left: 41%; top: 22%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #6d6f70, #e6e8ea, #8a8c8e, #f6f7f8, #6d6f70, #c8cacc, #6d6f70); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6); }
+    .a-product1 .dial { position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(from 0deg, #1f4a72, #3a76a8, #1b3f62, #3d7cb0, #1f4a72, #36709f, #1f4a72); }
+    .a-product1 .dial::before { content: ""; position: absolute; left: 49%; top: 14%; width: 2.5%; height: 38%; background: #e9eef2; border-radius: 2px; transform-origin: 50% 100%; transform: rotate(60deg); }
+    .a-product1 .dial::after { content: ""; position: absolute; left: 49.2%; top: 6%; width: 1.6%; height: 46%; background: #ff6a2b; transform-origin: 50% 96%; transform: rotate(-60deg); }
+    .a-product1 .crown { position: absolute; left: 74.5%; top: 36%; width: 3.2%; height: 6%; border-radius: 3px; background: linear-gradient(180deg, #9a9c9e, #eceef0, #9a9c9e); }
+    /* brand-mojo: a chameleon of four sectors, in raspberry & cream */
+    .a-mojo { background: radial-gradient(ellipse at 60% 40%, #f6dcc0 0%, #e7a2b4 45%, #8d3a5e 100%); }
+    .a-mojo .orbit { position: absolute; left: 34%; top: 8%; width: 44%; aspect-ratio: 1; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 50%; transform: rotateX(68deg) rotateZ(20deg); }
+    .a-mojo .mojo { position: absolute; left: 41%; top: 22%; width: 30%; aspect-ratio: 1.18; }
+    .a-mojo .mojo i { position: absolute; display: block; box-shadow: inset -6px -8px 14px rgba(0, 0, 0, 0.18), inset 6px 6px 12px rgba(255, 255, 255, 0.35); }
+    .a-mojo .head { left: 50%; top: 0; width: 50%; height: 59%; background: #e2336b; border-top-right-radius: 100% 100%; }
+    .a-mojo .bodyp { left: 0; top: 15%; width: 75%; height: 44%; background: #f3e5cc; border-radius: 999px 999px 0 0; }
+    .a-mojo .tail { left: 0; top: 59%; width: 34%; height: 41%; background: #3d2219; border-bottom-left-radius: 100% 100%; }
+    .a-mojo .leg { left: 34%; top: 66%; width: 28%; height: 34%; background: #eaa0a8; border-bottom-right-radius: 100% 100%; }
+    .a-mojo .eye { left: 70%; top: 20%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #3d2219 !important; }
+    .a-mojo .eye::after { content: ""; position: absolute; inset: 28%; border-radius: 50%; background: #f3e5cc; }
+    .a-mojo .ball { position: absolute; width: 6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0%, var(--c) 40%, rgba(0, 0, 0, 0.4) 100%); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 44px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--faint); }
+    footer a { color: var(--muted); }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } header { padding: 60px 0 40px; } }
+    @media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">D3GENERATE · Gallery</div>
+      <h1>Presentations you can <span class="d3">step inside.</span></h1>
+      <p class="lead">Four interactive 3D presentations, each built as a real-time world on the same engine: a camera that glides between slides, an HDR rendering pipeline, and a scene you can leave the slides to explore.</p>
+      <div class="keys">
+        <span><kbd>→</kbd><kbd>Space</kbd> next slide</span>
+        <span><kbd>←</kbd> previous</span>
+        <span><kbd>Esc</kbd> explore the world</span>
+        <span><kbd>F</kbd> fullscreen</span>
+        <span><kbd>Q</kbd> quality</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="degenerate/">
+        <div class="art a-degenerate" aria-hidden="true">
+          <span class="num">01</span>
+          <div class="sun"></div><div class="sea"></div><div class="sand"></div><div class="pier"></div>
+        </div>
+        <div class="body">
+          <div class="tag">The engine · 8 slides</div>
+          <h2>D3GENERATE</h2>
+          <p>The deck that introduces the engine itself, set on an explorable beach at sunset with a wooden pier, waves, birds and sound. It makes the case for worlds as reusable templates: big models build the world once, small models fill in the slides.</p>
+          <div class="chips"><span>Ocean &amp; terrain</span><span>Poly Haven models</span><span>Walk mode</span></div>
+          <div class="open"><span class="path">/degenerate</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="card" href="pavilion/">
+        <div class="art a-pavilion" aria-hidden="true">
+          <span class="num">02</span>
+          <div class="roof"></div><div class="wall"></div><div class="onyx"></div><div class="glass"></div>
+          <div class="col" style="left:36%"></div><div class="col" style="left:63%"></div><div class="pool"></div>
+        </div>
+        <div class="body">
+          <div class="tag">Architecture · 10 slides</div>
+          <h2>Less is more.</h2>
+          <p>Eight lessons from a modernist pavilion, after Mies van der Rohe and Lilly Reich’s German Pavilion (Barcelona, 1929). A walk from the plinth to the reflecting pools, through travertine, golden onyx, chrome and tinted glass, while the afternoon sun sinks.</p>
+          <div class="chips"><span>Procedural stone</span><span>Reflecting pools</span><span>Moving sun</span></div>
+          <div class="open"><span class="path">/pavilion</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="card" href="product1/">
+        <div class="art a-product1" aria-hidden="true">
+          <span class="num">03</span>
+          <div class="strap"></div><div class="case"><div class="dial"></div></div><div class="crown"></div>
+        </div>
+        <div class="body">
+          <div class="tag">Product launch · 8 slides</div>
+          <h2>AEVUM Meridian A1</h2>
+          <p>A product presentation for a fictional 39 mm automatic watch, rendered in a virtual photo studio. Brushed titanium and sapphire, a sunburst dial whose lume wakes up in the dark, an exploded view of the movement, a macro of the beating balance, a dive to 200 m and three editions.</p>
+          <div class="chips"><span>Depth of field</span><span>Exploded view</span><span>Studio lighting</span></div>
+          <div class="open"><span class="path">/product1</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="card" href="brand-mojo/">
+        <div class="art a-mojo" aria-hidden="true">
+          <span class="num">04</span>
+          <div class="orbit"></div>
+          <div class="mojo"><i class="bodyp"></i><i class="tail"></i><i class="leg"></i><i class="head"></i><i class="eye"></i></div>
+          <span class="ball" style="left:24%;top:30%;--c:#f3e5cc"></span>
+          <span class="ball" style="left:78%;top:60%;--c:#e2336b"></span>
+          <span class="ball" style="left:30%;top:72%;--c:#3d2219"></span>
+        </div>
+        <div class="body">
+          <div class="tag">Brand style · 10 slides</div>
+          <h2>Brand Mojo</h2>
+          <p>A grey void that learns a brand’s style one dimension at a time: mood, colours, imagery, type, layout and voice. Six constellations assemble into Mojo, the chameleon, who then carries the style into a gallery, a small town of surfaces and any app or AI chat.</p>
+          <div class="chips"><span>Restyle live</span><span>Paint reveals</span><span>QR call to action</span></div>
+          <div class="open"><span class="path">/brand-mojo</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      <span>Built with three.js and WebGL2 · works best in a desktop browser</span>
+      <span>D3GENERATE</span>
+    </footer>
+  </div>
+</body>
+</html>
