@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  Brand Mojo — a presentation inside a universe that learns a style (three.js, WebGL2), built with the D3GENERATE engine
+  (the same glide director, HDR pipeline and HUD as degenerate/ and pavilion/). Content from AestheticID.
+  Keys: → / Space next · ← previous · R replay the slide · S restart in another style · Esc explore (orbit) · F fullscreen · M sound · Q quality · H hide UI.
+  URL params: ?slide=N start slide · ?q=0|1|2 quality · ?noui hide the UI · ?lite fewer particles.
+  Everything is procedural: Mojo is built from the four circle sectors of the AestheticID mark.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brand Mojo — find your style</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-220 -150 320 320'%3E%3Cpath d='M-63-81V63H81C81-16.5 16.5-81-63-81Z' fill='%23E2336B'/%3E%3Cpath d='M-207 63a108 108 0 0 1 216 0Z' fill='%23F3E5CC'/%3E%3Cpath d='M-108 162V63h-99a99 99 0 0 0 99 99Z' fill='%233D2219'/%3E%3Cpath d='M-27 81h-81v81a81 81 0 0 0 81-81Z' fill='%23EAA0A8'/%3E%3Ccircle r='27' fill='%233D2219'/%3E%3Ccircle r='13.5' fill='%23F3E5CC'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+</head>
+<body>
+  <canvas id="gl" tabindex="0"></canvas>
+
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="loader-kicker">A presentation in a universe that learns your style</div>
+      <h1>Brand <span class="script">Mojo</span></h1>
+      <div class="loader-bar"><div id="loader-fill"></div></div>
+      <div id="loader-status">Opening the void…</div>
+    </div>
+  </div>
+
+  <section id="slide" class="panel layout-left" aria-live="polite">
+    <div class="folio" id="slide-folio"></div>
+    <div class="kicker" id="slide-kicker"></div>
+    <h2 id="slide-title"></h2>
+    <div id="slide-body"></div>
+  </section>
+
+  <aside id="dims" aria-label="Your style"></aside>
+
+  <nav id="hud">
+    <div class="hud-left">
+      <span class="brand">D3GENERATE <em>· Brand Mojo</em></span>
+    </div>
+    <div class="hud-center" id="progress"></div>
+    <div class="hud-right">
+      <button id="btn-explore" class="btn" title="Look around freely (Esc)"><kbd>Esc</kbd> Explore</button>
+      <button id="btn-sound" class="btn icon" title="Sound (M)" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button id="btn-quality" class="btn icon" title="Quality (Q)">HQ</button>
+      <button id="btn-fs" class="btn icon" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    </div>
+  </nav>
+  <div id="hint">→ or Space to go on · <kbd>R</kbd> replay · <kbd>Esc</kbd> look around</div>
+
+  <div id="explore-hud">
+    <div class="explore-top">
+      <span class="pill">Exploring</span>
+      <span>Drag to orbit · scroll to zoom · right-drag to pan</span>
+    </div>
+    <button id="btn-back" class="btn big">⟵ Back to the presentation · slide <span id="back-slide">1</span> <kbd>P</kbd></button>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
