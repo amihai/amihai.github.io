@@ -90,13 +90,15 @@ export class GlideDirector {
     const i = this.index;
     const from = this.camera.position.clone();
     const to = this.viewOf(j);
-    let follow = 0.15, dur, curve;
+    let follow = 0.15, dur, curve, hold = null;
     if (!direct && (j === i + 1 || j === i - 1)) {
       const s = this.slides[Math.max(i, j)];
       const via = (s.via || []).map((p) => new THREE.Vector3(...p));
       curve = GlideDirector.curve([from, ...(j > i ? via : via.reverse()), to.pos.clone()]);
       follow = s.follow ?? 0.15;
       dur = s.duration ?? 3;
+      // going forward, the camera can first stay and turn to watch something (`hold` s, toward `holdLook`)
+      if (j > i && s.hold) hold = { t: s.hold, ...anglesTo(from, new THREE.Vector3(...s.holdLook)) };
     } else {
       const d = from.distanceTo(to.pos);
       const lift = Math.min(14, 2 + d * 0.12);
@@ -105,9 +107,9 @@ export class GlideDirector {
       curve = d > 10 ? GlideDirector.curve([from, m1, m2, to.pos.clone()]) : GlideDirector.curve([from, to.pos.clone()]);
       dur = clamp(1.8 + d / 18, 2.2, 5);
     }
-    this.lastDuration = dur;
+    this.lastDuration = dur + (hold ? hold.t : 0);
     this.move = {
-      elapsed: 0, duration: dur, curve, length: curve.getLength(),
+      elapsed: 0, duration: dur, hold, from, curve, length: curve.getLength(),
       a0: { yaw: this.base.yaw, pitch: this.base.pitch }, a1: { yaw: to.yaw, pitch: to.pitch },
       fov0: this.fov, fov1: to.fov, follow,
     };
@@ -115,19 +117,30 @@ export class GlideDirector {
   }
 
   get moving() { return !!this.move; }
-  progress() { return this.move ? clamp(this.move.elapsed / this.move.duration, 0, 1) : 1; }
+  progress() { return this.move ? clamp(this.move.elapsed / (this.move.duration + (this.move.hold ? this.move.hold.t : 0)), 0, 1) : 1; }
   stop() { this.move = null; }
 
   update(dt, time) {
     const m = this.move;
     if (m) {
       m.elapsed += dt;
-      const t = clamp(m.elapsed / m.duration, 0, 1);
+      const h = m.hold;
+      if (h && m.elapsed < h.t) {
+        const e = ease(clamp(m.elapsed / (h.t * 0.6), 0, 1));
+        this.base.pos.copy(m.from);
+        this.base.yaw = m.a0.yaw + angDiff(m.a0.yaw, h.yaw) * e;
+        this.base.pitch = lerp(m.a0.pitch, h.pitch, e);
+        this.rest.w = 0;
+        this.apply(this.base.pos, this.base.yaw, this.base.pitch);
+        return;
+      }
+      const a0 = h || m.a0;
+      const t = clamp((m.elapsed - (h ? h.t : 0)) / m.duration, 0, 1);
       const u = m.length > 1e-4 ? travel(t) : 1;
       const p = m.curve.getPointAt(clamp(u, 0, 1));
       const e = ease(t);
-      let yaw = m.a0.yaw + angDiff(m.a0.yaw, m.a1.yaw) * e;
-      let pitch = lerp(m.a0.pitch, m.a1.pitch, e);
+      let yaw = a0.yaw + angDiff(a0.yaw, m.a1.yaw) * e;
+      let pitch = lerp(a0.pitch, m.a1.pitch, e);
       if (m.follow > 0 && m.length > 1.5) {
         const du = Math.min(0.5, 1.5 / m.length);
         const tan = m.curve.getPointAt(Math.min(1, u + du)).sub(m.curve.getPointAt(Math.max(0, u - du))).normalize();

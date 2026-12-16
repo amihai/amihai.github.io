@@ -77,6 +77,18 @@ export class MojoAudio {
     }
   }
   marimba(k) { this.note(NOTES[k % NOTES.length], 0, 0.16); }
+  // a head hitting a wall: a short dropping thud and a woody tick
+  bonk() {
+    if (!this.ctx || !this.enabled) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    o.connect(g); g.connect(this.master); g.connect(this.verb);
+    o.start(t); o.stop(t + 0.35);
+    this.note(1567.98, 0, 0.06);
+  }
   whoosh() {
     if (!this.ctx || !this.enabled) return;
     const ctx = this.ctx, t = ctx.currentTime;

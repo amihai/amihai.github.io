@@ -6,7 +6,7 @@ import { LivePalette, PALETTES } from './palette.js';
 import { Sky, Particles, Shapes, Constellations, Ribbons, Orbit, ColorDrops } from './world.js';
 import { Mojo, MojoCard } from './mojo.js';
 import { Gallery, City, Apps } from './scenes.js';
-import { plan, makePlan, MOJO_STAGE_SCALE } from './acts.js';
+import { plan, makePlan, MOJO_STAGE_SCALE, ACT_AFTER } from './acts.js';
 import { buildEnvironment } from './materials.js';
 import { MojoAudio } from './audio.js';
 import { SLIDES } from './slides.js';
@@ -18,6 +18,7 @@ const canvas = $('gl');
 const slideEl = $('slide');
 const hud = $('hud');
 const hintEl = $('hint');
+const autoBtn = $('btn-auto');
 const exploreHud = $('explore-hud');
 const dimsEl = $('dims');
 const setProgress = (p, msg) => {
@@ -211,6 +212,7 @@ async function init() {
   setTimeout(() => $('loader').classList.add('done'), 300);
   setTimeout(() => { if (mode === 'present' && !director.moving) showPanel(current); }, 1400);
   setTimeout(() => hintEl.classList.add('hidden'), 12000);
+  if (params.has('auto')) setAuto(true);
 }
 
 // ---------------- presentation UI ----------------
@@ -220,7 +222,7 @@ function buildProgress() {
   SLIDES.forEach((s, i) => {
     const b = document.createElement('button');
     b.title = `${i + 1}. ${s.title.replace(/<[^>]+>/g, '')}`;
-    b.addEventListener('click', (e) => { e.stopPropagation(); audio.start(); if (mode === 'present' && !director.moving && i !== current) go(i); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); audio.start(); if (mode === 'present' && !director.moving && i !== current) { stopAuto(); go(i); } });
     p.appendChild(b);
   });
   updateProgress();
@@ -291,13 +293,68 @@ function go(j) {
   prevActT = actT;
   mojoReturn = !forward;
   current = j;
+  sinceArrival = 0; autoFrom = 0;
   hintEl.classList.add('hidden');
   updateProgress();
   audio.whoosh();
 }
 const next = () => { if (!director.moving && current < SLIDES.length - 1) go(current + 1); };
 const prev = () => { if (!director.moving && current > 0) go(current - 1); };
-function replay() { if (mode !== 'present' || director.moving) return; actT = 0; prevActT = 0; toast('Replay'); }
+// "back" twice in a row (keyboard, presenter, wheel or swipe) returns to the first slide
+let lastBack = -1e9;
+function back() {
+  const now = performance.now();
+  if (now - lastBack < 450) { lastBack = -1e9; if (current !== 0) go(0); return; }
+  lastBack = now;
+  prev();
+}
+function replay() { if (mode !== 'present' || director.moving) return; actT = 0; prevActT = 0; sinceArrival = -actD; autoFrom = 0; toast('Replay'); }
+
+// ---------------- auto mode: the slides play by themselves ----------------
+// A slide stays until its act is over plus a beat to take it in (at least long enough to read it). On the last one
+// "Restart in another style" is pressed five times, 3 s apart, then it all starts over in the original style.
+// Any navigation key, Esc, the wheel, a click or a swipe stops it.
+const AUTO_MIN = 6, AUTO_BEAT = 2.5, AUTO_GRACE = 2.5, AUTO_RESTYLES = 5, AUTO_RESTYLE_GAP = 3;
+let autoOn = false, autoFrom = 0, sinceArrival = 0;
+const lastSlide = () => current === SLIDES.length - 1;
+// [from, due] in "time since arriving": when the countdown started and when to move on
+function autoWindow() {
+  if (lastSlide()) return [autoFrom, autoFrom + (AUTO_RESTYLES + 1) * AUTO_RESTYLE_GAP];
+  const dwell = Math.max(AUTO_MIN, (Number.isFinite(actT) ? ACT_AFTER[current] : 0) + AUTO_BEAT);
+  return autoFrom + AUTO_GRACE > dwell ? [autoFrom, autoFrom + AUTO_GRACE] : [0, dwell];   // switched on late: a short beat
+}
+function setAuto(on) {
+  if (on && mode === 'explore') exitExplore();
+  autoOn = on;
+  autoFrom = sinceArrival;
+  autoBtn.classList.toggle('on', on);
+  autoBtn.setAttribute('aria-pressed', String(on));
+  autoBtn.style.setProperty('--auto', 0);
+}
+function toggleAuto() { setAuto(!autoOn); toast(autoOn ? 'Auto · the slides play by themselves' : 'Auto off'); }
+function stopAuto() { if (autoOn) { setAuto(false); toast('Auto off'); } }
+function pressRestyle() {
+  const b = slideEl.querySelector('#btn-restyle');
+  if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 200); }
+  restartStyle(false);
+}
+function autoStep(dt) {
+  if (mode !== 'present' || director.moving) { if (autoOn) autoBtn.style.setProperty('--auto', 0); return; }
+  const before = sinceArrival;
+  sinceArrival += dt;
+  if (!autoOn) return;
+  const last = lastSlide();
+  if (last) for (let k = 1; k <= AUTO_RESTYLES; k++) {
+    const at = autoFrom + k * AUTO_RESTYLE_GAP;
+    if (before < at && sinceArrival >= at) pressRestyle();
+  }
+  const [from, due] = autoWindow();
+  autoBtn.style.setProperty('--auto', clamp((sinceArrival - from) / (due - from), 0, 1).toFixed(3));
+  if (sinceArrival < due) return;
+  if (!last) { go(current + 1); return; }
+  if (palette.index !== 0) { palette.setIndex(0); restyle(); }   // the story's own style again (the world is grey there)
+  go(0);
+}
 
 function enterExplore() {
   if (mode !== 'present') return;
@@ -323,8 +380,9 @@ function exitExplore() {
   director.goTo(current, { direct: true });
 }
 
-function restartStyle() {
-  audio.start();
+// fromUser: a click or a key (it may start the audio); the auto mode presses it on the last slide too
+function restartStyle(fromUser = true) {
+  if (fromUser) audio.start();
   palette.setIndex((palette.index + 1) % PALETTES.length);
   restyle();
   audio.pop(1);
@@ -351,19 +409,33 @@ function cycleQuality() {
   toast(`Quality: ${QUALITY[qi].name}`);
 }
 
+// Presenter remotes (Norwii and the like) send ←/→ by default, PageUp/PageDown or ↑/↓ in their other modes, or
+// mouse-wheel steps (below). `key` rather than `code`, so keypad arrows count too. ?keys shows what arrives.
+const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'MediaTrackNext']);
+const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'MediaTrackPrevious']);
+function navOf(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return null;
+  if (NEXT_KEYS.has(e.key) || e.code === 'KeyN') return next;
+  if (PREV_KEYS.has(e.key) || e.code === 'KeyP') return back;
+  return null;
+}
 window.addEventListener('keydown', (e) => {
+  if (params.has('keys')) toast(`${e.key} · ${e.code}`);
   if (mode === 'loading') return;
+  // F5 / Shift+F5 is a presenter's "start the slide show" (a long press): never reload the page
+  if (e.key === 'F5') { e.preventDefault(); exitExplore(); return; }
   if (e.code !== 'Escape') audio.start();
   if (e.code === 'KeyM') return toggleSound();
   if (e.code === 'KeyF') return toggleFullscreen();
   if (e.code === 'KeyQ') return cycleQuality();
   if (e.code === 'KeyS') return restartStyle();
+  if (e.code === 'KeyA' && !e.metaKey && !e.ctrlKey) return toggleAuto();
+  const nav = navOf(e);
   if (mode === 'present') {
+    // taking over by hand (any page key, Esc, Home/End) ends the auto mode
+    if (nav || ['Escape', 'Home', 'End'].includes(e.code)) stopAuto();
+    if (nav) { e.preventDefault(); if (!e.repeat) nav(); return; }
     switch (e.code) {
-      case 'ArrowRight': case 'Space': case 'PageDown': case 'Enter': case 'NumpadEnter': case 'KeyN':
-        e.preventDefault(); next(); break;
-      case 'ArrowLeft': case 'PageUp': case 'Backspace':
-        e.preventDefault(); prev(); break;
       case 'Home': go(0); break;
       case 'End': go(SLIDES.length - 1); break;
       case 'KeyR': replay(); break;
@@ -372,16 +444,31 @@ window.addEventListener('keydown', (e) => {
       default: break;
     }
   } else if (mode === 'explore') {
-    if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); exitExplore(); }
+    // a presenter can't orbit (and its "end show" sends Esc): any of its keys brings the presentation back
+    if (nav || e.code === 'Escape') { e.preventDefault(); exitExplore(); }
   }
 });
+// presenters in "scroll wheel" mode, a mouse wheel or a trackpad swipe: one slide per gesture
+let wheelSum = 0, wheelDone = false, wheelTimer = 0;
+window.addEventListener('wheel', (e) => {
+  if (params.has('keys')) toast(`wheel ${Math.round(e.deltaY)} · mode ${e.deltaMode}`);
+  if (mode !== 'present' || e.ctrlKey) return;
+  e.preventDefault();
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => { wheelSum = 0; wheelDone = false; }, 120);
+  if (wheelDone) return;
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  wheelSum += d * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+  if (Math.abs(wheelSum) >= 30) { wheelDone = true; stopAuto(); (wheelSum > 0 ? next : back)(); }
+}, { passive: false });
 canvas.addEventListener('click', (e) => {
-  if (mode === 'present' && e.pointerType !== 'touch') { audio.start(); next(); }
+  if (mode === 'present' && e.pointerType !== 'touch') { audio.start(); stopAuto(); next(); }
 });
 document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('#btn-restyle')) { e.stopPropagation(); restartStyle(); }
 });
-$('btn-explore').addEventListener('click', (e) => { e.stopPropagation(); audio.start(); enterExplore(); });
+autoBtn.addEventListener('click', (e) => { e.stopPropagation(); audio.start(); toggleAuto(); });
+$('btn-explore').addEventListener('click', (e) => { e.stopPropagation(); audio.start(); stopAuto(); enterExplore(); });
 $('btn-back').addEventListener('click', (e) => { e.stopPropagation(); exitExplore(); });
 $('btn-sound').addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
 $('btn-fs').addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
@@ -392,7 +479,7 @@ canvas.addEventListener('touchend', (e) => {
   if (!touch0) return;
   if (mode === 'present' && e.changedTouches.length) {
     const dx = e.changedTouches[0].clientX - touch0.x;
-    if (Math.abs(dx) > 50 && performance.now() - touch0.time < 600) { audio.start(); dx < 0 ? next() : prev(); }
+    if (Math.abs(dx) > 50 && performance.now() - touch0.time < 600) { audio.start(); stopAuto(); dx < 0 ? next() : back(); }
   }
   touch0 = null;
 }, { passive: true });
@@ -423,12 +510,13 @@ function fire(ev) {
   if (name === 'pop') audio.pop(0.9);
   else if (name === 'note') audio.marimba(arg);
   else if (name === 'whoosh') audio.whoosh();
+  else if (name === 'bonk') audio.bonk();
   else if (name === 'warm') audio.note(659.25, 0, 0.1);
 }
 
 function frame(dt) {
   if (Number.isFinite(actT)) actT += dt;
-  plan(current, actT, actD, P);
+  plan(current, actT, actD, P, director.moving);
   if (Number.isFinite(actT)) for (const ev of P.events) if (ev[0] > prevActT && ev[0] <= actT) fire(ev);
   prevActT = actT;
   easeState(dt);
@@ -474,6 +562,8 @@ function frame(dt) {
   mojo.group.visible = mojoS.scale > 0.002 && S.asmP.some((v) => v > 0.001);
   mojo.pop = S.asmP;
   mojo.walk = mojoS.walk;
+  mojo.squash.copy(m.squash);
+  mojo.tilt = m.tilt;
   mojo.core = S.core;
   mojo.setColors(C);
   mojo.update(dt, time);
@@ -523,6 +613,7 @@ function loop(now) {
     director.update(dt, time);
     setFov(director.fov);
     if (director.moving) updateProgress();
+    autoStep(dt);
   } else if (mode === 'explore') {
     controls.update();
     setFov(50);

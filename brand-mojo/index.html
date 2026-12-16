@@ -2,8 +2,13 @@
 <!--
   Brand Mojo — a presentation inside a universe that learns a style (three.js, WebGL2), built with the D3GENERATE engine
   (the same glide director, HDR pipeline and HUD as degenerate/ and pavilion/). Content from AestheticID.
-  Keys: → / Space next · ← previous · R replay the slide · S restart in another style · Esc explore (orbit) · F fullscreen · M sound · Q quality · H hide UI.
-  URL params: ?slide=N start slide · ?q=0|1|2 quality · ?noui hide the UI · ?lite fewer particles.
+  Keys: → / ↓ / PageDown / Space next · ← / ↑ / PageUp previous (twice quickly: back to the first slide) · R replay the slide ·
+  A auto (the slides play by themselves; on the last one the style is restarted five times, then it starts over;
+  any of the keys above or Esc stops it) ·
+  S restart in another style · Esc explore (orbit) · F fullscreen · M sound · Q quality · H hide UI.
+  Presenter remotes (e.g. Norwii) work in any of their modes, the mouse-wheel one included.
+  URL params: ?slide=N start slide · ?auto start in auto mode · ?q=0|1|2 quality · ?noui hide the UI · ?lite fewer particles ·
+  ?keys show the keys received.
   Everything is procedural: Mojo is built from the four circle sectors of the AestheticID mark.
 -->
 <html lang="en">
@@ -54,13 +59,14 @@
     </div>
     <div class="hud-center" id="progress"></div>
     <div class="hud-right">
-      <button id="btn-explore" class="btn" title="Look around freely (Esc)"><kbd>Esc</kbd> Explore</button>
+      <button id="btn-auto" class="btn auto" title="Auto: the slides play by themselves (A) · any arrow or Esc stops it" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="10"/><circle class="ring" cx="12" cy="12" r="10" pathLength="100" transform="rotate(-90 12 12)"/><path class="play" d="M10 7.8v8.4l6.6-4.2z"/><path class="pause" d="M9 8h2.2v8H9zM12.8 8H15v8h-2.2z"/></svg><span class="label">Auto</span></button>
+      <button id="btn-explore" class="btn" title="Look around freely (Esc)"><kbd>Esc</kbd><span class="label"> Explore</span></button>
       <button id="btn-sound" class="btn icon" title="Sound (M)" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       <button id="btn-quality" class="btn icon" title="Quality (Q)">HQ</button>
       <button id="btn-fs" class="btn icon" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     </div>
   </nav>
-  <div id="hint">→ or Space to go on · <kbd>R</kbd> replay · <kbd>Esc</kbd> look around</div>
+  <div id="hint">→ or Space to go on · <kbd>A</kbd> auto · <kbd>R</kbd> replay · <kbd>Esc</kbd> look around</div>
 
   <div id="explore-hud">
     <div class="explore-top">

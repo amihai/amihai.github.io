@@ -28,6 +28,45 @@ const CITY_KEYS = [
 const HOP0 = 1.0, HOP_STEP = 1.4, HOP_DUR = 0.95;
 const APP_IN = V(APPS.x - 14.5, 3.4, APPS.z + 3);
 
+// leaving the gallery: Mojo jumps a bit too high and bonks its head on the wall above the door, is knocked back
+// to the floor, shakes it off, then hops out low through the door and takes the long jump to the town
+// (the camera holds and watches meanwhile: `hold` on the town slide in slides.js)
+const DOOR_X = GALLERY.x - 13, DOOR_Z = 1.55;               // inner face of the left wall, middle of the door (scenes.js)
+const BONK_AT = V(DOOR_X + 1.005 * S7, 3.72, DOOR_Z);      // the front of the head touches the wall just above the door
+const BACK_AT = V(DOOR_X + 2.7, fy(S7), DOOR_Z);
+const BONK_JUMP = new THREE.QuadraticBezierCurve3(GAL_STOP, V((GAL_STOP.x + BONK_AT.x) / 2, 4.0, (GAL_STOP.z + DOOR_Z) / 2), BONK_AT);
+const T_JUMP = 0.25, T_BONK = 0.95, T_LAND = 1.4, T_OUT = 1.75;
+const kick = (b, rate, freq) => (b > 0 ? Math.exp(-b * rate) * Math.cos(b * freq) : 0);
+function leaveGallery(t, D, m) {
+  if (t < T_JUMP) {
+    m.pos.copy(GAL_STOP);
+    const c = sm(0, T_JUMP, t);
+    m.squash.set(1 + 0.08 * c, 1 - 0.12 * c);
+  } else if (t < T_BONK) {
+    BONK_JUMP.getPoint((t - T_JUMP) / (T_BONK - T_JUMP), m.pos);
+    m.walk = 0.3;
+  } else if (t < T_LAND) {
+    const e = (t - T_BONK) / (T_LAND - T_BONK);
+    m.pos.set(lerp(BONK_AT.x, BACK_AT.x, 1 - (1 - e) * (1 - e)), lerp(BONK_AT.y, BACK_AT.y, e * e) + Math.sin(Math.PI * e) * 0.3, BONK_AT.z);
+  } else if (t < T_OUT) {
+    m.pos.copy(BACK_AT);
+  } else {
+    // low under the lintel, then up into the long arc; starts with some speed and lands softly
+    const u = clamp((t - T_OUT) / (D - T_OUT), 0, 1);
+    const e = 0.35 * u + 2.3 * u * u - 1.65 * u * u * u;
+    m.pos.copy(BACK_AT).lerp(CITY_KEYS[0], e);
+    m.pos.y += Math.sin(Math.PI * e) * 14 * sm(-0.06, 0.16, e);
+    m.walk = 0.3;
+  }
+  // squashed along the face by the impact, then by the landing, and a dizzy wobble
+  const b = t - T_BONK;
+  if (b > 0) {
+    const k = kick(b, 9, 30), kl = kick(t - T_LAND, 10, 26);
+    m.squash.set((1 - 0.28 * k) * (1 + 0.12 * kl), (1 + 0.12 * k) * (1 - 0.2 * kl));
+    m.tilt = 0.35 * Math.exp(-b * 2.6) * Math.sin(b * 10);
+  }
+}
+
 // the card's flight: through each window, alternately front-to-back and back-to-front
 const cardPts = [APP_IN.clone()];
 const cardCross = [];
@@ -44,6 +83,10 @@ const CARD_T0 = 0.85, CARD_T = 7.0;
 const crossU = cardCross.map((i) => i / (cardPts.length - 1));
 export const CARD_END = CARD_CURVE.getPoint(1);
 
+// how long each slide's act goes on once the camera has arrived (the auto mode waits for it): the colour burst,
+// the gloss, the voice line typing in the panel (main.js), the orbit, the print, the hops in town, the card
+export const ACT_AFTER = [0, 0.4, 5.0, 1.6, 2.6, 2.4, 8.6, HOP0 + HOP_STEP * (CITY_KEYS.length - 2), CARD_T0 + CARD_T, 0];
+
 function arc(a, b, u, h, out) {
   const e = sm(0, 1, u);
   out.copy(a).lerp(b, e);
@@ -57,7 +100,7 @@ export function makePlan() {
     warm: 0, bounce: 0, color: 0, gloss: 0, air: 0, letters: 0, orbit: 0, core: 0,
     lit: zeros(), asmF: zeros(), asmP: zeros(),
     drops: { visible: false, descend: 0, explode: -1 },
-    mojo: { pos: V(0, 0, 0), scale: MOJO_STAGE_SCALE, vis: 1, rotY: 0, walk: 0 },
+    mojo: { pos: V(0, 0, 0), scale: MOJO_STAGE_SCALE, vis: 1, rotY: 0, walk: 0, squash: new THREE.Vector2(1, 1), tilt: 0 },
     card: { visible: false, pos: V(0, 0, 0), scale: 1, look: V(0, 0, 0), faceCam: false },
     gallery: { paintX: -1e4, poster: 0, screenOn: 0, screenA: 0, screenB: 0, emerge: 0, fly: 0 },
     city: [0, 0, 0, 0], apps: [0, 0, 0, 0, 0],
@@ -65,7 +108,7 @@ export function makePlan() {
   };
 }
 
-export function plan(i, t, D, P) {
+export function plan(i, t, D, P, gliding = false) {
   const done = (k) => i > k;
   P.events = [];
   // --- the slow values: everything earlier slides learned, plus this slide's progress ---
@@ -97,7 +140,7 @@ export function plan(i, t, D, P) {
 
   // --- Mojo ---
   const m = P.mojo;
-  m.walk = 0; m.rotY = 0; m.vis = 1;
+  m.walk = 0; m.rotY = 0; m.vis = 1; m.squash.set(1, 1); m.tilt = 0;
   P.card.visible = false; P.card.faceCam = false;
   P.orbitScale = 1;
   P.focus.copy(STAGE);
@@ -126,8 +169,9 @@ export function plan(i, t, D, P) {
     g.fly = clamp((t - (D + 6.8)) / 1.3, 0, 1);
     P.events.push([D + 2.0, 'note', 2], [D + 3.0, 'note', 3], [D + 4.2, 'note', 5], [D + 5.4, 'note', 1], [D + 6.8, 'whoosh'], [D + 8.0, 'note', 6]);
   } else if (i === 7) {
-    P.focus.set(CITY.x, 0, -1);
-    if (t < D) { arc(GAL_STOP, CITY_KEYS[0], t / D, 14, m.pos); m.scale = lerp(S7, S8, t / D); m.rotY = Math.PI; m.walk = 0.3; }
+    // the shadows stay in the gallery while the camera (gliding out of it) can still see Mojo there
+    P.focus.set(gliding && t < T_OUT + 1.0 ? GALLERY.x : CITY.x, 0, -1);
+    if (t < D) { leaveGallery(t, D, m); m.scale = lerp(S7, S8, t / D); m.rotY = Math.PI; }
     else {
       m.scale = S8;
       m.pos.copy(CITY_KEYS[0]); m.rotY = Math.PI;
@@ -145,6 +189,7 @@ export function plan(i, t, D, P) {
       P.city[k] = clamp((t - land + 0.05) / 1.15, 0, 1);
       P.events.push([land, 'note', k + 1]);
     }
+    P.events.push([T_BONK, 'bonk'], [T_OUT + 0.25, 'note', 0]);
   } else if (i === 8) {
     P.focus.set(APPS.x, 0, APPS.z);
     const from = CITY_KEYS[CITY_KEYS.length - 1];

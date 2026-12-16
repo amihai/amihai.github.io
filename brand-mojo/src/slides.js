@@ -4,6 +4,7 @@ import { PALETTES } from './palette.js';
 
 // Slide content + where each slide lives in the universe.
 // pos / look: camera position and target · via: waypoints of the glide from the previous slide · duration (s).
+// hold / holdLook: going forward, the camera first stays `hold` s and turns toward holdLook, then glides.
 // layout: 'hero' | 'left' | 'right' | 'top'. `act` names the animation that plays on the slide (see acts.js).
 
 // the camera "enters" the Mood constellation: in front of it, the constellation pushed to the right of the frame
@@ -90,6 +91,8 @@ export const SLIDES = [
     title: 'Every surface becomes yours.',
     body: ['A billboard, a box, a social post, a shop window. Each one is grey until Mojo touches it, then it takes your palette, your type and your shapes.'],
     pos: [-59.5, 4.8, 13.5], look: [-59.5, 2.6, -3], fov: 50,
+    // first the camera stays in the gallery and turns to watch Mojo bump into the wall above the door (acts.js)
+    hold: 1.7, holdLook: [52, 2.4, 0.5],
     via: [[30, 11, 24], [-25, 11, 26]], duration: 5.4, follow: 0.05,
   },
   {
@@ -106,7 +109,7 @@ export const SLIDES = [
     title: 'Find your <span class="script">Mojo.</span>',
     body: ['Try it at our booth · Vote for us'],
     extra: `<div class="cta-row"><a class="qr" href="https://adobe.brightidea.com/D66614" target="_blank" rel="noopener"><canvas id="qr" width="232" height="232" aria-label="QR code to adobe.brightidea.com/D66614"></canvas></a>
-      <div class="cta-side"><span class="url">adobe.brightidea.com/D66614</span><button id="btn-restyle" class="btn restyle" type="button">↻ Restart in another style</button></div></div>`,
+      <div class="cta-side"><span class="url">adobe.brightidea.com<wbr>/D66614</span><button id="btn-restyle" class="btn restyle" type="button">↻ Restart in another style</button></div></div>`,
     pos: [-3, 8.8, 33], look: [5.8, 4.7, 0], fov: 50,
     via: [[0, 13, -44], [-6, 13, 10]], duration: 5.2, follow: 0,
   },

@@ -89,6 +89,8 @@ export class Mojo {
     this.core = 0;
     this.pop = new Array(6).fill(1);
     this.walk = 0;
+    this.squash = new THREE.Vector2(1, 1);   // extra squash (x along the face, y up) and tilt set by the acts
+    this.tilt = 0;
     this.phase = 0;
     this.blink = 0;
     this.nextBlink = 2;
@@ -123,9 +125,11 @@ export class Mojo {
     this.phase += dt * (2.4 * this.walk + 0.8);
     const hop = Math.abs(Math.sin(this.phase * Math.PI));
     const breathe = Math.sin(time * 2.0) * 0.012;
-    this.body.position.y = this.walk * hop * 0.22;
+    // the act's squash keeps the feet where they are (the figure is 0.81 tall below its centre)
+    this.body.position.y = this.walk * hop * 0.22 + (this.squash.y - 1) * 0.81;
     const sq = this.walk * (hop < 0.25 ? (0.25 - hop) * 0.5 : -hop * 0.04);
-    this.body.scale.set(1 + sq + breathe, 1 - sq - breathe * 0.5, 1);
+    this.body.scale.set((1 + sq + breathe) * this.squash.x, (1 - sq - breathe * 0.5) * this.squash.y, 1);
+    this.body.rotation.z = this.tilt;
     this.badge.visible = this.core > 0.01;
     this.badge.material.opacity = clamp(this.core, 0, 1);
     this.badge.position.y = -0.5 + Math.sin(time * 1.3) * 0.015;
