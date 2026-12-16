@@ -3,10 +3,11 @@
   Brand Mojo — a presentation inside a universe that learns a style (three.js, WebGL2), built with the D3GENERATE engine
   (the same glide director, HDR pipeline and HUD as degenerate/ and pavilion/). Content from AestheticID.
   Keys: → / ↓ / PageDown / Space next · ← / ↑ / PageUp previous (twice quickly: back to the first slide) · R replay the slide ·
-  A auto (the slides play by themselves; on the last one the style is restarted five times, then it starts over;
-  any of the keys above or Esc stops it) ·
+  A auto (the slides play by themselves, a badge in the HUD shows it; on the last one the style is
+  restarted five times, then it starts over; any of the keys above or Esc stops it) ·
   S restart in another style · Esc explore (orbit) · F fullscreen · M sound · Q quality · H hide UI.
-  Presenter remotes (e.g. Norwii) work in any of their modes, the mouse-wheel one included.
+  Presenter remotes (e.g. Norwii) work in any of their modes, the mouse-wheel one included. A press during a glide
+  is kept and played when the camera arrives.
   URL params: ?slide=N start slide · ?auto start in auto mode · ?q=0|1|2 quality · ?noui hide the UI · ?lite fewer particles ·
   ?keys show the keys received.
   Everything is procedural: Mojo is built from the four circle sectors of the AestheticID mark.
@@ -67,6 +68,7 @@
     </div>
   </nav>
   <div id="hint">→ or Space to go on · <kbd>A</kbd> auto · <kbd>R</kbd> replay · <kbd>Esc</kbd> look around</div>
+  <div id="auto-badge" role="status"><span class="dot"></span><b>Auto</b><span class="state"></span><span class="meter"><i></i></span></div>
 
   <div id="explore-hud">
     <div class="explore-top">

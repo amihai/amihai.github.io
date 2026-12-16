@@ -19,6 +19,8 @@ const slideEl = $('slide');
 const hud = $('hud');
 const hintEl = $('hint');
 const autoBtn = $('btn-auto');
+const autoBadge = $('auto-badge');
+const autoState = autoBadge.querySelector('.state');
 const exploreHud = $('explore-hud');
 const dimsEl = $('dims');
 const setProgress = (p, msg) => {
@@ -205,7 +207,14 @@ async function init() {
   pipeline.fade = 0;
   setProgress(1, 'Ready');
   buildProgress();
-  director.onArrive = (i) => { if (mode === 'present') showPanel(i); };
+  director.onArrive = (i) => {
+    if (mode !== 'present') return;
+    // a press made during the glide is played now
+    const j = current + pendingNav;
+    pendingNav = 0;
+    if (j !== current && j >= 0 && j < SLIDES.length) { go(j); return; }
+    showPanel(i);
+  };
   mode = 'present';
   last = performance.now();
   requestAnimationFrame(loop);
@@ -285,6 +294,7 @@ function drawQR(cv, url) {
 function go(j) {
   j = clamp(j, 0, SLIDES.length - 1);
   if (j === current && !director.moving) return;
+  pendingNav = 0;
   hidePanel();
   const forward = j === current + 1;
   director.goTo(j, { direct: Math.abs(j - current) !== 1 });
@@ -298,13 +308,22 @@ function go(j) {
   updateProgress();
   audio.whoosh();
 }
-const next = () => { if (!director.moving && current < SLIDES.length - 1) go(current + 1); };
-const prev = () => { if (!director.moving && current > 0) go(current - 1); };
+// A press during a glide is not lost (a presenter's click would seem dead for the 3-7 s of a glide): it is kept as
+// one step (next then back cancel out) and played when the camera arrives.
+let pendingNav = 0;
+const next = () => {
+  if (director.moving) { pendingNav = clamp(pendingNav + 1, -1, 1); return; }
+  if (current < SLIDES.length - 1) go(current + 1);
+};
+const prev = () => {
+  if (director.moving) { pendingNav = clamp(pendingNav - 1, -1, 1); return; }
+  if (current > 0) go(current - 1);
+};
 // "back" twice in a row (keyboard, presenter, wheel or swipe) returns to the first slide
 let lastBack = -1e9;
 function back() {
   const now = performance.now();
-  if (now - lastBack < 450) { lastBack = -1e9; if (current !== 0) go(0); return; }
+  if (now - lastBack < 450) { lastBack = -1e9; pendingNav = 0; if (current !== 0) go(0); return; }
   lastBack = now;
   prev();
 }
@@ -313,9 +332,10 @@ function replay() { if (mode !== 'present' || director.moving) return; actT = 0;
 // ---------------- auto mode: the slides play by themselves ----------------
 // A slide stays until its act is over plus a beat to take it in (at least long enough to read it). On the last one
 // "Restart in another style" is pressed five times, 3 s apart, then it all starts over in the original style.
-// Any navigation key, Esc, the wheel, a click or a swipe stops it.
+// Any navigation key, Esc, the wheel, a click or a swipe stops it. While it runs, a badge in the HUD says so (a live
+// dot, what comes next, a bar filling up until then) and the button is lit.
 const AUTO_MIN = 6, AUTO_BEAT = 2.5, AUTO_GRACE = 2.5, AUTO_RESTYLES = 5, AUTO_RESTYLE_GAP = 3;
-let autoOn = false, autoFrom = 0, sinceArrival = 0;
+let autoOn = false, autoFrom = 0, sinceArrival = 0, autoText = '', autoOffTimer = 0;
 const lastSlide = () => current === SLIDES.length - 1;
 // [from, due] in "time since arriving": when the countdown started and when to move on
 function autoWindow() {
@@ -323,23 +343,39 @@ function autoWindow() {
   const dwell = Math.max(AUTO_MIN, (Number.isFinite(actT) ? ACT_AFTER[current] : 0) + AUTO_BEAT);
   return autoFrom + AUTO_GRACE > dwell ? [autoFrom, autoFrom + AUTO_GRACE] : [0, dwell];   // switched on late: a short beat
 }
+function showAuto(p, text) {
+  const v = p.toFixed(3);
+  autoBtn.style.setProperty('--auto', v);
+  autoBadge.style.setProperty('--auto', v);
+  if (text !== autoText) { autoText = text; autoState.textContent = text; }
+}
 function setAuto(on) {
   if (on && mode === 'explore') exitExplore();
   autoOn = on;
   autoFrom = sinceArrival;
+  pendingNav = 0;
   autoBtn.classList.toggle('on', on);
   autoBtn.setAttribute('aria-pressed', String(on));
-  autoBtn.style.setProperty('--auto', 0);
+  clearTimeout(autoOffTimer);
+  autoBadge.classList.toggle('off', !on);
+  autoBadge.classList.add('show');
+  showAuto(0, on ? 'on' : 'off');
+  if (on) hintEl.classList.add('hidden');
+  else autoOffTimer = setTimeout(() => autoBadge.classList.remove('show'), 1800);
 }
-function toggleAuto() { setAuto(!autoOn); toast(autoOn ? 'Auto · the slides play by themselves' : 'Auto off'); }
-function stopAuto() { if (autoOn) { setAuto(false); toast('Auto off'); } }
+function toggleAuto() { setAuto(!autoOn); }
+function stopAuto() { if (!autoOn) return false; setAuto(false); return true; }
+// a press by hand ends the auto mode; if Auto was in the middle of a glide, that is all it does (the glide goes on to
+// the slide it was heading to, and there the presenter has the slides), otherwise it also does what it says
+function takeOver(fn) { if (stopAuto() && director.moving) return; fn(); }
 function pressRestyle() {
   const b = slideEl.querySelector('#btn-restyle');
   if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 200); }
   restartStyle(false);
 }
 function autoStep(dt) {
-  if (mode !== 'present' || director.moving) { if (autoOn) autoBtn.style.setProperty('--auto', 0); return; }
+  if (mode !== 'present') return;
+  if (director.moving) { if (autoOn) showAuto(0, 'playing'); return; }
   const before = sinceArrival;
   sinceArrival += dt;
   if (!autoOn) return;
@@ -349,7 +385,14 @@ function autoStep(dt) {
     if (before < at && sinceArrival >= at) pressRestyle();
   }
   const [from, due] = autoWindow();
-  autoBtn.style.setProperty('--auto', clamp((sinceArrival - from) / (due - from), 0, 1).toFixed(3));
+  let text = `next slide · ${Math.max(1, Math.ceil(due - sinceArrival))} s`;
+  if (last) {
+    const k = Math.max(1, Math.floor((sinceArrival - autoFrom) / AUTO_RESTYLE_GAP) + 1);
+    const at = autoFrom + k * AUTO_RESTYLE_GAP;
+    text = k <= AUTO_RESTYLES ? `new style ${k}/${AUTO_RESTYLES} · ${Math.max(1, Math.ceil(at - sinceArrival))} s`
+      : `back to the start · ${Math.max(1, Math.ceil(due - sinceArrival))} s`;
+  }
+  showAuto(clamp((sinceArrival - from) / (due - from), 0, 1), text);
   if (sinceArrival < due) return;
   if (!last) { go(current + 1); return; }
   if (palette.index !== 0) { palette.setIndex(0); restyle(); }   // the story's own style again (the world is grey there)
@@ -359,6 +402,7 @@ function autoStep(dt) {
 function enterExplore() {
   if (mode !== 'present') return;
   if (director.moving) director.stop();
+  pendingNav = 0;
   mode = 'explore';
   hidePanel();
   hud.classList.add('hidden');
@@ -432,9 +476,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyA' && !e.metaKey && !e.ctrlKey) return toggleAuto();
   const nav = navOf(e);
   if (mode === 'present') {
-    // taking over by hand (any page key, Esc, Home/End) ends the auto mode
-    if (nav || ['Escape', 'Home', 'End'].includes(e.code)) stopAuto();
-    if (nav) { e.preventDefault(); if (!e.repeat) nav(); return; }
+    if (nav) { e.preventDefault(); if (!e.repeat) takeOver(nav); return; }
+    // taking over by hand (Esc, Home/End, like any page key) ends the auto mode
+    if (['Escape', 'Home', 'End'].includes(e.code)) stopAuto();
     switch (e.code) {
       case 'Home': go(0); break;
       case 'End': go(SLIDES.length - 1); break;
@@ -459,10 +503,10 @@ window.addEventListener('wheel', (e) => {
   if (wheelDone) return;
   const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   wheelSum += d * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
-  if (Math.abs(wheelSum) >= 30) { wheelDone = true; stopAuto(); (wheelSum > 0 ? next : back)(); }
+  if (Math.abs(wheelSum) >= 30) { wheelDone = true; takeOver(wheelSum > 0 ? next : back); }
 }, { passive: false });
 canvas.addEventListener('click', (e) => {
-  if (mode === 'present' && e.pointerType !== 'touch') { audio.start(); stopAuto(); next(); }
+  if (mode === 'present' && e.pointerType !== 'touch') { audio.start(); takeOver(next); }
 });
 document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('#btn-restyle')) { e.stopPropagation(); restartStyle(); }
@@ -479,7 +523,7 @@ canvas.addEventListener('touchend', (e) => {
   if (!touch0) return;
   if (mode === 'present' && e.changedTouches.length) {
     const dx = e.changedTouches[0].clientX - touch0.x;
-    if (Math.abs(dx) > 50 && performance.now() - touch0.time < 600) { audio.start(); stopAuto(); dx < 0 ? next() : back(); }
+    if (Math.abs(dx) > 50 && performance.now() - touch0.time < 600) { audio.start(); takeOver(dx < 0 ? next : back); }
   }
   touch0 = null;
 }, { passive: true });
