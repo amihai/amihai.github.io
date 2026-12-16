@@ -131,10 +131,14 @@ export class GlideDirector {
       if (m.follow > 0 && m.length > 1.5) {
         const du = Math.min(0.5, 1.5 / m.length);
         const tan = m.curve.getPointAt(Math.min(1, u + du)).sub(m.curve.getPointAt(Math.max(0, u - du))).normalize();
-        if (Math.hypot(tan.x, tan.z) > 0.2) {
+        const flat = Math.hypot(tan.x, tan.z);
+        if (flat > 0.15) {
           const pathYaw = Math.atan2(-tan.x, -tan.z);
-          const w = m.follow * Math.pow(Math.sin(Math.PI * t), 2);
-          yaw += angDiff(yaw, pathYaw) * w;
+          const d = angDiff(yaw, pathYaw);
+          // lean into the path only when flying forward or sideways; backing up, the camera must not try to
+          // turn around (and the ±180° wrap of `d` would snap it), so the pull fades out smoothly
+          const w = m.follow * Math.pow(Math.sin(Math.PI * t), 2) * smoothstep(-1, 0, Math.cos(d)) * smoothstep(0.15, 0.3, flat);
+          yaw += d * w;
           pitch = lerp(pitch, Math.asin(clamp(tan.y, -1, 1)) * 0.5 - 0.03, w * 0.6);
         }
       }

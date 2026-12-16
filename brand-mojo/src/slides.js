@@ -37,7 +37,8 @@ export const SLIDES = [
     body: ['Mojo asks one thing at a time, with pictures instead of jargon. Pick a mood and the world takes its first breath.'],
     extra: `<div class="chips">${moodChips}</div>`,
     pos: MOOD.pos, look: MOOD.look, fov: 52,
-    via: [[-11, 4.6, 6]], duration: 4.2, follow: 0.2,
+    // a banked arc that turns with the view: the camera flies where it looks instead of sliding sideways
+    via: [[-5.4, 5.4, 7.5], [-13.5, 6.6, -5.8]], duration: 2.8, follow: 0.8,
   },
   {
     layout: 'left', act: 'colors',
@@ -46,7 +47,7 @@ export const SLIDES = [
     body: ['Say it in words, paste a HEX, or show a picture. Mojo turns it into exact codes it repeats in every design.'],
     extra: `<div class="swatches">${swatches}</div>`,
     pos: [0, 3.4, 14.5], look: [-4.4, 4.0, 0], fov: 50,
-    via: [[-13, 5.2, -3]], duration: 4.0, follow: 0.15,
+    via: [[-13, 5.2, -3]], duration: 2.8, follow: 0.15,
   },
   {
     layout: 'left', act: 'imagery',

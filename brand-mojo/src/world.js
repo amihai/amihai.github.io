@@ -403,6 +403,7 @@ export class Orbit {
 }
 
 // ---------------- slide 3: three colour drops that burst into the world ----------------
+const DROP_R = 1.05;
 export class ColorDrops {
   constructor() {
     this.group = new THREE.Group();
@@ -410,7 +411,7 @@ export class ColorDrops {
     const xs = [-3.1, 0, 3.1], ys = [3.9, 4.5, 3.9], zs = [0, 0.6, 0];
     for (let k = 0; k < 3; k++) {
       const mat = glossy({ roughness: 0.12 });
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 32), mat);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(DROP_R, 64, 32), mat);
       const lt = canvasTex(512, 256);
       const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt.tex, transparent: true, depthWrite: false }));
       label.scale.set(1.8, 0.9, 1);
@@ -443,6 +444,7 @@ export class ColorDrops {
     this.light = new THREE.PointLight(0xffffff, 0, 40, 2);
     this.light.position.set(0, 4.2, 1.5);
     this.group.add(this.light);
+    this.fwd = new THREE.Vector3(); this.toBall = new THREE.Vector3();
   }
   restyle(palette) {
     this.items.forEach((it, k) => {
@@ -456,6 +458,7 @@ export class ColorDrops {
     this.group.visible = a.visible;
     if (!a.visible) { this.light.intensity = 0; return; }
     let flash = 0;
+    const fwd = camera.getWorldDirection(this.fwd);
     this.items.forEach((it, k) => {
       const d = easeOutBack(clamp((a.descend - k * 0.12) / 0.76, 0, 1), 1.4);
       const y = it.home.y + (1 - d) * 12;
@@ -468,8 +471,11 @@ export class ColorDrops {
       it.ball.visible = s > 0.001;
       it.mat.color.copy(pal[k]);
       it.mat.emissive.copy(pal[k]).multiplyScalar(te > 0 ? Math.min(1, te * 5) * 0.8 : 0);
-      const toCam = new THREE.Vector3().subVectors(camera.position, p).normalize();
-      it.label.position.copy(p).addScaledVector(toCam, 1.08 * s);
+      // the label is a camera-aligned sprite: on the ray through the ball's centre, with its whole plane in
+      // front of the sphere (placed toward the camera instead, the ball pokes through it and hides the text)
+      const toBall = this.toBall.subVectors(p, camera.position);
+      const depth = Math.max(1e-3, toBall.dot(fwd));
+      it.label.position.copy(camera.position).addScaledVector(toBall, Math.max(0.3, depth - (DROP_R + 0.05) * s) / depth);
       it.label.material.opacity = (te > 0 ? 1 - clamp(te * 6, 0, 1) : 1) * clamp(d * 2 - 1, 0, 1);
       it.label.scale.set(1.8 * Math.max(s, 0.01), 0.9 * Math.max(s, 0.01), 1);
       it.burst.position.copy(p);

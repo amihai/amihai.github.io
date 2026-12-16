@@ -15,6 +15,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // key places for Mojo
 const S7 = 0.85, S8 = 0.8, S9 = 0.8;
+// the arc from the stage to GAL_IN crosses the gallery's left wall through its side door (GALLERY_DOOR in scenes.js)
 const GAL_IN = V(GALLERY.x - 11.5, fy(S7), 1.6), GAL_STOP = V(GALLERY.x - 2.9, fy(S7), 1.1);
 const CITY_KEYS = [
   V(CITY.x + 13, fy(S8), 2.6),          // arrival

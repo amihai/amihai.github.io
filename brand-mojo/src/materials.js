@@ -5,9 +5,12 @@ export const glossy = (o = {}) => new THREE.MeshPhysicalMaterial({
   roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.07, ...o,
 });
 export const matte = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });
+// depth bias for surfaces laid on top of another one (screens, posters, mats)
+export const DECAL = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 
 // A surface that turns from grey into the style: the styled texture spreads from a point like ink,
-// with a bright line on the front. Unlit (screens, prints, signs).
+// with a bright line on the front. Unlit (screens, prints, signs). It always sits just in front of a backing
+// (a frame, a wall, a body), so it is pulled forward in depth too: seen from far away the two would z-fight.
 export function revealMaterial({ gray, style, origin = [0.5, 0.5], aspect = 1, gain = 1, edge = new THREE.Color(1, 0.35, 0.55), side = THREE.FrontSide }) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -32,7 +35,7 @@ export function revealMaterial({ gray, style, origin = [0.5, 0.5], aspect = 1, g
         c.rgb = c.rgb * uGain + uEdge * e * 2.5;
         gl_FragColor = vec4(c.rgb, max(c.a, e) * uOpacity);
       }`,
-    transparent: true, side,
+    transparent: true, side, ...DECAL,
   });
 }
 
@@ -50,6 +53,7 @@ export function screenMaterial({ base, full }) {
         vec3 c = mix(a, b, m);
         gl_FragColor = vec4(c * uOn * 1.15 + vec3(0.004), 1.0);
       }`,
+    ...DECAL,
   });
 }
 
