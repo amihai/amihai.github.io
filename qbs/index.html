@@ -11,10 +11,11 @@
   /* Instrument Serif, SIL Open Font License 1.1: see fonts/OFL.txt */
   @font-face { font-family: "Instrument Serif"; src: url(fonts/instrument-serif.woff2) format("woff2"); }
 
-  #notes {
-    position: fixed; inset: 0; overflow: hidden; pointer-events: none; color: #6f9dff;
+  #notes, #chart {
+    position: fixed; inset: 0; pointer-events: none; color: #6f9dff;
     font: 400 clamp(16px, min(1.3vw, 2.3vh), 40px)/1.45 "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
+  #notes { overflow: hidden; }
   #notes[data-tone=""] svg { visibility: hidden; }
   #notes[data-tone="amber"] { color: #ffb75e; }
   #notes[data-tone="red"] { color: #ff7a5c; }
@@ -31,11 +32,45 @@
   #notes h2, #notes p { margin: 0; -webkit-mask-image: linear-gradient(100deg, #000 calc(var(--read) * 135% - 35%), transparent calc(var(--read) * 135%)); mask-image: linear-gradient(100deg, #000 calc(var(--read) * 135% - 35%), transparent calc(var(--read) * 135%)); }
   #notes h2 { --read: var(--title, 0); padding-bottom: .16em; color: #f7f9ff; font: 400 2.1em/1.12 "Instrument Serif", "Iowan Old Style", Georgia, serif; text-wrap: balance; }
   #notes p { --read: var(--text, 0); color: #d0daee; text-wrap: balance; }
+
+  #chart { inset: auto 3em 1.6em; height: 6.6em; font-size: clamp(11px, min(1vw, 1.8vh), 30px); color: #a3b2d0; letter-spacing: .02em; }
+  #chart::before { content: ""; position: absolute; inset: -2.4em -3em -1.6em; background: linear-gradient(transparent, rgba(7, 11, 20, .82) 55%); }
+  #chart p { position: absolute; top: 0; margin: 0; white-space: nowrap; }
+  #chart p + p { right: 0; opacity: 0; transition: opacity .5s; }
+  #chart.held p + p, #chart.hint p + p { opacity: 1; }
+  #chart b { display: inline-block; min-width: 1.3em; margin: 0 1.1em 0 .2em; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #chart i { display: inline-block; width: .55em; height: .55em; margin-right: .5em; border-radius: 50%; background: var(--ink); }
+  #chart kbd { margin: 0 .15em 0 .9em; padding: .1em .5em; border: 1px solid rgba(196, 214, 255, .28); border-radius: .35em; color: #d0daee; font: inherit; }
+  #chart kbd + kbd { margin-left: .15em; }
+  #chart .plot { position: absolute; inset: 2em 0 .55em; opacity: var(--drawn, 0); }
+  #chart svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
+  #chart g path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #chart g path:first-child { fill: url(#fade); stroke: none; }
+  #chart .queue { --ink: #ffb75e; }
+  #chart .pods { --ink: #6f9dff; }
+  #chart .head { position: absolute; width: .6em; height: .6em; margin: 0 0 -.3em -.3em; border-radius: 50%; background: var(--ink); box-shadow: 0 0 .9em .1em var(--ink); }
+  #chart ol { position: absolute; inset: auto 0 0; height: 1px; margin: 0; padding: 0; background: rgba(196, 214, 255, .16); list-style: none; }
+  #chart li { position: absolute; top: -.2em; width: .4em; height: .4em; margin-left: -.2em; border-radius: 50%; background: #35425f; }
+  #chart li.past { background: #d0daee; }
+  @media (hover: none) { #chart p + p { display: none; } }
 </style>
 </head>
 <body>
 <canvas id="stage" role="img" aria-label="Three producers push messages into a queue and pods are added as it grows. A flood of messages overwhelms the queue and shatters the producers, until a rate limiter turns the excess away with status 429 and the pods scale back down."></canvas>
 <div id="notes" data-tone="" aria-hidden="true"><svg><path /><path d="M-9-5.5 0 0-9 5.5" /></svg></div>
+<div id="chart" class="hint" aria-hidden="true">
+  <p><i class="queue"></i>Waiting <b></b><i class="pods"></i>Pods <b></b></p>
+  <p><kbd>Space</kbd> <span>pause</span> <kbd>←</kbd><kbd>→</kbd> steps</p>
+  <div class="plot">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
+      <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#ffb75e" stop-opacity=".38" /><stop offset="1" stop-color="#ffb75e" stop-opacity="0" /></linearGradient>
+      <clipPath id="drawn"><rect y="-20" height="140" /></clipPath>
+      <g clip-path="url(#drawn)"><path class="queue" /><path class="queue" /><path class="pods" /></g>
+    </svg>
+    <span class="head queue"></span><span class="head pods"></span>
+  </div>
+  <ol></ol>
+</div>
 <script src="three.min.js"></script>
 <script src="qbs.js"></script>
 </body>

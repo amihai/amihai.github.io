@@ -6,21 +6,21 @@
      Everything on screen is a pure function of the time inside the loop.
      ==================================================================== */
 
-  const LOOP = 70;
+  const LOOP = 67.5;
 
   // The plot, in seconds. Three producers are listed back to front.
   const ALL_UP = 12.5;
-  const FLOOD = ALL_UP + 10;
+  const FLOOD = ALL_UP + 7.5;
   const LIMIT = FLOOD + 10;
   const OPEN = LIMIT + 1.5;
   // Traffic eases to just under the limit, holds there for five seconds without a single 429, then fades out.
-  const EASE = 40.5;
-  const STEADY = 48.5;
-  const DECLINE = 54.2;
-  const QUIET = 61.2;
-  const LIFT = 63.5;
-  const CRASH = [29.2, 27.8, 30.6];
-  const REPAIR = [34.3, 33.9, 34.7];
+  const EASE = OPEN + 6.5;
+  const STEADY = OPEN + 14.5;
+  const DECLINE = OPEN + 20.2;
+  const QUIET = OPEN + 27.2;
+  const LIFT = OPEN + 29.5;
+  const CRASH = [6.7, 5.3, 8.1].map((s) => FLOOD + s);
+  const REPAIR = [1.8, 1.4, 2.2].map((s) => LIMIT + s);
   const REBUILD = 1.7;
 
   const SIZE = 0.54;
@@ -159,6 +159,7 @@
         const idle = pods.filter((p) => p.on && t >= p.ready && t >= p.free).sort((a, b) => a.free - b.free)[0];
         if (idle) {
           head.pod = pods.indexOf(idle);
+          head.taken = t;
           idle.free = Infinity;
         }
       }
@@ -203,7 +204,7 @@
     const opening = (rounds - 1) * LOOP;
     const inCycle = (t) => t >= opening && t < opening + LOOP;
     const local = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) =>
-      [k, ['release', 'spill', 'hop', 'enter', 'reject', 'first', 'exit', 'arrive', 'born', 'stop', 'leave'].includes(k) ? v - opening : v]));
+      [k, ['release', 'spill', 'hop', 'enter', 'reject', 'first', 'taken', 'exit', 'arrive', 'born', 'stop', 'leave'].includes(k) ? v - opening : v]));
     return {
       messages: messages.filter((m) => inCycle(m.release)).map(({ s, v, a, due, track, ...m }) => ({ ...local(m), track: track && Float32Array.from(track) })),
       lives: pods.map((p) => p.lives.filter((l) => inCycle(l.born)).map(local)[0]),
@@ -211,6 +212,39 @@
   }
 
   const story = simulate();
+
+  // Time slows down as the first producer bursts open, and lets go when the pieces start to fall.
+  // From here on `t` is the time inside the story and `clock` is what the audience experiences.
+  const SLOW = { from: CRASH[1] + 0.02, to: CRASH[1] + 0.95, pace: 0.2 };
+  const slowness = (t) => smooth(SLOW.from, SLOW.from + 0.06, t) * (1 - smooth(SLOW.to - 0.35, SLOW.to, t));
+  const TICKS = 200;
+  const clocks = new Float64Array(LOOP * TICKS + 1);
+  for (let i = 1; i < clocks.length; i++) clocks[i] = clocks[i - 1] + 1 / TICKS / lerp(1, SLOW.pace, slowness((i - 0.5) / TICKS));
+  const SHOW = clocks[clocks.length - 1];
+  const clockAt = (t) => { const f = clamp01(t / LOOP) * (clocks.length - 1), i = Math.min(clocks.length - 2, Math.floor(f)); return lerp(clocks[i], clocks[i + 1], f - i); };
+  function storyAt(clock) {
+    let low = 0, high = clocks.length - 1;
+    while (high - low > 1) { const middle = (low + high) >> 1; if (clocks[middle] > clock) high = middle; else low = middle; }
+    return (low + clamp01((clock - clocks[low]) / (clocks[high] - clocks[low]))) / TICKS;
+  }
+
+  // The figures on display. A message is waiting from the moment it reaches the queue, even if it has to
+  // wait outside, until a pod claims it or the rate limiter turns it away.
+  const queued = story.messages.map((m) => [m.spill ?? m.enter, m.taken ?? m.reject]).filter(([since]) => since !== undefined);
+  const waitingAt = (t) => queued.reduce((sum, [since, until]) => sum + [t - LOOP, t, t + LOOP].filter((x) => x >= since && x < until).length, 0);
+  const podsAt = (t) => 1 + story.lives.filter((life) => life && t >= life.born && t < life.stop).length;
+
+  // Requests per minute, to the nearest ten. Read twice a second, and it ignores the smallest wobbles.
+  function perMinute(event) {
+    const width = 1.1, times = story.messages.map((m) => m[event]).filter((at) => at !== undefined);
+    let shown = 0;
+    const table = Array.from({ length: LOOP * 2 }, (_, i) => {
+      const exact = (60 / (width * Math.sqrt(TAU))) * times.reduce((sum, at) => sum + [-LOOP, 0, LOOP].reduce((s, lap) => s + Math.exp(-0.5 * ((at + lap - i / 2) / width) ** 2), 0), 0);
+      return Math.abs(exact - shown) > 7 || exact < 3 ? (shown = Math.round(exact / 10) * 10) : shown;
+    });
+    return (t) => table[Math.min(table.length - 1, Math.floor(t * 2))];
+  }
+  const sentAt = perMinute('release'), servedAt = perMinute('arrive');
 
   /* ====================================================================
      Stage
@@ -238,6 +272,11 @@
     { text: 'MESSAGE QUEUE', x: -0.1, z: 1.24, width: 4.6 },
     { text: 'CONSUMERS', x: PLATE.x, z: 3.9, width: 3.3 },
   ];
+  const FIGURES = [
+    { x: -5.75, z: 4.72, size: 0.56, places: 3, unit: 'RPM' },
+    { x: -0.1, z: 2.16, size: 0.78, places: 2, unit: 'WAITING' },
+    { x: PLATE.x, z: 4.72, size: 0.56, places: 3, unit: 'RPM' },
+  ];
   const CAPTION_SIZE = 0.46;
   const CAPTION_DEPTH = 0.52;
   const AZIMUTH = 0.34;
@@ -253,6 +292,41 @@
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0f1a);
   const camera = new THREE.PerspectiveCamera(24, 16 / 9, 4, 120);
+
+  // The floor is polished: the scene is drawn a second time as seen from below it, small and without the
+  // things that lie flat on the ground or would cost too much. Those are kept on a layer of their own.
+  camera.layers.enable(1);
+  const unreflected = (object) => { object.layers.set(1); return object; };
+  const mirror = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const underneath = new THREE.PerspectiveCamera();
+  underneath.matrixAutoUpdate = underneath.matrixWorldAutoUpdate = false;
+  const reflection = { tMirror: { value: mirror.texture }, uMirror: { value: new THREE.Matrix4() }, uShine: { value: 1 } };
+
+  function polish(material, shine) {
+    const before = material.onBeforeCompile;
+    material.customProgramCacheKey = () => `${before} ${shine}`;
+    material.onBeforeCompile = (shader) => {
+      before(shader);
+      Object.assign(shader.uniforms, reflection);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 uMirror; varying vec4 vMirror;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMirror = uMirror * modelMatrix * vec4(position, 1.);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D tMirror; uniform float uShine; varying vec4 vMirror;')
+        .replace('#include <emissivemap_fragment>', /* glsl */`
+          {
+            // Crisp where things touch the floor, drawn out into soft streaks further away.
+            vec2 at = vMirror.xy / vMirror.w;
+            vec3 seen = vec3(0.);
+            for (int i = 0; i < 7; i++) {
+              float k = float(i) / 6.;
+              seen += min(textureLod(tMirror, at + vec2(0., .05 * k * k), .4 + 3.8 * k).rgb, vec3(3.)) * (1. - .7 * k);
+            }
+            float grazing = 1. - saturate(dot(normal, normalize(vViewPosition)));
+            totalEmissiveRadiance += seen / 4.55 * uShine * ${shine.toFixed(2)} * (.35 + 1.3 * grazing * grazing);
+          }`);
+    };
+  }
 
   /* ---------- Light: one studio, shared by every material ---------- */
 
@@ -433,15 +507,18 @@
           vec2 cell = abs(fract(vGround / .6) - .5) * .6;
           float size = fwidth(vGround.x) + fwidth(vGround.y);
           float mark = 1. - smoothstep(.022, .022 + size, max(cell.x, cell.y));
-          ${CAPTIONS.map(({ x, z, width }) => `mark *= quiet(vec2(${x.toFixed(2)}, ${z.toFixed(2)}), vec2(${(width / 2).toFixed(2)}, ${(CAPTION_DEPTH / 2).toFixed(2)}));`).join('\n          ')}
+          ${[...CAPTIONS, ...FIGURES.map(({ x, z }) => ({ x, z, width: 2.9 }))].map(({ x, z, width }) => `mark *= quiet(vec2(${x.toFixed(2)}, ${z.toFixed(2)}), vec2(${(width / 2).toFixed(2)}, ${(CAPTION_DEPTH / 2).toFixed(2)}));`).join('\n          ')}
           diffuseColor.rgb += vec3(.035, .055, .105) * mark * exp(-dot(vGround, vGround) * .012);
         }`);
   };
   ground.receiveShadow = true;
-  scene.add(ground);
+  polish(ground.material, 0.42);
+  scene.add(unreflected(ground));
 
   const plate = add(lying(slab(rounded(rect(PLATE.w, PLATE.d), 0.55, 16), PLATE.top, 0.05)), graphite.clone(), PLATE.x, 0, PLATE.z);
   plate.material.color.set(0x1a2335);
+  polish(plate.material, 0.4);
+  unreflected(plate);
   plate.receiveShadow = true;
 
   /* ---------- Circuit traces: how the autoscaler hears and speaks ---------- */
@@ -505,7 +582,7 @@
           gl_FragColor = vec4(c, 1.);
         }`,
     }));
-    scene.add(mesh);
+    scene.add(unreflected(mesh));
     return { uniforms, length };
   }
 
@@ -524,7 +601,7 @@
     shader.fragmentShader = shader.fragmentShader.replace('#include <transmission_pars_fragment>',
       THREE.ShaderChunk.transmission_pars_fragment.replace(/return textureBicubic\([^;]*;/, 'return texture2D( transmissionSamplerMap, fragCoord.xy );'));
   };
-  add(across(sweep(tunnelOutline, rounded(rect(0.055, 6.7), 0.025, 6))), glass, (TUBE_IN + TUBE_OUT) / 2 - 0.05, LINE, 0).castShadow = false;
+  unreflected(add(across(sweep(tunnelOutline, rounded(rect(0.055, 6.7), 0.025, 6))), glass, (TUBE_IN + TUBE_OUT) / 2 - 0.05, LINE, 0)).castShadow = false;
   const portal = across(sweep(tunnelOutline, rounded(rect(0.15, 0.24), 0.05, 6)));
   add(portal, aluminium, TUBE_IN - 0.2, LINE, 0);
   add(portal, aluminium, TUBE_OUT + 0.08, LINE, 0);
@@ -601,7 +678,11 @@
     'T': [581, 'M9 528L9 688L572 688L572 528L9 528ZM190 0L190 488L390 488L390 0L190 0Z'],
     'L': [541, 'M65 0L65 688L265 688L265 0L65 0ZM307 0L307 161L521 161L521 0L307 0Z'],
     'I': [330, 'M65 0L65 688L265 688L265 0L65 0Z'],
+    '6': [662, 'M521 534Q418 543 387 543Q351 543 329 540Q307 538 293 530L293 695Q308 696 339 696Q400 696 464 689Q529 682 577 672L577 529L521 534ZM160 11Q126 23 104 47Q83 71 71 109Q47 182 47 344Q47 440 56 502Q65 565 87 604Q109 644 148 664Q187 684 251 691L251 222Q251 193 256 178Q260 163 270 155Q279 148 292 146Q306 145 334 145L359 145Q367 145 379 147L379 -7Q373 -8 361 -8L342 -8Q275 -8 232 -4Q190 0 160 11ZM421 215Q421 240 417 254Q413 269 404 276Q395 283 380 285Q364 287 334 287Q310 287 293 284L293 419Q337 440 399 440Q457 440 495 434Q533 427 559 407Q587 385 601 343Q615 301 615 234Q615 172 606 130Q597 88 577 60Q555 32 517 16Q479 0 421 -5L421 215Z'],
+    '7': [576, 'M31 688L546 688L546 547L540 533L31 533L31 688ZM314 493L522 493L308 0L89 0L314 493Z'],
+    '8': [676, 'M104 43Q73 67 60 102Q47 136 47 184Q47 264 79 302Q107 334 172 349L172 353Q110 368 82 405Q53 442 53 515Q53 597 97 637Q147 682 257 692L257 483Q257 458 260 446Q262 433 271 427Q279 421 294 418Q309 416 338 416Q367 416 382 418Q397 421 406 427Q414 433 416 446Q419 458 419 483Q419 507 416 520Q414 533 406 540Q398 547 383 549Q368 551 338 551L317 551Q309 551 299 549L299 695Q305 696 318 696L338 696Q498 696 563 650Q595 627 609 594Q623 562 623 515Q623 442 594 405Q566 368 504 353L504 349Q569 334 597 302Q629 264 629 184Q629 143 620 112Q610 80 588 57Q540 7 425 -4L425 207Q425 232 421 246Q417 261 408 268Q399 275 384 277Q368 279 338 279Q308 279 292 277Q277 275 268 268Q259 261 255 246Q251 232 251 207Q251 183 254 170Q258 156 268 149Q277 142 293 140Q309 137 338 137L363 137Q371 137 383 139L383 -7Q376 -8 361 -8L338 -8Q170 -8 104 43Z'],
     '9': [662, 'M411 -3L411 466Q411 495 407 511Q402 526 392 534L392 534Q383 541 371 542Q358 543 328 543L328 543L303 543Q295 543 283 541L283 541L283 695Q289 696 301 696L301 696L320 696Q419 696 473 686Q526 675 557 642L557 642Q589 607 602 538Q615 468 615 344L615 344Q615 247 607 186Q598 124 576 85L576 85Q554 45 515 25Q475 4 411 -3L411 -3ZM263 248Q205 248 167 255Q129 262 104 282L104 282Q76 304 62 346Q47 387 47 454L47 454Q47 516 56 559Q65 601 86 629L86 629Q107 657 144 673Q181 688 241 693L241 693L241 473Q241 448 245 434Q249 420 258 413L258 413Q267 406 283 404Q299 401 328 401L328 401Q353 401 369 404L369 404L369 269Q325 248 263 248L263 248ZM369 -7Q294 -8 218 -1Q142 5 85 16L85 16L85 159Q133 154 191 150Q248 145 275 145L275 145Q311 145 333 148Q355 150 369 158L369 158L369 -7Z'],
+    'W': [996, 'M166 29Q159 57 148 107L121 217L91 343L10 688L209 688L351 0L173 0L166 29ZM323 344L398 688L603 688L767 0L596 0L588 33L567 120L537 247Q518 324 501 398L495 398L461 247L450 196Q445 175 440 156Q436 137 432 120L412 33L404 0L393 0L323 344ZM727 350L787 688L986 688L904 343L874 217Q855 140 848 107L829 29L822 0L810 0L727 350Z'],
     'H': [716, 'M65 688L265 688L265 0L65 0L65 688ZM451 265L307 265L307 425L451 425L451 688L651 688L651 0L451 0L451 265Z'],
     ' ': [260, ''],
     '-': [379, 'M47 210L47 359L332 359L332 210L47 210Z'],
@@ -639,16 +720,56 @@
 
   const floorPaint = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.47, 0.58, 0.78) });
   for (const { text, x, z } of CAPTIONS) {
-    scene.add(new THREE.Mesh(lying(stencil(text, CAPTION_SIZE, 130, 1.6)).translate(x, 0.012, z), floorPaint));
+    scene.add(unreflected(new THREE.Mesh(lying(stencil(text, CAPTION_SIZE, 130, 1.6)).translate(x, 0.012, z), floorPaint)));
   }
   {
     const ink = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.76, 1) });
     const name = lying(stencil('CLUSTER-01', CAPTION_SIZE / 2, 130, 1.6));
     name.computeBoundingBox();
     const { min, max } = name.boundingBox;
-    scene.add(new THREE.Mesh(name.translate(PLATE.x - PLATE.w / 2 + 0.42 - min.x, PLATE.top + 0.006, PLATE.z + PLATE.d / 2 - 0.3 - max.z), ink));
+    scene.add(unreflected(new THREE.Mesh(name.translate(PLATE.x - PLATE.w / 2 + 0.42 - min.x, PLATE.top + 0.006, PLATE.z + PLATE.d / 2 - 0.3 - max.z), ink)));
     scene.add(new THREE.Mesh(lying(stencil('HPA', 0.46, 90, 1.3)).translate(HUB.x, 0.206, HUB.z + 0.33), ink));
   }
+
+  // Live figures, set into the floor under each caption. Digits have fixed places, so nothing jitters.
+  const DIGITS = [...'0123456789'].map((digit) => lying(stencil(digit, 1, 0, 1.6)));
+  const figures = FIGURES.map(({ x, z, size, places, unit }) => {
+    const ink = new THREE.MeshBasicMaterial();
+    const pitch = 0.74 * size, height = 0.688 * 1.6;
+    const label = lying(stencil(unit, size * 0.5, 120, 1.6));
+    label.computeBoundingBox();
+    const width = label.boundingBox.max.x - label.boundingBox.min.x;
+    // The usual reading sits in the middle under the caption.
+    const usual = unit === 'RPM' ? 3 : 1, edge = x + (usual * pitch - width - 0.18) / 2;
+    scene.add(unreflected(new THREE.Mesh(label.translate(edge + 0.18 + width / 2, 0.012, z + (height * size) / 4), floorPaint)));
+    const digits = Array.from({ length: places }, (_, i) => {
+      const digit = unreflected(new THREE.Mesh(DIGITS[0], ink));
+      digit.position.set(edge - (i + 0.5) * pitch, 0.012, z);
+      digit.scale.setScalar(size);
+      scene.add(digit);
+      return digit;
+    });
+    return {
+      ink,
+      show(value) {
+        digits.forEach((digit, i) => {
+          digit.visible = i === 0 || value >= 10 ** i;
+          digit.geometry = DIGITS[Math.floor(value / 10 ** i) % 10];
+        });
+      },
+    };
+  });
+
+  // The rings of the queue carry the length at which they call for another pod.
+  gates.forEach((gate, k) => {
+    const tag = new THREE.Group();
+    tag.position.set(gateAt[k], LINE + 0.77, 0);
+    tag.rotation.set(-0.3, AZIMUTH, 0, 'YXZ');
+    add(slab(rounded(rect(0.46, 0.46), 0.13, 8), 0.07, 0.022), graphite, 0, 0, -0.035, tag);
+    gate.ink = new THREE.MeshBasicMaterial();
+    add(stencil(String(SCALE_UP[k]), 0.36, 0, 1.15), gate.ink, 0, 0, 0.04, tag).castShadow = false;
+    scene.add(tag);
+  });
 
   /* ---------- Pods: modules that rise out of the cluster ---------- */
 
@@ -929,19 +1050,20 @@
   add(lying(sweep(rounded(rect(0.8, 0.8), 0.18, 10), rounded(rect(0.13, 0.17), 0.04, 5))), aluminium, 0, 1.37, 0, valve);
   for (const [x, y] of [[-0.66, 1.13], [0.66, 1.13], [-0.66, 0.19], [0.66, 0.19]]) add(pebble(0.09, 0.09, 0.05, 0.02, 2), aluminium, x, y, 0.68, valve);
   {
-    const label = (text, y, side) => {
-      const geometry = stencil(text, 0.3, 25, 1.2);
+    const label = (text, y, side, size = 0.3) => {
+      const geometry = stencil(text, size, 25, 1.2);
       geometry.computeBoundingBox();
       add(geometry, stencilPaint, side - geometry.boundingBox.min.x, y, 0.676, valve).castShadow = false;
     };
-    label('RATE', 0.84, -0.61);
-    label('LIMITER', 0.48, -0.61);
+    label('RATE', 0.94, -0.56);
+    label('LIMITER', 0.63, -0.56);
+    label(`${RATE.limit * 60} RPM`, 0.33, -0.56, 0.23);
   }
-  const lamp = add(pebble(0.24, 0.24, 0.05, 0.022, 3), glowing(), 0.47, 0.84, 0.68, valve);
+  const lamp = add(pebble(0.24, 0.24, 0.05, 0.022, 3), glowing(), 0.47, 0.94, 0.68, valve);
   lamp.castShadow = false;
   const chimney = [[0.74, 0], [0.655, 1]].map(([w, level]) => {
     const part = new THREE.Group();
-    add(lying(sweep(rounded(rect(w, w), 0.15, 10), rounded(rect(0.04, 0.6), 0.018, 4))), glass, 0, 0, 0, part).castShadow = false;
+    unreflected(add(lying(sweep(rounded(rect(w, w), 0.15, 10), rounded(rect(0.04, 0.6), 0.018, 4))), glass, 0, 0, 0, part)).castShadow = false;
     const post = w / 2 - 0.03;
     for (const x of [-post, post]) for (const z of [-post, post]) add(pebble(0.055, 0.62, 0.055, 0.02, 2), aluminium, x, 0, z, part);
     if (!level) add(lying(sweep(rounded(rect(w, w), 0.15, 10), rounded(rect(0.09, 0.07), 0.025, 4))), aluminium, 0, 0.29, 0, part);
@@ -995,6 +1117,8 @@
     transparent: true, depthWrite: false, depthTest: false,
   }), MAX_CODES);
   codes.renderOrder = 10;
+  unreflected(codes);
+  unreflected(dust);
 
   const steam = new THREE.Mesh(new THREE.PlaneGeometry(2, 3.4).translate(0, 1.7, 0), new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uSteam: { value: 0 } },
@@ -1012,7 +1136,7 @@
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
   }));
   steam.position.set(VALVE.x, VALVE.top - 0.12, 0);
-  scene.add(steam);
+  scene.add(unreflected(steam));
 
   const RED = new THREE.Color(1, 0.16, 0.03);
   const COOL = new THREE.Color(0.2, 0.48, 1);
@@ -1040,7 +1164,7 @@
     }));
     mesh.position.set(wave.x, 0.16, wave.z);
     mesh.scale.setScalar(wave.size);
-    scene.add(mesh);
+    scene.add(unreflected(mesh));
     return { ...wave, mesh, uniforms };
   });
 
@@ -1132,7 +1256,7 @@
   );
   glows.setColorAt(0, new THREE.Color());
   glows.frustumCulled = false;
-  scene.add(glows);
+  scene.add(unreflected(glows));
 
   /* ====================================================================
      Motion
@@ -1544,7 +1668,7 @@
       p.light.color.setRGB(1, lerp(0.26, since < 0 ? 0.05 : 0.3, Math.min(1, fever + ember)), lerp(0.03, 0.008, fever)).lerp(COOL, healing);
       p.light.intensity = (since < 0 || mended > REBUILD ? 1.2 + 9 * gear.forming : 0) + 11 * fever * flicker + 7 * gear.strain + 90 * flash + 7 * ember + 10 * healing;
 
-      const heart = since < 0 ? 0.42 * gear.strain : 0.42 + 0.5 * smooth(0, 0.07, since) - 0.92 * smooth(0.07, 0.42, since);
+      const heart = since < 0 ? 0.42 * gear.strain : 0.42 + 0.5 * smooth(0, 0.07, since) - 0.92 * smooth(0.07, 0.3, since);
       p.core.visible = heart > 0.01;
       p.core.scale.setScalar(Math.max(0.001, heart * (1 + 0.06 * Math.sin(t * 47))));
       p.core.rotation.set(t * 1.3, t * 1.9, 0);
@@ -1626,6 +1750,9 @@
   /* ---------- Pods and Kubernetes ---------- */
 
   const BLUE = new THREE.Color(0.10, 0.32, 1);
+  const LIT = new THREE.Color(0.42, 0.72, 1.5);
+  const AMBER = new THREE.Color(1.25, 0.62, 0.16);
+  const BLOOD = new THREE.Color(1.7, 0.2, 0.06);
   const tone = new THREE.Color();
 
   function movePods(t, glowIndex) {
@@ -1647,6 +1774,7 @@
         const { light, wire: ear } = pod.gate;
         const heard = smooth(0, 0.12, age) * (1 - smooth(0, 0.35, stopped));
         light.material.color.copy(BLUE).multiplyScalar(0.05 + 1.5 * heard + 2 * bump(age - 0.1, 0.18));
+        pod.gate.ink.color.setRGB(0.36, 0.45, 0.62).lerp(LIT, heard).multiplyScalar(1 + 1.6 * bump(age - 0.1, 0.22));
         ear.uniforms.uHead.value = ear.length * 1.1 * smooth(0, 0.4, age);
         ear.uniforms.uLevel.value = 0.8 * heard;
         ear.uniforms.uPulse.value = age > 0 && age < 0.6 ? lerp(-0.4, ear.length + 0.6, age / 0.45) : -9;
@@ -1687,6 +1815,16 @@
     glows.setColorAt(last, color.copy(BLUE).multiplyScalar(0.22 + 0.3 * call));
     glows.count = last + 1;
     glows.instanceMatrix.needsUpdate = glows.instanceColor.needsUpdate = true;
+  }
+
+  function moveFigures(t) {
+    const [sent, waiting, served] = figures, panic = alarm(t);
+    sent.show(sentAt(t));
+    waiting.show(waitingAt(t));
+    served.show(servedAt(t));
+    sent.ink.color.copy(AMBER).lerp(BLOOD, panic * smooth(150, 250, sentAt(t)));
+    waiting.ink.color.copy(AMBER).lerp(BLOOD, panic);
+    served.ink.color.copy(LIT);
   }
 
   /* ====================================================================
@@ -1746,15 +1884,65 @@
   let distance = 40;
   let quality = Math.min(window.devicePixelRatio || 1, 2);
 
-  // The camera leans in when the producers break, and steps back for the rate limiter.
-  const CLOSE_UP = V3(-4.6, 1.05, 0.2);
-  const centre = V3();
+  // The camera follows the story: to the autoscaler for the first new pod, to the producers when they
+  // break, to the rate limiter when it lands. In between it steps back and shows everything.
+  const SHOTS = [
+    { from: 4.4, to: 10.6, rise: 1.8, fall: 2.2, at: V3(1.7, 0.4, -0.3), zoom: 0.9 },
+    { from: FLOOD + 2, to: LIMIT + 1.2, rise: 3.2, fall: 1.7, at: V3(-4.2, 0.95, 0.5), zoom: 0.74 },
+    { from: LIMIT - 0.3, to: OPEN + 5.2, rise: 1.4, fall: 2.4, at: V3(-2.1, 1.5, 0), zoom: 0.8 },
+  ];
+  const SWING = { from: clockAt(SLOW.from), to: clockAt(SLOW.to) + 0.5, back: 2.6 };
+  const view = { centre: V3(), zoom: 1, moving: false, lift: V3() };
 
-  function aim(azimuth, elevation, close = 0, eye = camera) {
-    centre.copy(look).lerp(CLOSE_UP, close);
-    eye.position.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance * lerp(1, 0.72, close)).add(centre);
-    eye.lookAt(centre);
+  function frameUp(t, clock) {
+    view.centre.copy(look);
+    view.zoom = 1;
+    view.moving = false;
+    for (const { from, to, rise, fall, at, zoom } of SHOTS) {
+      const close = smooth(from, from + rise, t) * (1 - smooth(to - fall, to, t));
+      view.centre.lerp(spot.copy(at).addScaledVector(view.lift, zoom), close);
+      view.zoom = lerp(view.zoom, zoom, close);
+      if (close > 0 && close < 1) view.moving = true;
+    }
+    // While time stands still, the camera drifts around the explosion.
+    view.swing = smooth(SWING.from, SWING.to, clock) * (1 - smooth(SWING.to, SWING.to + SWING.back, clock));
+    view.zoom *= 1 - 0.08 * view.swing;
+  }
+
+  function aim(azimuth, elevation, eye = camera) {
+    eye.position.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance * view.zoom).add(view.centre);
+    eye.lookAt(view.centre);
     eye.updateMatrixWorld();
+  }
+
+  // The same picture, seen from below the floor. Its near plane is the floor itself, so nothing underneath shows.
+  const FLIP = new THREE.Matrix4().makeScale(1, -1, 1);
+  const BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  const floorPlane = new THREE.Plane(), clip = new THREE.Vector4(), farCorner = new THREE.Vector4();
+  let polished = true;
+
+  function reflect() {
+    reflection.uShine.value = polished ? 1 : 0;
+    if (!polished) return;
+    underneath.matrixWorld.copy(camera.matrixWorld).premultiply(FLIP).multiply(FLIP);
+    underneath.matrixWorldInverse.copy(underneath.matrixWorld).invert();
+    underneath.projectionMatrix.copy(camera.projectionMatrix);
+    reflection.uMirror.value.copy(BIAS).multiply(underneath.projectionMatrix).multiply(underneath.matrixWorldInverse);
+    const e = underneath.projectionMatrix.elements;
+    floorPlane.set(Y, 0).applyMatrix4(underneath.matrixWorldInverse);
+    clip.set(...floorPlane.normal, floorPlane.constant);
+    farCorner.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    clip.multiplyScalar(2 / clip.dot(farCorner));
+    e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w;
+    underneath.projectionMatrixInverse.copy(underneath.projectionMatrix).invert();
+
+    const { background } = scene, landed = valve.visible;
+    scene.background = null;
+    valve.visible = landed && valve.position.y < 1.2;
+    renderer.setRenderTarget(mirror);
+    renderer.render(scene, underneath);
+    scene.background = background;
+    valve.visible = landed;
   }
 
   const JOLTS = [...CRASH.map((at) => [at, 0.09]), [TOUCHDOWN, 0.05]];
@@ -1775,14 +1963,21 @@
     V3(8.75, 0, 3.3), V3(3.45, 0, 3.3), V3(8.75, 1.2, -2.7), V3(HUB.x - 1.1, 2.3, HUB.z), V3(HUB.x + 0.3, 2.95, HUB.z),
     V3(VALVE.x - 0.6, 5.55, 0), V3(VALVE.x + 0.6, 5.55, 0),
     ...CAPTIONS.flatMap(({ x, z, width }) => [-1, 1].map((side) => V3(x + (side * width) / 2, 0, z + CAPTION_DEPTH / 2))),
+    ...FIGURES.flatMap(({ x, z, size }) => [-1.2, 1.2].map((side) => V3(x + side, 0, z + 0.6 * size))),
   ];
 
   // Slides and pulls back the camera until every landmark sits inside the frame.
+  const chart = document.getElementById('chart');
+
   function fit() {
     look.set(0.7, 0, 0);
     distance = 40;
+    view.zoom = 1;
+    // The chart keeps the bottom of the picture for itself.
+    const taken = (window.innerHeight - chart.getBoundingClientRect().top) / window.innerHeight;
     const p = V3(), right = V3(), above = V3();
     for (let i = 0; i < 14; i++) {
+      view.centre.copy(look);
       aim(AZIMUTH, ELEVATION);
       let left = 9, bottom = 9, east = -9, north = -9;
       for (const mark of LANDMARKS) {
@@ -1793,8 +1988,9 @@
       const half = distance * Math.tan((camera.fov * Math.PI) / 360);
       right.setFromMatrixColumn(camera.matrixWorld, 0);
       above.setFromMatrixColumn(camera.matrixWorld, 1);
-      look.addScaledVector(right, ((left + east) / 2) * half * camera.aspect).addScaledVector(above, ((bottom + north) / 2) * half);
-      distance *= Math.max((east - left) / 2 / 0.93, (north - bottom) / 2 / 0.88);
+      look.addScaledVector(right, ((left + east) / 2) * half * camera.aspect).addScaledVector(above, ((bottom + north) / 2 - taken) * half);
+      distance *= Math.max((east - left) / 2 / 0.93, (north - bottom) / 2 / (0.92 * (1 - taken)));
+      view.lift.copy(above).multiplyScalar(-taken * distance * Math.tan((camera.fov * Math.PI) / 360));
     }
   }
 
@@ -1813,7 +2009,7 @@
     },
     {
       from: 6, to: ALL_UP - 0.1, tone: 'blue',
-      title: 'The queue grows', text: 'The HPA sees it and adds pods.',
+      title: 'The queue grows', text: `At ${SCALE_UP.slice(0, -1).join(', ')} and ${SCALE_UP.at(-1)} waiting, the HPA adds a pod.`,
       at: V3(HUB.x - 1.25, 1.95, HUB.z), stand: V3(4.1, 4.6, 0), exit: 'right',
     },
     {
@@ -1863,7 +2059,7 @@
   const notes = NOTES.map((note) => {
     const card = document.createElement('article');
     for (const [tag, words] of [['h2', note.title], ['p', note.text]]) card.appendChild(document.createElement(tag)).textContent = words;
-    return { ...note, card: board.appendChild(card) };
+    return { ...note, from: clockAt(note.from), to: clockAt(note.to), card: board.appendChild(card) };
   });
 
   // A second camera that never sways, so that a note keeps still while it is being read.
@@ -1876,8 +2072,8 @@
   };
   const between = (low, x, high) => Math.max(low, Math.min(x, high));
 
-  function moveNotes(t, close) {
-    const note = notes.find(({ from, to }) => t > from && t < to);
+  function moveNotes(clock) {
+    const note = notes.find(({ from, to }) => clock > from && clock < to);
     if (note !== current) {
       current?.card.classList.remove('shown');
       note?.card.classList.add('shown');
@@ -1888,8 +2084,8 @@
 
     const { card, at, stand, align } = note;
     const width = card.offsetWidth, height = card.offsetHeight, margin = 1.4 * em, pad = 1.5 * em;
-    const age = t - note.from, leaving = smooth(note.to - 0.4, note.to, t);
-    aim(AZIMUTH, ELEVATION, close, calm);
+    const age = clock - note.from, leaving = smooth(note.to - 0.4, note.to, clock);
+    aim(AZIMUTH, ELEVATION, calm);
     const base = onScreen(stand, calm);
     // On a narrow screen there is only room above everything else.
     const narrow = width > window.innerWidth * 0.5, exit = narrow ? 'bottom' : note.exit;
@@ -1898,7 +2094,7 @@
     const left = between(margin, base.x - width * across, window.innerWidth - width - margin);
     const top = between(margin, base.y - height * (exit === 'bottom' ? 1 : 0.5), window.innerHeight - height - margin);
     // Whole pixels keep the lettering crisp, except on the move.
-    const snap = close === 0 || close === 1 ? Math.round : (x) => x;
+    const snap = view.moving || view.swing ? (x) => x : Math.round;
     card.style.transform = `translate(${snap(left)}px, ${snap(top) + 0.6 * em * (1 - easeInOut(age / 0.6))}px)`;
     card.style.opacity = smooth(0, 0.35, age) * (1 - leaving);
     card.style.setProperty('--title', smooth(0.05, 0.65, age));
@@ -1923,24 +2119,61 @@
     tip.setAttribute('transform', `translate(${front.x} ${front.y}) rotate(${(Math.atan2(front.y - behind.y, front.x - behind.x) * 360) / TAU}) scale(${em / 16})`);
   }
 
+  /* ====================================================================
+     Chart: the whole story in one line, drawn as it happens
+     ==================================================================== */
+
+  const [area, curve, stairs] = chart.querySelectorAll('g path');
+  const counts = chart.querySelectorAll('b'), reveal = chart.querySelector('rect');
+  const heads = chart.querySelectorAll('.head'), marks = chart.querySelector('ol');
+  const PEAK = Math.max(...Array.from({ length: LOOP * 4 }, (_, i) => waitingAt(i / 4)));
+  // Averaged over a second, so that the line flows. The figures next to it are exact.
+  const crowdAt = (t) => [-0.5, -0.25, 0, 0.25, 0.5].reduce((sum, d) => sum + waitingAt(clamp01((t + d) / LOOP) * LOOP), 0) / 5 / PEAK;
+  const staffAt = (t) => (podsAt(t) / pods.length) * 0.8;
+  {
+    const N = 600, points = [], steps = [];
+    for (let i = 0; i <= N; i++) {
+      const t = storyAt((i / N) * SHOW), x = (i / N) * 1000;
+      points.push(`${x.toFixed(1)} ${(100 - 100 * crowdAt(t)).toFixed(1)}`);
+      steps.push(`${i ? 'H' : `M0 ${100 - 100 * staffAt(0)}H`}${x.toFixed(1)}V${(100 - 100 * staffAt(t)).toFixed(1)}`);
+    }
+    curve.setAttribute('d', `M${points.join('L')}`);
+    area.setAttribute('d', `M0 100L${points.join('L')}L1000 100Z`);
+    stairs.setAttribute('d', steps.join(''));
+    for (const { from } of notes) marks.appendChild(document.createElement('li')).style.left = `${(100 * from) / SHOW}%`;
+  }
+
+  function moveChart(t, clock) {
+    const done = clock / SHOW;
+    chart.style.setProperty('--drawn', smooth(0, 0.6, clock) * (1 - smooth(SHOW - 0.7, SHOW - 0.1, clock)));
+    reveal.setAttribute('width', 1000 * done);
+    [crowdAt(t), staffAt(t)].forEach((level, i) => { heads[i].style.left = `${100 * done}%`; heads[i].style.bottom = `${100 * level}%`; });
+    [waitingAt(t), podsAt(t)].forEach((value, i) => { if (counts[i].textContent !== String(value)) counts[i].textContent = value; });
+    notes.forEach(({ from }, i) => marks.children[i].classList.toggle('past', clock >= from));
+  }
+
   function resize() {
     const width = window.innerWidth, height = window.innerHeight;
     renderer.setPixelRatio(quality);
     renderer.setSize(width, height, false);
     const w = Math.max(1, Math.round(width * quality)), h = Math.max(1, Math.round(height * quality));
     target.setSize(w, h);
+    mirror.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
     chain.forEach((level, i) => level.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))));
     camera.aspect = grade.uniforms.aspect.value = width / height;
     camera.updateProjectionMatrix();
     calm.copy(camera);
     em = parseFloat(getComputedStyle(board).fontSize);
     fit();
+    stale = true;
   }
 
-  function draw(t) {
-    const phase = (t / LOOP) * TAU;
-    const close = smooth(FLOOD + 2, FLOOD + 5.2, t) * (1 - smooth(LIMIT - 0.7, LIMIT + 1.1, t));
-    aim(AZIMUTH + 0.055 * Math.sin(phase * 2), ELEVATION + 0.02 * Math.cos(phase * 2), close);
+  renderer.shadowMap.autoUpdate = false;
+
+  function draw(clock) {
+    const t = storyAt(clock), phase = (t / LOOP) * TAU;
+    frameUp(t, clock);
+    aim(AZIMUTH + 0.055 * Math.sin(phase * 2) - 0.3 * view.swing, ELEVATION + 0.02 * Math.cos(phase * 2) - 0.1 * view.swing);
     shake(t);
     flow.value = phase * 56;
 
@@ -1949,7 +2182,10 @@
     moveRejects(t);
     moveSparks(t);
     moveValve(t);
+    moveFigures(t);
 
+    reflect();
+    renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
 
@@ -1972,44 +2208,85 @@
     grade.uniforms.alarm.value = alarm(t);
     pass(grade, null);
 
-    moveNotes(t, close);
+    moveNotes(clock);
+    moveChart(t, clock);
   }
+
+  /* ====================================================================
+     Playback: it runs by itself; space pauses, the arrow keys step through the notes
+     ==================================================================== */
+
+  let clock = 0, held = false, until = 0, stale = true;
+
+  function hold(on) {
+    held = on;
+    until = clock;
+    chart.classList.toggle('held', held);
+    chart.querySelector('span').textContent = held ? 'play' : 'pause';
+  }
+
+  function step(direction) {
+    const now = notes.findLastIndex(({ from }) => from <= clock);
+    // Going back returns to the start of a step first, unless that step has only just begun.
+    const next = direction > 0 || now < 0 || clock - notes[now].from < 2 ? now + direction : now;
+    clock = notes[(Math.max(next, direction > 0 ? 0 : -1) + notes.length) % notes.length].from;
+    // On hold it still plays the entrance of the note, and stops there.
+    until = clock + 1.3;
+  }
+
+  // Page up and down are what presentation remotes send.
+  const KEYS = { ' ': () => hold(!held), ArrowRight: () => step(1), PageDown: () => step(1), ArrowLeft: () => step(-1), PageUp: () => step(-1) };
+  window.addEventListener('keydown', (event) => {
+    const act = KEYS[event.key];
+    if (!act || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    if (event.key === ' ' && event.repeat) return;
+    act();
+  });
 
   window.addEventListener('resize', resize);
   resize();
 
-  let start, last, rest, slow = 0, frames = 0, before = 0, misses = 0;
+  let last, rest, slow = 0, frames = 0, before = 0, misses = 0;
   const full = quality;
   const idle = [];
 
-  // Trades resolution for smoothness, but only where it helps: a browser that caps
-  // the frame rate to save battery gains nothing from a blurrier picture.
+  // Trades beauty for smoothness, first the reflection and then the resolution, but only where it helps:
+  // a browser that caps the frame rate to save battery gains nothing from a poorer picture.
   function adapt(pace) {
-    if (misses > 1) return;
-    if (before && pace > before * 0.9 && ++misses > 1) {
+    if (misses > 2) return;
+    if (before && pace > before * 0.9 && ++misses > 2) {
       quality = full;
+      polished = true;
       resize();
       return;
     }
     before = 0;
     if (pace < 21 || pace < rest * 1.2 || quality < 0.7) return;
     before = pace;
-    quality *= 0.8;
+    if (polished) polished = false;
+    else quality *= 0.8;
     resize();
   }
 
   function frame(now) {
-    start ??= now;
-    draw(((now - start) / 1000) % LOOP);
-
-    const elapsed = now - (last ?? now);
+    requestAnimationFrame(frame);
+    const elapsed = now - (last ?? now), playing = !held || clock < until;
     last = now;
-    if (elapsed < 250 && ++frames > 40) slow += elapsed;
+    if (!playing && !stale) return;
+
+    // After a visit to another tab it carries on where it was.
+    if (playing) clock += Math.min(elapsed, 100) / 1000;
+    if (held) clock = Math.min(clock, until);
+    clock %= SHOW;
+    stale = false;
+    draw(clock);
+
+    if (playing && elapsed < 250 && ++frames > 40) slow += elapsed;
     if (frames >= 100) {
       adapt(slow / 60);
       slow = frames = 0;
     }
-    requestAnimationFrame(frame);
   }
 
   requestAnimationFrame(function warmUp(now) {
@@ -2019,8 +2296,9 @@
     if (idle.length < 9) return requestAnimationFrame(warmUp);
     rest = idle.sort((a, b) => a - b)[4];
     // Compile and upload everything before the clock starts.
-    for (const t of [CRASH[2] + 0.4, OPEN + 1.6, 0]) draw(t);
+    for (const t of [CRASH[2] + 0.4, OPEN + 1.6, 0]) draw(clockAt(t));
     last = undefined;
     requestAnimationFrame(frame);
+    setTimeout(() => chart.classList.remove('hint'), 8000);
   });
 })();
