@@ -238,6 +238,7 @@
     { text: 'MESSAGE QUEUE', x: -0.1, z: 1.24, width: 4.6 },
     { text: 'CONSUMERS', x: PLATE.x, z: 3.9, width: 3.3 },
   ];
+  const CAPTION_SIZE = 0.46;
   const CAPTION_DEPTH = 0.52;
   const AZIMUTH = 0.34;
   const ELEVATION = 0.62;
@@ -580,21 +581,6 @@
   hubLight.position.set(HUB.x, 0.9, HUB.z + 0.5);
   scene.add(hubLight);
 
-  // "k8s", printed on the cluster plate like a board marking.
-  {
-    const ink = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.76, 1), side: THREE.DoubleSide });
-    const letters = [
-      [[[0, 0], [0, 1.5]], [[0, 0.44], [0.62, 1.04]], [[0.26, 0.7], [0.66, 0]]],
-      [[[0.33, 0], [0.66, 0], [0.66, 1.5], [0, 1.5], [0, 0], [0.33, 0]], [[0, 0.78], [0.66, 0.78]]],
-      [[[0.64, 1.04], [0, 1.04], [0, 0.52], [0.64, 0.52], [0.64, 0], [0, 0]]],
-    ];
-    const scale = 0.4, left = PLATE.x - PLATE.w / 2 + 0.42, base = PLATE.z + PLATE.d / 2 - 0.26;
-    letters.forEach((strokes, i) => strokes.forEach((stroke) => {
-      const path = fillet(stroke, 0.17).map(([x, y]) => [left + (x + i * 1.0) * scale, base - y * scale]);
-      scene.add(new THREE.Mesh(ribbon(path, 0.062, () => PLATE.top + 0.006).geometry, ink));
-    }));
-  }
-
   /* ---------- Markings: stencilled on, like military hardware ---------- */
 
   // Outlines from Saira Stencil One (SIL Open Font License 1.1): advance and path, 1000 units per em.
@@ -616,8 +602,10 @@
     'L': [541, 'M65 0L65 688L265 688L265 0L65 0ZM307 0L307 161L521 161L521 0L307 0Z'],
     'I': [330, 'M65 0L65 688L265 688L265 0L65 0Z'],
     '9': [662, 'M411 -3L411 466Q411 495 407 511Q402 526 392 534L392 534Q383 541 371 542Q358 543 328 543L328 543L303 543Q295 543 283 541L283 541L283 695Q289 696 301 696L301 696L320 696Q419 696 473 686Q526 675 557 642L557 642Q589 607 602 538Q615 468 615 344L615 344Q615 247 607 186Q598 124 576 85L576 85Q554 45 515 25Q475 4 411 -3L411 -3ZM263 248Q205 248 167 255Q129 262 104 282L104 282Q76 304 62 346Q47 387 47 454L47 454Q47 516 56 559Q65 601 86 629L86 629Q107 657 144 673Q181 688 241 693L241 693L241 473Q241 448 245 434Q249 420 258 413L258 413Q267 406 283 404Q299 401 328 401L328 401Q353 401 369 404L369 404L369 269Q325 248 263 248L263 248ZM369 -7Q294 -8 218 -1Q142 5 85 16L85 16L85 159Q133 154 191 150Q248 145 275 145L275 145Q311 145 333 148Q355 150 369 158L369 158L369 -7Z'],
+    'H': [716, 'M65 688L265 688L265 0L65 0L65 688ZM451 265L307 265L307 425L451 425L451 688L651 688L651 0L451 0L451 265Z'],
     ' ': [260, ''],
     '-': [379, 'M47 210L47 359L332 359L332 210L47 210Z'],
+    '0': [660, 'M409 344Q409 431 408 458Q406 500 400 517Q393 534 378 538Q364 543 330 543Q315 543 293 541L293 695Q299 696 311 696L330 696Q435 696 492 678Q549 661 576 621Q601 584 607 524Q613 464 613 344Q613 236 608 180Q604 124 586 86Q566 44 524 22Q483 1 409 -5L409 344ZM84 68Q59 105 53 164Q47 223 47 344Q47 452 52 508Q56 564 74 602Q94 644 136 666Q177 687 251 693L251 344Q251 258 252 231Q254 191 261 171Q268 154 282 150Q296 145 330 145L350 145Q357 145 367 147L367 -7Q361 -8 349 -8L330 -8Q226 -8 168 10Q111 27 84 68Z'],
     '1': [402, 'M137 0L137 487L10 439L10 595L204 688L337 688L337 0L137 0Z'],
     '2': [614, 'M61 527L61 671Q188 699 323 696L323 696L323 540Q304 543 244 543L244 543Q195 543 123 535L123 535L61 527ZM47 0L47 101Q47 166 51 206Q55 246 68 275L68 275Q82 306 108 329Q133 351 177 369L177 369L294 416Q316 425 332 433Q348 440 354 447L354 447Q361 454 363 464Q365 473 365 491L365 491L365 695Q413 692 448 684Q482 675 507 656L507 656Q565 611 565 500L565 500Q565 404 533 357L533 357Q503 312 435 287L435 287L293 232Q275 225 264 219Q252 213 247 207L247 207Q242 201 241 191Q240 181 240 158L240 158L240 0L47 0ZM282 0L282 156L565 156L565 0L282 0Z'],
     '3': [610, 'M51 529L51 672Q169 696 277 696L277 696Q300 696 311 695L311 695L311 540Q287 543 246 543L246 543Q221 543 175 541L175 541L51 529ZM359 -4L359 207Q359 229 356 242Q352 254 343 261L343 261Q328 271 276 271L276 271L166 271L166 424L276 424Q302 424 317 426Q332 428 340 434L340 434Q348 440 351 451Q353 461 353 483L353 483L353 692Q461 681 509 638Q557 594 557 515L557 515Q557 442 529 405Q500 368 438 353L438 353L438 349Q503 334 531 302L531 302Q563 264 563 184L563 184Q563 100 523 57L523 57Q477 8 359 -4L359 -4ZM283 -8Q228 -8 157 0Q86 7 47 16L47 16L47 159Q168 145 263 145L263 145Q285 145 317 147L317 147L317 -7Q307 -8 283 -8L283 -8Z'],
@@ -651,7 +639,15 @@
 
   const floorPaint = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.47, 0.58, 0.78) });
   for (const { text, x, z } of CAPTIONS) {
-    scene.add(new THREE.Mesh(lying(stencil(text, 0.46, 130, 1.6)).translate(x, 0.012, z), floorPaint));
+    scene.add(new THREE.Mesh(lying(stencil(text, CAPTION_SIZE, 130, 1.6)).translate(x, 0.012, z), floorPaint));
+  }
+  {
+    const ink = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.76, 1) });
+    const name = lying(stencil('CLUSTER-01', CAPTION_SIZE / 2, 130, 1.6));
+    name.computeBoundingBox();
+    const { min, max } = name.boundingBox;
+    scene.add(new THREE.Mesh(name.translate(PLATE.x - PLATE.w / 2 + 0.42 - min.x, PLATE.top + 0.006, PLATE.z + PLATE.d / 2 - 0.3 - max.z), ink));
+    scene.add(new THREE.Mesh(lying(stencil('HPA', 0.46, 90, 1.3)).translate(HUB.x, 0.206, HUB.z + 0.33), ink));
   }
 
   /* ---------- Pods: modules that rise out of the cluster ---------- */
@@ -733,73 +729,104 @@
 
   const CELL = 0.475;
   const CUBELET = 0.44;
+  const CORNER = 0.085;
   const cells = [];
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (i || k || j < 0) cells.push([i, j, k]);
 
-  // Every cubelet is scored along the very lines it will break along.
-  const SEEDS = [[-15, -9, -6], [9, -15, -12], [16, 2, 7], [-2, 15, -13], [-11, 10, 14], [7, 16, 10], [-3, -13, 15], [15, 10, -15]].map((s) => V3(...s).multiplyScalar(0.01));
+  // Every cubelet is scored along the very lines it will break along: one straight cut, then
+  // both halves again, then the quarters. The last quarter is left in one piece.
+  const CUTS = [
+    [0.06, 0.53, 0.85, 0.028],
+    [0.11, -0.72, 0.68, 0.019], [-0.56, -0.3, 0.77, 0.038],
+    [0.62, 0.74, 0.25, -0.034], [0.47, 0.15, 0.87, -0.042], [0.7, -0.47, 0.53, -0.001], [0, 0, 0, -9],
+  ].map((cut) => new THREE.Vector4(...cut).divideScalar(Math.hypot(...cut.slice(0, 3)) || 1));
 
-  // Cuts a cube into the Voronoi cells of the seeds.
-  function fracture(half) {
-    return SEEDS.map((seed) => {
-      let faces = [];
-      for (const axis of ['x', 'y', 'z']) {
-        for (const side of [-1, 1]) {
-          const [u, v] = ['x', 'y', 'z'].filter((a) => a !== axis);
-          faces.push({
-            inner: 0,
-            normal: V3().setComponent('xyz'.indexOf(axis), side),
-            points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const p = V3(); p[axis] = side * half; p[u] = a * half; p[v] = b * half; return p; }),
+  // Cuts a cubelet into clean, faceted pieces: solids between planes, with a bevel along every broken edge.
+  function fracture() {
+    const flat = CUBELET / 2 - CORNER, bevel = 0.012;
+    // The skin: flat sides, round edges and corners, approximated by 98 planes.
+    const skin = [];
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) {
+      if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) < 2) continue;
+      const normal = V3(i, j, k).normalize();
+      skin.push({ normal, limit: flat * normal.manhattanLength() + CORNER, inner: 0 });
+    }
+
+    return [0, 1, 2, 3, 4, 5, 7].map((piece) => {
+      let node = 0;
+      const planes = skin.concat([4, 2, 1].map((bit) => {
+        const { x, y, z, w } = CUTS[node], side = piece & bit ? -1 : 1;
+        node = 2 * node + (side > 0 ? 1 : 2);
+        return { normal: V3(x, y, z).multiplyScalar(side), limit: w * side, inner: 1 };
+      }));
+
+      const position = [], normals = [], inner = [], index = [], corners = [], rims = new Map();
+      const cornerAt = (p) => {
+        const known = corners.findIndex(({ at }) => at.distanceToSquared(p) < 1e-9);
+        return known < 0 ? corners.push({ at: p, copies: new Map() }) - 1 : known;
+      };
+      const vertex = (at, normal, plane) => {
+        position.push(...at.clone().addScaledVector(normal, bevel));
+        normals.push(...normal);
+        return inner.push(plane.inner) - 1;
+      };
+      // Broken faces keep their own flat copy of a corner; the skin shares one, shaded round.
+      const copy = (i, plane) => {
+        const { at, copies } = corners[i], owner = plane.inner ? plane : skin;
+        if (!copies.has(owner)) copies.set(owner, vertex(at, plane.inner ? plane.normal : at.clone().sub(at.clone().clampScalar(-flat, flat)).normalize(), plane));
+        return copies.get(owner);
+      };
+
+      const centre = V3();
+      let surface = 0, floor = { area: 0 };
+      for (const plane of planes) {
+        // A face of the slightly smaller solid; pushed back out, the gaps in between become the bevels.
+        const { normal } = plane;
+        const u = (Math.abs(normal.y) < 0.8 ? Y : X).clone().cross(normal).normalize(), v = normal.clone().cross(u);
+        let points = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => normal.clone().multiplyScalar(plane.limit - bevel).addScaledVector(u, a).addScaledVector(v, b));
+        for (const other of planes) {
+          if (other === plane || points.length < 3) continue;
+          points = points.flatMap((p, k) => {
+            const q = points[(k + 1) % points.length], limit = other.limit - bevel;
+            const a = other.normal.dot(p) - limit, b = other.normal.dot(q) - limit;
+            return [...(a <= 0 ? [p] : []), ...(a * b < 0 ? [p.clone().lerp(q, a / (a - b))] : [])];
           });
         }
-      }
-      for (const other of SEEDS) {
-        if (other === seed) continue;
-        const normal = other.clone().sub(seed).normalize();
-        const limit = normal.dot(seed.clone().add(other).multiplyScalar(0.5));
-        const cut = [];
-        faces = faces.flatMap((face) => {
-          const points = [];
-          face.points.forEach((p, k) => {
-            const q = face.points[(k + 1) % face.points.length];
-            const a = normal.dot(p) - limit, b = normal.dot(q) - limit;
-            if (a <= 0) points.push(p);
-            if (a * b < 0) { const hit = p.clone().lerp(q, a / (a - b)); points.push(hit); cut.push(hit); }
-          });
-          return points.length > 2 ? [{ ...face, points }] : [];
-        });
-        if (cut.length < 3) continue;
-        const middle = cut.reduce((sum, p) => sum.add(p), V3()).divideScalar(cut.length);
-        const u = cut[0].clone().sub(middle).normalize(), v = normal.clone().cross(u);
-        const angle = (p) => Math.atan2(p.clone().sub(middle).dot(v), p.clone().sub(middle).dot(u));
-        faces.push({ inner: 1, normal, points: cut.sort((p, q) => angle(p) - angle(q)) });
-      }
+        const ring = points.map(cornerAt).filter((i, k, all) => i !== all[(k + 1) % all.length]);
+        if (ring.length < 3) continue;
 
-      const corners = faces.flatMap((f) => f.points);
-      const centre = corners.reduce((sum, p) => sum.add(p), V3()).divideScalar(corners.length);
-      const position = [], normals = [], inner = [], index = [];
-      let floor = { area: 0 };
-      for (const face of faces) {
-        const first = position.length / 3;
-        for (const p of face.points) { position.push(p.x - centre.x, p.y - centre.y, p.z - centre.z); normals.push(...face.normal); inner.push(face.inner); }
+        const middle = ring.reduce((sum, i) => sum.add(corners[i].at), V3()).divideScalar(ring.length);
+        const hub = vertex(middle, normal, plane), own = ring.map((i) => copy(i, plane));
         let area = 0;
-        for (let k = 1; k < face.points.length - 1; k++) {
-          index.push(first, first + k, first + k + 1);
-          area += face.points[k].clone().sub(face.points[0]).cross(face.points[k + 1].clone().sub(face.points[0])).length() / 2;
-        }
-        if (area > floor.area) floor = { area, normal: face.normal, rest: face.normal.dot(face.points[0].clone().sub(centre)) };
+        ring.forEach((i, k) => {
+          const next = (k + 1) % ring.length, j = ring[next], twin = rims.get(`${j},${i}`);
+          index.push(hub, own[k], own[next]);
+          area += corners[i].at.clone().sub(middle).cross(corners[j].at.clone().sub(middle)).length() / 2;
+          if (twin && twin[1] !== own[k]) strip(index, own[k], own[next], twin[1], twin[0]);
+          rims.set(`${i},${j}`, [own[k], own[next]]);
+        });
+        surface += area;
+        centre.addScaledVector(middle, area);
+        if (area > floor.area) floor = { area, normal, limit: plane.limit };
       }
+      for (const { copies } of corners) if (copies.size > 2) index.push(...[...copies.values()].slice(0, 3));
+
       const geometry = solid(position, normals, index);
       geometry.setAttribute('inner', new THREE.Float32BufferAttribute(inner, 1));
-      return { geometry, centre, rest: floor.rest, down: floor.normal, radius: Math.max(...corners.map((p) => p.distanceTo(centre))) * 0.62 };
+      centre.divideScalar(surface);
+      geometry.translate(-centre.x, -centre.y, -centre.z);
+      return {
+        geometry, centre, down: floor.normal, rest: floor.limit - floor.normal.dot(centre),
+        radius: Math.max(...corners.map(({ at }) => at.distanceTo(centre))) * 0.62,
+      };
     });
   }
 
-  // Aluminium that can glow, crack, char and heal. Per instance: heat, crack, glow, char / pattern flip, mend.
+  // Aluminium that can glow, crack, cool to dark steel and heal. Per instance: heat, crack, glow, steel / pattern flip, mend.
   function forged(centre) {
     const material = aluminium.clone();
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.uSeeds = { value: SEEDS };
+      shader.uniforms.uCuts = { value: CUTS };
       shader.uniforms.uCentre = { value: centre };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', /* glsl */`#include <common>
@@ -812,45 +839,40 @@
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBody = (position + uCentre) * iStyle.xyz; vState = iState; vMend = iStyle.w; vInner = inner;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', /* glsl */`#include <common>
-          uniform vec3 uSeeds[${SEEDS.length}];
+          uniform vec4 uCuts[${CUTS.length}];
           varying vec3 vBody;
           varying vec4 vState;
           varying float vMend, vInner;
-          float speck(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-          float grit(vec3 p) {
-            vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-            return mix(mix(mix(speck(i), speck(i + vec3(1, 0, 0)), f.x), mix(speck(i + vec3(0, 1, 0)), speck(i + vec3(1, 1, 0)), f.x), f.y),
-                       mix(mix(speck(i + vec3(0, 0, 1)), speck(i + vec3(1, 0, 1)), f.x), mix(speck(i + vec3(0, 1, 1)), speck(i + 1.), f.x), f.y), f.z);
-          }
-          // Distance to the nearest break line.
+          // Distance to the nearest line it breaks along.
           float fissure(vec3 p) {
-            int near = 0;
-            float best = 9., edge = 9.;
-            for (int i = 0; i < ${SEEDS.length}; i++) { float d = distance(p, uSeeds[i]); if (d < best) { best = d; near = i; } }
-            for (int i = 0; i < ${SEEDS.length}; i++) if (i != near) edge = min(edge, dot(.5 * (uSeeds[near] + uSeeds[i]) - p, normalize(uSeeds[i] - uSeeds[near])));
+            float edge = 9.;
+            for (int i = 0, node = 0; i < 3; i++) {
+              float d = dot(vec4(p, -1.), uCuts[node]);
+              edge = min(edge, abs(d));
+              node = 2 * node + (d < 0. ? 1 : 2);
+            }
             return edge;
-          }`)
-        .replace('#include <color_fragment>', /* glsl */`
-          float vein = 0., grown = 0., split = 1.;
-          if (vState.y > .001) {
-            vec3 q = vBody * 21. + 40.;
-            split = fissure(vBody + .020 * (vec3(grit(q), grit(q + 9.), grit(q + 17.)) - .5));
-            grown = smoothstep(0., .4, vState.y * 1.4 - grit(vBody * 8. + 20.));
-            vein = (1. - smoothstep(.0015, .0035 + .0085 * vState.y, split)) * grown;
           }
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .018, .008), smoothstep(0., .75, vState.x));
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.13, .115, .125), vState.w);
-          diffuseColor.rgb *= 1. - .85 * smoothstep(.022, .004, split) * grown;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .8, vState.w);')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - .6 * vState.w;')
+          // Hot metal, from dull red to nearly white; blue while it is being mended.
+          vec3 glowing(float k) { return mix(vec3(1., .56 * k * k, .16 * k * k * k), vec3(.22 * k, .30 + .32 * k, 1.), vMend) * k * k * 2.2; }`)
+        .replace('#include <color_fragment>', /* glsl */`
+          float split = fissure(vBody), skin = 1. - vInner;
+          // The cracks run across the cube from one corner to the other.
+          float grown = skin * smoothstep(0., .25, vState.y * 1.25 - .5 - dot(vBody, vec3(.9, .7, -.6)));
+          float vein = smoothstep(.0045 + .0035 * vState.y, .0015, split) * grown;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .022, .014), smoothstep(0., .7, vState.x));
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.30, .32, .36), vState.w);
+          diffuseColor.rgb *= 1. - .85 * smoothstep(.010, .003, split) * grown;`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vState.w);')
         .replace('#include <emissivemap_fragment>', /* glsl */`
           {
             float facing = saturate(dot(normal, normalize(vViewPosition)));
             float h = vState.x;
-            totalEmissiveRadiance += mix(vec3(.42, .010, .002), vec3(.95, .060, .006), h) * h * h * (.18 + .82 * facing);
-            vec3 lava = mix(mix(vec3(1., .10, .006), vec3(1., .46, .09), vein), mix(vec3(.03, .17, 1.), vec3(.30, .62, 1.), vein), vMend);
-            float molten = max(vein * 1.9, vInner * mix(.16, 1., pow(grit(vBody * 15. + 30.), 1.6)));
-            totalEmissiveRadiance += lava * vState.z * (molten + .34 * grown * exp(-split * 44.));
+            totalEmissiveRadiance += mix(vec3(.34, .010, .002), vec3(.78, .070, .008), h) * h * h * mix(.10, 1., facing * facing);
+            // Where it broke, the heart of the cubelet cools last.
+            float heart = 1. - smoothstep(.02, .30, length(vBody));
+            totalEmissiveRadiance += glowing(vState.z * (.30 + .70 * heart)) * vInner;
+            totalEmissiveRadiance += glowing(vState.z) * (vein + .16 * grown * exp(-split * 60.));
           }`);
     };
     return material;
@@ -868,7 +890,7 @@
     return { mesh, state, style };
   }
 
-  const wholeGeometry = pebble(CUBELET, CUBELET, CUBELET, 0.085, 4);
+  const wholeGeometry = pebble(CUBELET, CUBELET, CUBELET, CORNER, 4);
   wholeGeometry.setAttribute('inner', new THREE.Float32BufferAttribute(new Float32Array(wholeGeometry.attributes.position.count), 1));
   const whole = crowd(wholeGeometry, V3(), cells.length * PUBLISHERS.length);
 
@@ -885,14 +907,14 @@
     scene.add(light);
     const core = add(pebble(1, 1, 1, 0.24, 4), glowing(), at.x, at.y, at.z);
     core.castShadow = false;
-    const traits = cells.map((_, n) => ({ brittle: random() < 0.5, flip: FLIPS[(n * 7 + index) % 4], hash: random() }));
+    const traits = cells.map((_, n) => ({ brittle: random() < 0.4, flip: FLIPS[(n * 7 + index) % 4], hash: random() }));
     return {
       index, at, light, core, traits, crash: CRASH[index], repair: REPAIR[index],
       releases: story.messages.filter((m) => m.publisher === index).map((m) => m.release),
     };
   });
   const brittle = publishers.reduce((sum, p) => sum + p.traits.filter((t) => t.brittle).length, 0);
-  const shards = fracture(CUBELET / 2).map((shard) => ({ ...shard, ...crowd(shard.geometry, shard.centre, brittle) }));
+  const shards = fracture().map((shard) => ({ ...shard, ...crowd(shard.geometry, shard.centre, brittle) }));
 
   /* ---------- Rate limiter: a relief valve clamped on the queue ---------- */
 
@@ -1330,8 +1352,8 @@
 
   /* ---------- Producers: work, overheat, burst, hang in the air, fall, and pull themselves together ---------- */
 
-  const HANG = 0.95;
-  const SETTLE = 3;
+  const HANG = 1.1;
+  const SETTLE = 3.5;
 
   // The state of the mechanism: how far each layer has turned and how strained it is.
   function gears(p, t) {
@@ -1383,13 +1405,15 @@
           at.add(shard.centre.clone().applyQuaternion(start));
           flat.multiply(new THREE.Quaternion().setFromUnitVectors(shard.down, V3(0, -1, 0)));
         }
-        const out = at.clone().sub(p.at).normalize().add(V3(spread(0.45), spread(0.4) + 0.32, spread(0.45))).normalize();
+        // Blown apart in good order: the whole cube expands, and each broken cubelet opens around its own middle.
+        const out = at.clone().sub(pose.position).multiplyScalar(2).addScaledVector(pose.position.clone().sub(p.at), 1.35);
+        out.add(V3(spread(0.12) - 0.15, spread(0.1) + 0.75, spread(0.12)));
         pieces.push({
           n, shard, seat, delay, start, flat, at,
           radius: shard ? shard.radius : 0.27,
           rest: shard ? shard.rest : CUBELET / 2,
-          v: out.multiplyScalar((shard ? 0.85 + 1.25 * random() : 0.7 + 0.8 * random()) * 6),
-          axis: heading(), spin: (shard ? 9 : 5) * (0.5 + random()), land: Infinity, track: [],
+          v: out.multiplyScalar(6), hang: HANG + 0.4 * random(),
+          axis: heading(), spin: (shard ? 5 : 3) * (0.5 + random()), land: Infinity, track: [], before: V3(),
         });
       }
     });
@@ -1399,11 +1423,12 @@
     for (let i = 0; i <= SETTLE * 120; i++) {
       const s = i * dt;
       if (i % 2 === 0) for (const q of pieces) q.track.push(q.at.x, q.at.y, q.at.z);
-      // First it all flies apart and slows to a hover; then gravity remembers it.
-      const falling = smooth(HANG - 0.12, HANG + 0.1, s);
       for (const q of pieces) {
+        q.before.copy(q.at);
+        // First it all flies apart and slows to a hover; then gravity remembers the pieces, one after the other.
+        const falling = smooth(q.hang - 0.12, q.hang + 0.25, s);
         q.v.multiplyScalar(Math.exp(-lerp(6, 0.3, falling) * dt));
-        q.v.y -= 14 * falling * dt;
+        q.v.y -= 12 * falling * dt;
         if (falling) q.v.x -= (Math.max(0, q.at.x + 5.4) - Math.max(0, -8 - q.at.x)) * 70 * dt;
         q.at.addScaledVector(q.v, dt);
         for (const o of standing) {
@@ -1417,7 +1442,7 @@
         q.v.y = q.v.y < -1 ? q.v.y * -0.3 : 0;
         if (falling) { q.v.x *= 0.86; q.v.z *= 0.86; }
       }
-      if (falling) {
+      if (s > HANG) {
         for (let a = 0; a < pieces.length; a++) for (let b = a + 1; b < pieces.length; b++) {
           const p1 = pieces[a].at, p2 = pieces[b].at, reach = pieces[a].radius + pieces[b].radius;
           const x = p2.x - p1.x, y = p2.y - p1.y, z = p2.z - p1.z, d2 = x * x + y * y + z * z;
@@ -1428,8 +1453,11 @@
           p2.x += x * push * share; p2.y += y * push * share; p2.z += z * push * share;
         }
       }
+      // The heap comes to rest gently instead of stopping dead when the recording ends.
+      const drowsy = smooth(SETTLE - 1.1, SETTLE, s);
+      if (drowsy) for (const q of pieces) q.at.lerp(q.before, drowsy);
     }
-    return pieces.map(({ at, v, track, ...q }) => ({ ...q, track: Float32Array.from(track) }));
+    return pieces.map(({ at, v, before, track, ...q }) => ({ ...q, track: Float32Array.from(track) }));
   }
   random = seeded(747896272);
   let seats = 0;
@@ -1471,7 +1499,7 @@
           const last = q.track.length / 3 - 1;
           const f = Math.min(last, since * 60), i = Math.min(last - 1, Math.floor(f));
           body.position.fromArray(q.track, i * 3).lerp(spot.fromArray(q.track, i * 3 + 3), f - i);
-          body.quaternion.setFromAxisAngle(q.axis, q.spin * ((1 - Math.exp(-6 * since)) / 6 + 0.07 * since)).multiply(q.start);
+          body.quaternion.setFromAxisAngle(q.axis, q.spin * ((1 - Math.exp(-6 * since)) / 6 + 0.12 * since)).multiply(q.start);
           body.quaternion.slerp(q.flat, smooth(q.land - 0.16, q.land + 0.22, since));
 
           // Repair: everything lifts off, swirls home and snaps into place.
@@ -1489,10 +1517,11 @@
 
           const done = travel >= 1, snap = done ? Math.exp(-(travel - 1) * 7) : 0;
           const mend = smooth(-0.15, 0.2, travel);
-          const cooling = Math.exp(-Math.max(0, since - 0.5) / 0.9);
-          const heat = lerp(0.05, 0.8, cooling) * (1 - mend);
-          const glow = done ? 1.3 * snap : lerp(0.05 * (1 + Math.sin(t * 3 + q.n)) + 0.8 * cooling * flicker, 0.7, mend);
-          const char = 0.95 * smooth(0.25, 1.2, since) * (1 - smooth(0.35, 0.95, home));
+          // The skin turns to dark steel at once, the broken faces stay hot much longer.
+          const cooling = Math.exp(-Math.max(0, since - 0.3) / 0.85);
+          const heat = 0.8 * Math.exp(-since / 0.2) * (1 - mend);
+          const glow = done ? 1.3 * snap : lerp(0.14 + 0.03 * Math.sin(t * 3 + q.n) + 0.86 * cooling * flicker, 0.7, mend);
+          const steel = smooth(0, 0.4, since) * (1 - smooth(0.35, 0.95, home));
           const intact = !q.shard;
           const target = intact || done ? whole : q.shard;
           if (!intact && done) {
@@ -1503,7 +1532,7 @@
           const slot = target === whole ? first + q.n : q.seat;
           if (!intact && !done && q.shard === shards[0]) whole.mesh.setMatrixAt(first + q.n, GONE);
           target.mesh.setMatrixAt(slot, matrix.compose(body.position, body.quaternion, scale.setScalar(1)));
-          target.state.setXYZW(slot, heat, done ? snap : 1, glow, char);
+          target.state.setXYZW(slot, heat, done ? snap : 1, glow, steel);
           if (target === whole) whole.style.setXYZW(slot, flip.sign.x, flip.sign.y, flip.sign.z, mend);
           else target.style.setXYZW(slot, 1, 1, 1, mend);
         }
@@ -1512,11 +1541,11 @@
       const flash = since >= 0 ? Math.exp(-since * 7) : 0;
       const ember = since >= 0 && mended < 0 ? 0.08 + Math.exp(-since * 1.1) : 0;
       const healing = bump(mended - REBUILD * 0.6, 0.6);
-      p.light.color.setRGB(1, lerp(0.26, 0.05, Math.max(fever, ember)), lerp(0.03, 0.008, fever)).lerp(COOL, healing);
-      p.light.intensity = (since < 0 || mended > REBUILD ? 1.2 + 9 * gear.forming : 0) + 11 * fever * flicker + 7 * gear.strain + 110 * flash + 9 * ember + 10 * healing;
+      p.light.color.setRGB(1, lerp(0.26, since < 0 ? 0.05 : 0.3, Math.min(1, fever + ember)), lerp(0.03, 0.008, fever)).lerp(COOL, healing);
+      p.light.intensity = (since < 0 || mended > REBUILD ? 1.2 + 9 * gear.forming : 0) + 11 * fever * flicker + 7 * gear.strain + 90 * flash + 7 * ember + 10 * healing;
 
-      const heart = since < 0 ? 0.42 * gear.strain : 0.62 * easeOutBack(since / 0.14) * (1 - smooth(HANG - 0.15, HANG + 0.3, since));
-      p.core.visible = heart > 0.01 && since < 2;
+      const heart = since < 0 ? 0.42 * gear.strain : 0.42 + 0.5 * smooth(0, 0.07, since) - 0.92 * smooth(0.07, 0.42, since);
+      p.core.visible = heart > 0.01;
       p.core.scale.setScalar(Math.max(0.001, heart * (1 + 0.06 * Math.sin(t * 47))));
       p.core.rotation.set(t * 1.3, t * 1.9, 0);
       p.core.material.color.setRGB(1, 0.44, 0.10).multiplyScalar(since < 0 ? 2 + 2 * gear.strain : 3.4 + 5 * flash);
@@ -1718,14 +1747,14 @@
   let quality = Math.min(window.devicePixelRatio || 1, 2);
 
   // The camera leans in when the producers break, and steps back for the rate limiter.
-  const CLOSE_UP = V3(-4.75, 0.72, 0.35);
+  const CLOSE_UP = V3(-4.6, 1.05, 0.2);
   const centre = V3();
 
-  function aim(azimuth, elevation, close = 0) {
+  function aim(azimuth, elevation, close = 0, eye = camera) {
     centre.copy(look).lerp(CLOSE_UP, close);
-    camera.position.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance * lerp(1, 0.66, close)).add(centre);
-    camera.lookAt(centre);
-    camera.updateMatrixWorld();
+    eye.position.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance * lerp(1, 0.72, close)).add(centre);
+    eye.lookAt(centre);
+    eye.updateMatrixWorld();
   }
 
   const JOLTS = [...CRASH.map((at) => [at, 0.09]), [TOUCHDOWN, 0.05]];
@@ -1769,6 +1798,131 @@
     }
   }
 
+  /* ====================================================================
+     Notes: every step explained, with an arrow to the part that matters
+     ==================================================================== */
+
+  // One short sentence each: people have about five seconds and are watching the show at the same time.
+  // `at` is what the arrow points to and `stand` is where it leaves the note, both on the board; `exit` is the
+  // side of the note it leaves from. It runs straight ahead, unless it `turns` a corner on the way.
+  const NOTES = [
+    {
+      from: 0.5, to: 5.5, tone: 'amber',
+      title: 'A queue in the middle', text: 'Messages wait here until a pod is free.',
+      at: V3(-0.2, 1.3, 0), stand: V3(-0.2, 3.5, 0), exit: 'bottom', align: 0.5,
+    },
+    {
+      from: 6, to: ALL_UP - 0.1, tone: 'blue',
+      title: 'The queue grows', text: 'The HPA sees it and adds pods.',
+      at: V3(HUB.x - 1.25, 1.95, HUB.z), stand: V3(4.1, 4.6, 0), exit: 'right',
+    },
+    {
+      from: ALL_UP + 0.4, to: FLOOD - 0.3, tone: 'blue',
+      title: 'In balance', text: 'Five pods keep up with the traffic.',
+      at: V3(4.5, 2.75, -1.6), stand: V3(5.1, 4.9, 0), exit: 'bottom', align: 1,
+    },
+    {
+      from: FLOOD + 0.2, to: CRASH[1] - 0.3, tone: 'red',
+      title: 'Traffic triples', text: 'The queue is full, messages pile up.',
+      at: V3(-4.2, 1.9, 0), stand: V3(-2.7, 4.6, 0), exit: 'left', turns: true,
+    },
+    {
+      from: CRASH[1] + 0.1, to: LIMIT, tone: 'red',
+      title: 'The producers crash', text: 'The full queue takes them down.',
+      at: V3(-5.3, 1.8, -2.35), stand: V3(-2.7, 3.75, 0), exit: 'left',
+    },
+    {
+      from: LIMIT + 0.9, to: OPEN + 5.4, tone: 'ice',
+      title: 'A rate limiter steps in', text: 'It only lets in what the pods can handle.',
+      at: V3(VALVE.x + 0.72, 1.32, 0.1), stand: V3(-1.5, 4.4, 0), exit: 'left', turns: true,
+    },
+    {
+      from: OPEN + 5.9, to: STEADY, tone: 'ice',
+      title: '429 Too Many Requests', text: 'Extra messages are refused. Retry later.',
+      at: V3(VALVE.x + 0.5, 4.5, 0), stand: V3(-1.5, 4.4, 0), exit: 'left',
+    },
+    {
+      from: STEADY + 0.5, to: DECLINE + 0.3, tone: 'amber',
+      title: 'Just under the limit', text: 'Nothing is refused, the pods keep up.',
+      at: V3(-0.2, 1.3, 0), stand: V3(-0.2, 3.5, 0), exit: 'bottom', align: 0.5,
+    },
+    {
+      from: DECLINE + 0.9, to: LIFT, tone: 'blue',
+      title: 'Less traffic, fewer pods', text: 'The HPA removes them one by one.',
+      at: V3(HUB.x - 1.25, 1.95, HUB.z), stand: V3(4.1, 4.6, 0), exit: 'right',
+    },
+    {
+      from: LIFT + 0.5, to: LOOP - 0.6, tone: 'blue',
+      title: 'Back to one pod', text: 'You only pay for what you use.',
+      at: V3(5.36, 0.55, 0.1), stand: V3(3.95, 4.3, 0), exit: 'bottom', align: 1, turns: true,
+    },
+  ];
+
+  const board = document.getElementById('notes');
+  const [line, tip] = board.querySelectorAll('path');
+  const notes = NOTES.map((note) => {
+    const card = document.createElement('article');
+    for (const [tag, words] of [['h2', note.title], ['p', note.text]]) card.appendChild(document.createElement(tag)).textContent = words;
+    return { ...note, card: board.appendChild(card) };
+  });
+
+  // A second camera that never sways, so that a note keeps still while it is being read.
+  const calm = camera.clone();
+  let current, em = 16;
+
+  const onScreen = (point, eye) => {
+    const { x, y } = spot.copy(point).project(eye);
+    return { x: (x * 0.5 + 0.5) * window.innerWidth, y: (0.5 - y * 0.5) * window.innerHeight };
+  };
+  const between = (low, x, high) => Math.max(low, Math.min(x, high));
+
+  function moveNotes(t, close) {
+    const note = notes.find(({ from, to }) => t > from && t < to);
+    if (note !== current) {
+      current?.card.classList.remove('shown');
+      note?.card.classList.add('shown');
+      board.dataset.tone = note ? note.tone : '';
+      current = note;
+    }
+    if (!note) return;
+
+    const { card, at, stand, align } = note;
+    const width = card.offsetWidth, height = card.offsetHeight, margin = 1.4 * em, pad = 1.5 * em;
+    const age = t - note.from, leaving = smooth(note.to - 0.4, note.to, t);
+    aim(AZIMUTH, ELEVATION, close, calm);
+    const base = onScreen(stand, calm);
+    // On a narrow screen there is only room above everything else.
+    const narrow = width > window.innerWidth * 0.5, exit = narrow ? 'bottom' : note.exit;
+    if (narrow) { base.x = window.innerWidth / 2; base.y = Math.min(...LANDMARKS.map((mark) => onScreen(mark, calm).y)) - margin; }
+    const across = narrow ? 0.5 : { left: 0, right: 1, bottom: align }[exit];
+    const left = between(margin, base.x - width * across, window.innerWidth - width - margin);
+    const top = between(margin, base.y - height * (exit === 'bottom' ? 1 : 0.5), window.innerHeight - height - margin);
+    // Whole pixels keep the lettering crisp, except on the move.
+    const snap = close === 0 || close === 1 ? Math.round : (x) => x;
+    card.style.transform = `translate(${snap(left)}px, ${snap(top) + 0.6 * em * (1 - easeInOut(age / 0.6))}px)`;
+    card.style.opacity = smooth(0, 0.35, age) * (1 - leaving);
+    card.style.setProperty('--title', smooth(0.05, 0.65, age));
+    card.style.setProperty('--text', smooth(0.2, 0.9, age));
+
+    // The arrow: out of the note, around one soft corner if it turns, up to the target.
+    const end = onScreen(at, camera), down = exit === 'bottom';
+    const lane = down ? between(left + pad, end.x, left + width - pad) : between(top + pad, end.y, top + height - pad);
+    const start = down ? { x: lane, y: top + height } : { x: left + width * across, y: lane };
+    // The camera sways and the note does not. A straight arrow slides along the note and never bends to keep up.
+    if (narrow || !note.turns) end[down ? 'x' : 'y'] = lane;
+    const corner = down ? { x: start.x, y: end.y } : { x: end.x, y: start.y };
+    const before = Math.hypot(corner.x - start.x, corner.y - start.y), after = Math.hypot(end.x - corner.x, end.y - corner.y);
+    const bend = Math.min(1.1 * em, before, after);
+    const towards = (to, length) => (length ? `${lerp(corner.x, to.x, bend / length)} ${lerp(corner.y, to.y, bend / length)}` : `${corner.x} ${corner.y}`);
+    line.setAttribute('d', `M${start.x} ${start.y}L${towards(start, before)}Q${corner.x} ${corner.y} ${towards(end, after)}L${end.x} ${end.y}`);
+
+    const length = line.getTotalLength(), reach = length * easeInOut((age - 0.3) / 0.7);
+    const front = line.getPointAtLength(reach), behind = line.getPointAtLength(Math.max(0, reach - 1));
+    line.style.strokeDasharray = `${reach} ${length}`;
+    line.style.opacity = tip.style.opacity = smooth(0.3, 0.45, age) * (1 - leaving);
+    tip.setAttribute('transform', `translate(${front.x} ${front.y}) rotate(${(Math.atan2(front.y - behind.y, front.x - behind.x) * 360) / TAU}) scale(${em / 16})`);
+  }
+
   function resize() {
     const width = window.innerWidth, height = window.innerHeight;
     renderer.setPixelRatio(quality);
@@ -1778,6 +1932,8 @@
     chain.forEach((level, i) => level.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))));
     camera.aspect = grade.uniforms.aspect.value = width / height;
     camera.updateProjectionMatrix();
+    calm.copy(camera);
+    em = parseFloat(getComputedStyle(board).fontSize);
     fit();
   }
 
@@ -1815,6 +1971,8 @@
     grade.uniforms.seed.value = (t * 61.7) % 97;
     grade.uniforms.alarm.value = alarm(t);
     pass(grade, null);
+
+    moveNotes(t, close);
   }
 
   window.addEventListener('resize', resize);
