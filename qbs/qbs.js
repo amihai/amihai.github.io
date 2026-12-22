@@ -6,15 +6,19 @@
      Everything on screen is a pure function of the time inside the loop.
      ==================================================================== */
 
-  const LOOP = 60;
+  const LOOP = 70;
 
   // The plot, in seconds. Three producers are listed back to front.
   const ALL_UP = 12.5;
   const FLOOD = ALL_UP + 10;
   const LIMIT = FLOOD + 10;
   const OPEN = LIMIT + 1.5;
-  const CALM = 46;
-  const LIFT = 50.5;
+  // Traffic eases to just under the limit, holds there for five seconds without a single 429, then fades out.
+  const EASE = 40.5;
+  const STEADY = 48.5;
+  const DECLINE = 54.2;
+  const QUIET = 61.2;
+  const LIFT = 63.5;
   const CRASH = [29.2, 27.8, 30.6];
   const REPAIR = [34.3, 33.9, 34.7];
   const REBUILD = 1.7;
@@ -29,7 +33,7 @@
   const SCALE_UP = [3, 5, 7, 9];
   const SCALE_DOWN = [1, 3, 5, 7];
   const UP_COOLDOWN = 1.6;
-  const DOWN_COOLDOWN = 1.2;
+  const DOWN_COOLDOWN = 2.5;
 
   const FORM = 0.9;
   const FLIGHT_IN = 1.15;
@@ -41,8 +45,8 @@
   const HOP = 0.55;
   const SAMPLE_RATE = 60;
 
-  // Messages per second: calm, busy, flood, and what the rate limiter lets through.
-  const RATE = { calm: 0.36, busy: 2.5, flood: 7, heavy: 4.7, limit: 2.5 };
+  // Messages per second. `limit` is what the rate limiter lets through; `steady` stays just below it.
+  const RATE = { calm: 0.36, busy: 2.5, flood: 7, heavy: 4.7, steady: 2.1, limit: 2.5 };
 
   const TAU = Math.PI * 2;
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -52,16 +56,20 @@
   const easeInOut = (x) => { const k = clamp01(x); return k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2; };
   const easeOutBack = (x) => { const k = clamp01(x) - 1; return 1 + 2.1 * k * k * k + 1.1 * k * k; };
 
-  function demand(t, load) {
+  function demand(t, load, backlog) {
     if (t < ALL_UP - 1) return RATE.calm + 2.2 * smooth(2, 5, t);
     if (t < FLOOD - FORM) return Math.max(1, RATE.busy + 0.6 * (13 - load));
     if (t < LIMIT) return RATE.flood;
-    return lerp(RATE.heavy, RATE.calm, smooth(CALM - FORM, CALM + 1.2, t));
+    if (backlog) return RATE.heavy * 0.15;
+    const launch = t + FORM;
+    if (launch < DECLINE) return lerp(RATE.heavy, RATE.steady, smooth(EASE, STEADY, launch));
+    return lerp(RATE.steady, RATE.calm, smooth(DECLINE, QUIET, launch));
   }
 
   function simulate() {
     const dt = 1 / 240;
-    const cycles = 3;
+    // It takes a few rounds until the end of one flows into the next without the slightest jump.
+    const rounds = 6;
     const messages = [];
     const pods = Array.from({ length: 5 }, (_, k) => ({ on: k === 0, ready: 0, free: 0, done: 0, lives: [] }));
     const incoming = [], tube = [], heap = [];
@@ -69,7 +77,7 @@
 
     const enqueue = (m, t) => { m.enter = t; m.s = TUBE_IN; m.v = FLOW; m.pod = -1; m.track = []; tube.push(m); };
 
-    for (let i = 0; i < cycles * LOOP * 240; i++) {
+    for (let i = 0; i < (rounds * LOOP + 6) * 240; i++) {
       const t = i * dt;
       const now = (i % (LOOP * 240)) * dt;
       const origin = t - now;
@@ -78,7 +86,7 @@
 
       // Producers: whoever is still in one piece takes the next turn.
       const fit = [1, 0, 2].filter((p) => now + FORM < CRASH[p] - 0.1 || now > REPAIR[p] + REBUILD - 0.1);
-      owed += demand(now, waiting.length + incoming.length) * (now > FLOOD ? fit.length / 3 : 1) * dt;
+      owed += demand(now, waiting.length + incoming.length, heap.length) * (now > FLOOD ? fit.length / 3 : 1) * dt;
       if (owed >= 1 && fit.length) {
         owed -= 1;
         const release = t + FORM;
@@ -114,7 +122,8 @@
         const last = tube[tube.length - 1];
         const quiet = !incoming.some((m) => m.due > t - 0.1 && m.due < t + HOP + 0.2);
         const calm = quiet && (!last || last.s > TUBE_IN + 0.12) && t - lastHop > 0.36;
-        if (limited ? t - lastHop > 0.13 : calm) {
+        const gap = !incoming.some((m) => Math.abs(m.due - t - HOP) < 0.19);
+        if (limited ? gap : calm) {
           heap.pop();
           top.hop = lastHop = t;
           top.due = t + HOP;
@@ -125,7 +134,7 @@
       // Autoscaler: watches nothing but the length of the queue.
       for (let k = 1; k < 5; k++) {
         const pod = pods[k];
-        if (pod.on || !pods[k - 1].on || waiting.length < SCALE_UP[k - 1] || t - lastScale <= UP_COOLDOWN || now > CALM) continue;
+        if (pod.on || !pods[k - 1].on || waiting.length < SCALE_UP[k - 1] || t - lastScale <= UP_COOLDOWN || now > LIMIT) continue;
         pod.on = true;
         pod.ready = pod.free = t + GROW;
         pod.lives.push({ born: t, stop: Infinity, leave: Infinity });
@@ -135,7 +144,7 @@
         const pod = pods[k];
         const isLast = k === 4 || !pods[k + 1].on;
         // Like the real one, it waits for the storm to pass before it scales down.
-        if (!pod.on || !isLast || now < CALM + 2 || waiting.length > SCALE_DOWN[k - 1] || t - lastScale <= DOWN_COOLDOWN) continue;
+        if (!pod.on || !isLast || now < DECLINE + DOWN_COOLDOWN || waiting.length > SCALE_DOWN[k - 1] || t - lastScale <= DOWN_COOLDOWN) continue;
         pod.on = false;
         const life = pod.lives[pod.lives.length - 1];
         life.stop = t;
@@ -191,14 +200,13 @@
       }
     }
 
-    // The second cycle is fully settled: its end is identical to its start.
-    const inCycle = (t) => t >= LOOP && t < 2 * LOOP;
+    const opening = (rounds - 1) * LOOP;
+    const inCycle = (t) => t >= opening && t < opening + LOOP;
     const local = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) =>
-      [k, ['release', 'spill', 'hop', 'enter', 'reject', 'first', 'exit', 'arrive', 'born', 'stop', 'leave'].includes(k) ? v - LOOP : v]));
+      [k, ['release', 'spill', 'hop', 'enter', 'reject', 'first', 'exit', 'arrive', 'born', 'stop', 'leave'].includes(k) ? v - opening : v]));
     return {
       messages: messages.filter((m) => inCycle(m.release)).map(({ s, v, a, due, track, ...m }) => ({ ...local(m), track: track && Float32Array.from(track) })),
       lives: pods.map((p) => p.lives.filter((l) => inCycle(l.born)).map(local)[0]),
-      all: { messages, pods },
     };
   }
 
@@ -713,12 +721,13 @@
   /* ---------- Producers: cubes that turn, layer by layer, until they break ---------- */
 
   // Small seeded generator: the same "random" break-up on every loop and every machine.
-  const random = ((seed) => () => {
+  const seeded = (seed) => () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  })(11);
+  };
+  let random = seeded(11);
   const spread = (size) => (random() - 0.5) * 2 * size;
   const heading = (up = 0) => V3(spread(1), spread(1) + up, spread(1)).normalize();
 
@@ -938,20 +947,55 @@
   };
   const cube = new THREE.BoxGeometry(1, 1, 1);
   const streaks = cloud(cube, new THREE.MeshBasicMaterial(), 420);
-  const MAX_GRAINS = 2200;
-  const grains = cloud(cube.clone(), new THREE.MeshBasicMaterial(), MAX_GRAINS);
+  const MAX_MOTES = 1600;
+  const dust = cloud(cube.clone(), new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }), MAX_MOTES);
 
-  const MAX_CODES = 40;
-  const codes = cloud(stencil('429', 0.46, 45, 1), new THREE.ShaderMaterial({
-    vertexShader: 'varying float vAlpha; void main() { vAlpha = instanceColor.r; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying float vAlpha; void main() { gl_FragColor = vec4(vec3(1., .80, .73) * 1.1, vAlpha); }',
+  const HAZE = /* glsl */`
+    float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float haze(vec3 p) {
+      vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + 1.), f.x), f.y), f.z);
+    }`;
+
+  // Per instance: how far a code has appeared, and how far it has evaporated.
+  const MAX_CODES = 24;
+  const codes = cloud(stencil('429', 0.42, 45, 1), new THREE.ShaderMaterial({
+    vertexShader: 'varying vec2 vState, vGlyph; void main() { vState = instanceColor.rg; vGlyph = position.xy; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+    fragmentShader: /* glsl */`
+      varying vec2 vState, vGlyph;
+      ${HAZE}
+      void main() {
+        float left = .55 * (.5 - vGlyph.y / .3) + .45 * haze(vec3(vGlyph * 22. + 30., 5.)) - 1.08 * vState.y + .06;
+        vec3 color = vec3(.84, .94, 1.) * 1.12 + vec3(.4, .7, 1.) * 1.6 * step(.001, vState.y) * smoothstep(.14, 0., left);
+        gl_FragColor = vec4(color, vState.x * smoothstep(0., .07, left));
+      }`,
     transparent: true, depthWrite: false, depthTest: false,
   }), MAX_CODES);
-
   codes.renderOrder = 10;
+
+  const steam = new THREE.Mesh(new THREE.PlaneGeometry(2, 3.4).translate(0, 1.7, 0), new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uSteam: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = vec2(position.x, position.y / 3.4); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: /* glsl */`
+      uniform float uTime, uSteam;
+      varying vec2 vP;
+      ${HAZE}
+      void main() {
+        float x = (vP.x - .10 * vP.y * sin(vP.y * 6. - uTime * 1.7)) / (.22 + .30 * vP.y);
+        float wisps = .6 * haze(vec3(vP.x * 3.6 + 20., vP.y * 6. - uTime * 2.1 + 200., 3.)) + .4 * haze(vec3(vP.x * 9. + 20., vP.y * 12. - uTime * 3.1 + 300., 8.));
+        float body = exp(-x * x * 1.7) * smoothstep(0., .06, vP.y) * pow(max(1. - vP.y, 0.), 1.25) * smoothstep(1., .8, abs(vP.x));
+        gl_FragColor = vec4(vec3(.34, .56, 1.) * .36 * uSteam * body * smoothstep(.22, .85, wisps), 1.);
+      }`,
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  }));
+  steam.position.set(VALVE.x, VALVE.top - 0.12, 0);
+  scene.add(steam);
 
   const RED = new THREE.Color(1, 0.16, 0.03);
   const COOL = new THREE.Color(0.2, 0.48, 1);
+  const ICE = new THREE.Color(0.52, 0.8, 1);
+  const LILAC = new THREE.Color(0.78, 0.7, 1);
   const waves = [
     ...publishers.map((p) => ({ start: p.crash, x: p.at.x, z: p.at.z, tint: RED, size: 3.6 })),
     ...publishers.map((p) => ({ start: p.repair + REBUILD - 0.12, x: p.at.x, z: p.at.z, tint: COOL, size: 1.7 })),
@@ -981,8 +1025,6 @@
   /* ---------- Messages: glass cubes with a live core ---------- */
 
   const MAX_MESSAGES = 110;
-  // The order in which the 4 x 4 x 4 grains of a rejected message let go; shared by shader and script.
-  const GRAIN = [0.7548776662, 0.5698402910, 0.3176721962];
   const packets = new THREE.InstancedMesh(
     pebble(2, 2, 2, 0.34, 6),
     new THREE.ShaderMaterial({
@@ -1004,10 +1046,15 @@
         varying vec3 vLocal, vNormalL, vEye;
         varying mat3 vTurn;
         ${STUDIO}
+        ${HAZE}
         const float CORE = .5;
         void main() {
-          float order = fract(dot(clamp(floor(vLocal * 2. + 2.), 0., 3.), vec3(${GRAIN.join(', ')})));
-          if (order < vFate.x) discard;
+          float left = 1.;
+          if (vFate.x > 0.) {
+            float ragged = mix(haze(vLocal * 3.2 + 20.), haze(vLocal * 9. + 40.), .35);
+            left = .62 * (.5 - .5 * vLocal.y) + .38 * ragged - 1.03 * vFate.x;
+            if (left < 0.) discard;
+          }
 
           vec3 V = normalize(vLocal - vEye), N = normalize(vNormalL);
           float facing = clamp(-dot(V, N), 0., 1.);
@@ -1035,9 +1082,10 @@
           color = mix(color, core, inside);
 
           color = mix(color, min(studio(vTurn * reflect(V, N)), vec3(3.5)), clamp(fresnel * 1.5, 0., 1.));
-          // Turned away: amber goes red, and grains flare just before they let go.
-          color *= mix(vec3(1.), vec3(1.15, .20, .12), vFate.y);
-          color += vec3(1., .22, .05) * 1.6 * vFate.y * step(.001, vFate.x) * smoothstep(.22, 0., order - vFate.x);
+          // Turned away: the amber drains out and only pale crystal is left, bright where it evaporates.
+          float light = dot(color, vec3(.52, .42, .06));
+          color = mix(color, vec3(.46, .70, 1.) * light * 1.1 + vec3(.03, .05, .09), vFate.y);
+          color += vec3(.60, .86, 1.) * 2.2 * step(.001, vFate.x) * smoothstep(.075, 0., left);
           gl_FragColor = vec4(color, 1.);
         }`,
     }),
@@ -1096,7 +1144,19 @@
   const MOUTH = V3(TUBE_IN, LINE, 0);
   const from = V3(), to = V3(), leave = V3(), into = V3();
   const REST = POD.raised + SIZE / 2 + 0.01;
-  const CRUMBLE = { from: 0.86, span: 0.7 };
+
+  // Seconds since a message was turned away: it evaporates, its status code appears, lingers and follows.
+  const DISSOLVE = { from: 0.84, span: 1 };
+  const CODE = { from: 1.16, fade: 1.95, to: 2.5 };
+
+  // Straight up, like steam from a relief valve: quick in the chimney, unhurried above it.
+  const PLUME = { bend: 0.34, climb: 3.6, drift: 1.25, ease: 0.34 };
+  const HATCH = PLUME.bend + (VALVE.top - VALVE.turn) / PLUME.climb;
+  function plumeHeight(s) {
+    const free = s - HATCH;
+    if (free < 0) return VALVE.top + PLUME.climb * free;
+    return VALVE.top + PLUME.drift * free + (PLUME.climb - PLUME.drift) * PLUME.ease * (1 - Math.exp(-free / PLUME.ease));
+  }
 
   // Where spilled messages pile up: two heaps, left and right of the entrance.
   const HEAP = [];
@@ -1105,27 +1165,19 @@
       HEAP.push({ at: V3(x + spread(0.035), SIZE / 2 + level * (SIZE + 0.01), side * z + spread(0.03)), yaw: spread(0.2) });
     }
   }
-  const LANES = [0, 2.3, -2.3, 1.15, -1.15];
-  let turned = 0;
   for (const m of story.messages) {
     if (m.spill !== undefined) {
       m.nest = HEAP[m.slot];
       m.bounce = V3(-4.12 + spread(0.16), 0.95 + random() * 0.45, Math.sign(m.nest.at.z) * (0.1 + random() * 0.3));
     }
-    if (m.reject !== undefined) {
-      // Ten seats for the status codes, so that neighbours never overlap.
-      const seat = turned++ % 10, upper = seat > 4, x = LANES[seat % 5] + (upper ? 0.575 : 0);
-      m.lane = { x: x + spread(0.12), z: spread(0.3) };
-      m.tag = V3(VALVE.x + x, upper ? 4.62 : 4.02, 0);
-    }
   }
 
   // Position, size and tumble of a message at time t; false when it is not on stage.
   function locate(m, t, out) {
-    if (t < m.release - FORM || t > (m.reject !== undefined ? m.reject + CRUMBLE.from + CRUMBLE.span : m.arrive + DIGEST)) return false;
+    if (t < m.release - FORM || t > (m.reject !== undefined ? m.reject + DISSOLVE.from + DISSOLVE.span : m.arrive + DIGEST)) return false;
     out.size = 1;
     out.spill = 1;
-    out.tumble = out.yaw = out.fade = out.red = 0;
+    out.tumble = out.yaw = out.fade = out.pale = 0;
     out.inTube = false;
     const at = PUBLISHERS[m.publisher];
     const arrival = m.release + FLIGHT_IN;
@@ -1154,17 +1206,12 @@
       out.yaw = m.nest.yaw * (1 - k);
     } else if (m.reject !== undefined) {
       // Turned away: up the chimney, out through the hatch, gone.
-      const s = t - m.reject, bend = 0.32, climb = 4.5, stack = (VALVE.top - VALVE.turn) / climb;
-      if (s < bend) {
-        hermite(out.position, MOUTH, leave.set(FLOW * bend, 0, 0), to.set(VALVE.x, VALVE.turn, 0), into.set(0, climb * bend, 0), s / bend);
-      } else if (s < bend + stack) {
-        out.position.set(VALVE.x, VALVE.turn + climb * (s - bend), 0);
-      } else {
-        const free = s - bend - stack, aside = 1 - Math.exp(-4.5 * free);
-        out.position.set(VALVE.x + m.lane.x * aside, VALVE.top + (climb * (1 - Math.exp(-3 * free))) / 3, m.lane.z * aside);
-      }
-      out.red = smooth(0.25, 0.7, s);
-      out.fade = clamp01((s - CRUMBLE.from) / CRUMBLE.span);
+      const s = t - m.reject, { bend, climb } = PLUME, free = Math.max(0, s - HATCH);
+      if (s < bend) hermite(out.position, MOUTH, leave.set(FLOW * bend, 0, 0), to.set(VALVE.x, VALVE.turn, 0), into.set(0, climb * bend, 0), s / bend);
+      else out.position.set(VALVE.x, plumeHeight(s), 0);
+      out.yaw = (free * free) / (free + 0.4);
+      out.pale = smooth(0.3, 0.85, s);
+      out.fade = clamp01((s - DISSOLVE.from) / DISSOLVE.span);
     } else if (t < m.exit) {
       const f = Math.max(0, (t - m.first) * SAMPLE_RATE);
       const i = Math.min(m.track.length - 1, Math.floor(f));
@@ -1209,12 +1256,12 @@
       const half = (SIZE / 2) * v.size, squeeze = v.squeeze || 1;
       matrix.compose(v.position, turn, scale.set(half * squeeze, half / Math.sqrt(squeeze), half / Math.sqrt(squeeze)));
       packets.setMatrixAt(i, matrix);
-      iFate.setXY(i, v.fade, v.red);
+      iFate.setXY(i, v.fade, v.pale);
 
       const floor = onPlate(v.position.x, v.position.z) ? PLATE.top + 0.012 : 0.014;
       const height = v.position.y - floor;
       glows.setMatrixAt(i, matrix.compose(spot.set(v.position.x, floor, v.position.z), still, scale.setScalar(1.1 + height * 0.35)));
-      glows.setColorAt(i, color.setRGB(1, 0.38 - 0.16 * panic, 0.06).multiplyScalar((0.42 * v.size * v.spill * (1 - v.fade)) / (0.6 + height * height)));
+      glows.setColorAt(i, color.setRGB(1, 0.38 - 0.16 * panic, 0.06).multiplyScalar((0.42 * v.size * v.spill * (1 - v.pale)) / (0.6 + height * height)));
     });
     const blink = panic * (0.65 + 0.35 * Math.sin(t * TAU * 2));
     for (let i = 0; i < SLOTS; i++) slots.setColorAt(i, color.setRGB(1, lerp(0.43, 0.06, panic), lerp(0.07, 0.02, panic)).multiplyScalar(levels[i] * (1.7 + 0.9 * blink)).add({ r: 0.02, g: 0.032, b: 0.06 }));
@@ -1223,50 +1270,62 @@
     return visible.length;
   }
 
-  /* ---------- Rejected messages crumble into grains and leave a status code behind ---------- */
+  /* ---------- Rejected messages evaporate; only a status code is left, and then that is gone too ---------- */
 
   const spin = new THREE.Quaternion();
   const rejects = story.messages.filter((m) => m.reject !== undefined);
-  const parts = [];
-  for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 4; z++) {
-    parts.push({
-      offset: V3(x - 1.5, y - 1.5, z - 1.5).multiplyScalar(SIZE / 4),
-      order: (x * GRAIN[0] + y * GRAIN[1] + z * GRAIN[2]) % 1,
-      drift: V3(spread(0.55), 0.7 + random() * 1.3, spread(0.55)),
-      life: 0.45 + random() * 0.5,
-    });
-  }
-  const pose = { position: V3() };
+  const motes = Array.from({ length: 210 }, () => {
+    const p = [spread(0.5), spread(0.5), spread(0.5)];
+    // Most of the dust comes off the surface.
+    if (random() < 0.7) { const face = Math.floor(random() * 3); p[face] = 0.5 * Math.sign(p[face]); }
+    return {
+      offset: V3(...p).multiplyScalar(SIZE),
+      order: 0.62 * (0.5 - p[1]) + 0.38 * (0.2 + 0.6 * random()),
+      lift: 1.5 + 1.5 * random() ** 2,
+      life: 0.55 + 0.75 * random(),
+      size: 0.014 + 0.026 * random() ** 2,
+      phase: random() * TAU,
+      tint: random(),
+    };
+  });
 
   function moveRejects(t) {
-    let n = 0, c = 0;
-    for (const m of rejects) {
+    let n = 0, c = 0, vapour = 0;
+    rejects.forEach((m, index) => {
       const s = t - m.reject;
-      if (s < CRUMBLE.from || s > CRUMBLE.from + 2.4) continue;
-      for (const part of parts) {
-        const loose = CRUMBLE.from + part.order * CRUMBLE.span;
-        const age = s - loose;
-        if (age < 0 || age > part.life || n >= MAX_GRAINS) continue;
-        locate(m, m.reject + loose, pose);
-        const k = age / part.life, slow = (1 - Math.exp(-2.2 * age)) / 2.2;
-        spot.copy(pose.position).add(part.offset).addScaledVector(part.drift, slow);
-        spot.x += 0.05 * Math.sin(age * 7 + part.order * 40) * k;
-        grains.setMatrixAt(n, matrix.compose(spot, still, scale.setScalar((SIZE / 4) * 0.94 * (1 - k) ** 0.7)));
-        grains.setColorAt(n++, color.setRGB(1, lerp(0.15, 0.03, k), lerp(0.03, 0.01, k)).multiplyScalar(lerp(1.3, 0.25, k)));
+      if (s < 0 || s > 3.4) return;
+      vapour += smooth(0.6, 1, s) * (1 - smooth(1.2, 2.6, s));
+      const cos = Math.cos(index * 2.4), sin = Math.sin(index * 2.4);
+      for (const mote of motes) {
+        const loose = DISSOLVE.from + mote.order * DISSOLVE.span, age = s - loose;
+        if (age < 0 || age > mote.life || n >= MAX_MOTES) continue;
+        const k = age / mote.life, widen = 1 + 0.35 * k, sway = 0.06 * k;
+        const x = (mote.offset.x * cos - mote.offset.z * sin) * widen, z = (mote.offset.x * sin + mote.offset.z * cos) * widen;
+        spot.set(
+          VALVE.x + x + sway * Math.sin(age * 4.5 + mote.phase),
+          plumeHeight(loose) + mote.offset.y + mote.lift * age,
+          z + sway * Math.cos(age * 4.5 + mote.phase),
+        );
+        dust.setMatrixAt(n, matrix.compose(spot, still, scale.setScalar(mote.size * (1 - k) ** 0.5)));
+        const twinkle = 0.7 + 0.3 * Math.sin(age * 21 + mote.phase * 3);
+        dust.setColorAt(n++, color.copy(ICE).lerp(LILAC, mote.tint).multiplyScalar(2.3 * twinkle * (1 - k) ** 1.3));
       }
-      const age = s - CRUMBLE.from - 0.02;
-      if (age > 0 && age < 1.4 && c < MAX_CODES) {
-        spot.copy(m.tag);
-        spot.y += 0.1 * age;
-        codes.setMatrixAt(c, matrix.compose(spot, camera.quaternion, scale.setScalar(0.55 + 0.45 * easeOutBack(age / 0.24))));
-        codes.setColorAt(c++, color.setRGB(smooth(0, 0.1, age) * (1 - smooth(0.85, 1.4, age)), 0, 0));
+      if (s > CODE.from && s < CODE.to && c < MAX_CODES) {
+        const shown = smooth(0, 0.32, s - CODE.from);
+        spot.set(VALVE.x, plumeHeight(s), 0);
+        codes.setMatrixAt(c, matrix.compose(spot, camera.quaternion, scale.setScalar(0.84 + 0.16 * shown)));
+        codes.setColorAt(c++, color.setRGB(shown, clamp01((s - CODE.fade) / (CODE.to - CODE.fade)), 0));
       }
-    }
-    grains.count = n;
+    });
+    dust.count = n;
     codes.count = c;
-    grains.visible = n > 0;
+    dust.visible = n > 0;
     codes.visible = c > 0;
-    grains.instanceMatrix.needsUpdate = grains.instanceColor.needsUpdate = codes.instanceMatrix.needsUpdate = codes.instanceColor.needsUpdate = true;
+    dust.instanceMatrix.needsUpdate = dust.instanceColor.needsUpdate = codes.instanceMatrix.needsUpdate = codes.instanceColor.needsUpdate = true;
+    steam.visible = vapour > 0;
+    steam.material.uniforms.uTime.value = t;
+    steam.material.uniforms.uSteam.value = 1 - Math.exp(-vapour);
+    steam.rotation.y = Math.atan2(camera.position.x - VALVE.x, camera.position.z);
   }
 
   /* ---------- Producers: work, overheat, burst, hang in the air, fall, and pull themselves together ---------- */
@@ -1372,6 +1431,7 @@
     }
     return pieces.map(({ at, v, track, ...q }) => ({ ...q, track: Float32Array.from(track) }));
   }
+  random = seeded(747896272);
   let seats = 0;
   for (const p of publishers) { p.broken = seats; p.pieces = rehearse(p); seats = p.broken; }
 
@@ -1523,15 +1583,15 @@
     for (const m of rejects) {
       const s = t - m.reject;
       if (s < 0 || s > 1.6) continue;
-      vent = Math.max(vent, smooth(0.2, 0.42, s) * (1 - smooth(0.75, 1.15, s)));
-      refuse = Math.max(refuse, smooth(0, 0.08, s) * (1 - smooth(0.2, 0.6, s)));
+      vent = Math.max(vent, smooth(0.34, 0.6, s) * (1 - smooth(1, 1.5, s)));
+      refuse = Math.max(refuse, smooth(0, 0.08, s) * (1 - smooth(0.14, 0.36, s)));
     }
     const rise = easeOutBack((landed - 0.12) / 0.45) * (1 - easeInOut(leaving / 0.4));
     chimney[0].part.position.y = 1.2 + 0.56 * rise;
     chimney[1].part.position.y = 1.2 + 1.06 * rise;
     for (const { part } of chimney) part.visible = rise > 0.03;
     for (const { hinge, side } of flaps) hinge.rotation.z = -side * (2.0 * vent + 0.05 * vent * Math.sin(t * 43 + side));
-    lamp.material.color.copy(COOL).lerp(RED, refuse).multiplyScalar(smooth(0.1, 0.3, landed) * (1.5 + 1.7 * refuse));
+    lamp.material.color.copy(COOL).lerp(ICE, refuse).multiplyScalar(smooth(0.1, 0.3, landed) * (1.5 + 1.7 * refuse));
   }
 
   /* ---------- Pods and Kubernetes ---------- */
@@ -1589,7 +1649,7 @@
       glows.setColorAt(glowIndex + k, color.copy(tone).multiplyScalar(0.3 * on));
     });
     helm.rotation.z = (steer * TAU) / 7;
-    emblem.position.y = 1.62 + 0.05 * Math.sin((t / LOOP) * TAU * 10);
+    emblem.position.y = 1.62 + 0.05 * Math.sin((t / LOOP) * TAU * 12);
     badge.material.emissiveIntensity = 0.22 + 0.5 * call;
     hubRing.material.color.copy(BLUE).multiplyScalar(0.7 + 1.6 * call);
     hubLight.intensity = 7 + 12 * call;
@@ -1684,7 +1744,7 @@
   const LANDMARKS = [
     V3(-7.3, 0, 3.3), V3(-7.3, 1.65, 3.05), V3(-7.3, 1.65, -3.05), V3(-6.35, 2.3, -2.35),
     V3(8.75, 0, 3.3), V3(3.45, 0, 3.3), V3(8.75, 1.2, -2.7), V3(HUB.x - 1.1, 2.3, HUB.z), V3(HUB.x + 0.3, 2.95, HUB.z),
-    V3(VALVE.x - 2.8, 4.95, 0), V3(VALVE.x + 3.3, 4.95, 0),
+    V3(VALVE.x - 0.6, 5.55, 0), V3(VALVE.x + 0.6, 5.55, 0),
     ...CAPTIONS.flatMap(({ x, z, width }) => [-1, 1].map((side) => V3(x + (side * width) / 2, 0, z + CAPTION_DEPTH / 2))),
   ];
 
@@ -1726,7 +1786,7 @@
     const close = smooth(FLOOD + 2, FLOOD + 5.2, t) * (1 - smooth(LIMIT - 0.7, LIMIT + 1.1, t));
     aim(AZIMUTH + 0.055 * Math.sin(phase * 2), ELEVATION + 0.02 * Math.cos(phase * 2), close);
     shake(t);
-    flow.value = phase * 48;
+    flow.value = phase * 56;
 
     movePublishers(t);
     movePods(t, moveMessages(t));
