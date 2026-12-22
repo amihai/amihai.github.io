@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue Based Scaling</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f1a; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="Three producers push messages into a queue and pods are added as it grows. A flood of messages overwhelms the queue and shatters the producers, until a rate limiter turns the excess away with status 429 and the pods scale back down."></canvas>
+<script src="three.min.js"></script>
+<script src="qbs.js"></script>
+</body>
+</html>
