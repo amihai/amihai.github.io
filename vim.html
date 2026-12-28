@@ -10,7 +10,7 @@
   Every drill has a random start state; the desired state is computed by the Vim engine and by the tmux model below.
   Commands: vim.rtorr.com, Vim :help quickref, tmuxcheatsheet.com, key-bindings.c of tmux.
   Checked against Vim 9.1 and tmux 3.6a (December 2026). Keys that exist only in tmux 3.7 and newer are not included.
-  To add a command, add one line to the DRILLS part.
+  To add a command, add one line to the DRILLS part; the list of all the shortcuts sorts it with the patterns in SECTIONS.
 -->
 <style>
 :root{
@@ -37,6 +37,8 @@ code{font-family:var(--mono);font-size:.92em;color:var(--key);white-space:pre-wr
 .score b{font-size:28px;line-height:1.2;font-weight:650;color:var(--go);margin-right:6px}
 .link{border:0;background:none;padding:2px 4px;color:var(--faint);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .link:hover{color:var(--fg)}
+.btn{padding:6px 14px;border:1px solid var(--edge);border-radius:8px;background:#1b2028}
+.btn:hover{border-color:var(--key)}
 .opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
 .opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .opts input{accent-color:var(--key);margin:0}
@@ -75,6 +77,8 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
 .term.wrong{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
 .r{flex:none;height:var(--lh);padding:0 12px;white-space:pre;overflow:hidden}
 .r.here{background:#1f252e}
+.r.soft{height:auto;min-height:var(--lh);white-space:pre-wrap;overflow-wrap:anywhere}
+.c-word{color:#c79bf0}.c-text{color:#a9d47f}.c-num{color:#f0a978}.c-note{color:var(--faint)}
 .g{display:inline-block;width:4ch;margin-right:1ch;text-align:right;font-style:normal;color:var(--faint)}
 .g.on{color:#c3cad5}
 .g b{float:left;font-weight:600;color:#c79bf0}
@@ -110,7 +114,9 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
 .win .box .body{flex:1;min-height:0;overflow:hidden}
 .box.win:not([style^="left:0.000%"]){border-left:1px solid #4a5463}
 .box.win:not(.on) .body{color:var(--dim)}
-.pane{padding:5px 0 0}
+.pane{display:flex;flex-direction:column;padding:5px 0 0}
+.pane.flow{justify-content:flex-end} /* a full shell shows its last lines */
+.scr{flex:none;margin-bottom:auto}
 .pane:not(.on){color:var(--dim)}
 .pane::after{content:'';position:absolute;inset:0;border:1px solid #394250}
 .pane.on::after{inset:0;border:2px solid #7fbf4d}
@@ -136,7 +142,7 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
 .facts{min-height:24px;margin:9px 2px 0;font:14px/1.6 var(--mono);color:var(--dim)}
 .facts div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
 .facts b{font-weight:400;color:var(--fg)}
-.want .facts b.new{color:var(--go)}
+.want .facts .new{color:var(--go)}
 
 /* hidden commands */
 .gone{margin-top:26px;padding-top:16px;border-top:1px solid var(--edge)}
@@ -146,10 +152,33 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
 .chip{display:flex;align-items:baseline;gap:10px;padding:6px 12px;border:1px solid var(--edge);border-radius:8px;background:none;color:var(--dim);font-size:14px;text-align:left}
 .chip:hover{border-color:var(--go);color:var(--fg)}
 .chip kbd{font:600 14px var(--mono);color:var(--fg);white-space:pre-wrap}
+/* the list of all the shortcuts */
+.sheet{width:min(1560px,calc(100vw - 48px));max-width:none;height:calc(100vh - 48px);max-height:none;padding:0;overflow:hidden;border:1px solid var(--edge);border-radius:12px;background:var(--bg);color:var(--fg)}
+.sheet[open]{display:flex;flex-direction:column}
+.sheet::backdrop{background:#05070ab8}
+.sheetTop{flex:none;display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--edge)}
+.sheetTop h2{margin:0;font-size:20px;font-weight:600}
+.sheetTop input{flex:1;min-width:0;max-width:420px;margin-left:auto;padding:7px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--term);color:var(--fg);font:inherit}
+.sheetBody{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 28px}
+.sheetBody h3{margin:18px 0 10px;font-size:22px;font-weight:650;color:var(--go)}
+.group{break-inside:avoid;padding-bottom:20px}
+.sheetBody h4{margin:0 0 3px;font-size:15px;font-weight:600}
+.cols{columns:390px;column-gap:36px}
+.line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;position:relative;padding:3px 34px 3px 0;border-top:1px solid #1d232c;font-size:14.5px;line-height:1.38}
+.line kbd{flex:0 0 132px;font:600 13.5px/1.4 var(--mono);color:var(--key);white-space:pre-wrap;overflow-wrap:anywhere}
+.line.long kbd{flex-basis:100%}
+.line span{flex:1 1 200px;color:#c3cad5}
+.line .x{position:absolute;right:0;top:1px;width:26px;height:26px;margin:0;font-size:18px;color:#5a6474}
+.line:hover .x,.line .x:focus-visible{color:var(--bad)}
+.line.off{padding-right:86px}
+.line.off kbd,.line.off span{color:var(--faint);text-decoration:line-through}
+.line .link{position:absolute;right:0;top:3px;color:var(--dim)}
+.none{color:var(--dim)}
 .note{margin:26px 0 0;color:var(--dim);font-size:14px}
 .touch{display:none}
 @media (hover:none) and (pointer:coarse){.touch{display:block;margin:0;padding:10px 32px;background:#3a2f16;color:#ffe7b0}}
 @media (max-width:860px){
+  .sheet{width:100vw;height:100vh;border:0;border-radius:0} .sheetTop{flex-wrap:wrap;padding:12px 16px} .sheetTop input{order:9;flex-basis:100%;max-width:none} .sheetTop .x{margin-left:auto} .sheetBody{padding:0 16px 24px}
   :root{--fs:14px} .top{padding:10px 18px} main{padding:18px 18px 36px} .panes{grid-template-columns:1fr;gap:16px} .touch{padding:10px 18px}
 }
 @media (max-height:760px) and (min-width:861px){ main{padding-top:16px} h1{margin-bottom:10px} .say{margin:6px 0 8px} }
@@ -157,7 +186,7 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
 </style>
 </head>
 <body>
-<p class="touch">This page needs a real keyboard.</p>
+<p class="touch">The game needs a real keyboard. You can read the list of shortcuts here too.</p>
 <header class="top">
   <div class="score">
     <span><b id="ok">0</b>correct of <span id="all">0</span></span>
@@ -166,6 +195,7 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
     <button class="link" id="reset" title="Set the score back to 0">reset</button>
   </div>
   <div class="opts">
+    <button class="btn" id="sheetOpen">All shortcuts</button>
     <label><input type="checkbox" id="vim">Vim</label>
     <label><input type="checkbox" id="tmux">tmux</label>
     <label title="How many of the questions hide the commands">Blind mode <input type="range" id="blind" min="0" max="100" step="5"><output id="blindOut">0%</output></label>
@@ -186,6 +216,16 @@ figcaption{margin:0 0 7px;font-weight:600;color:var(--dim)}
   </details>
   <p class="note" id="note" hidden></p>
 </main>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheetTop">
+    <h2 id="sheetTitle">All shortcuts</h2>
+    <input type="search" id="find" placeholder="Search: paste, split, Ctrl-w" aria-label="Search the shortcuts" autocomplete="off" spellcheck="false">
+    <button class="btn" data-go="vim">Vim</button>
+    <button class="btn" data-go="tmux">tmux</button>
+    <button class="x" id="sheetClose" title="Close" aria-label="Close">×</button>
+  </div>
+  <div class="sheetBody" id="sheetBody"></div>
+</dialog>
 <script id="core">
 /* ================= VIM ENGINE (no DOM) ================= */
 const WORD_RE = /[\p{L}\p{N}_]/u;
@@ -212,6 +252,7 @@ function parseKeys(s) {
         const name = m[1]; let tok = null;
         const cm = /^[Cc]-(.)$/.exec(name), mm = /^[Mm]-(.+)$/.exec(name);
         if (mm) tok = '<M-' + mm[1] + '>';
+        else if (/^[Cc]-(Left|Right|Up|Down|Space)$/.test(name)) tok = '<C-' + name.slice(2) + '>';
         else if (cm) { const ch = cm[1].toLowerCase(); tok = ch === '[' ? '<Esc>' : '<C-' + ch + '>'; }
         else if (KEY_NAMES[name.toLowerCase()]) tok = KEY_NAMES[name.toLowerCase()];
         if (tok) { out.push(tok); i += m[0].length - 1; continue; }
@@ -276,7 +317,8 @@ class Vim {
     this.lastChange = null; this.dotPending = null; this.dotReplaying = 0;
     this.ins = null; this.cmd = null; this.oneShot = false;
     this.msg = ''; this.msgErr = false; this.msgLines = null;
-    this.opt = Object.assign({ number: true, relativenumber: false, hlsearch: true, ignorecase: false, smartcase: false }, o.options || {});
+    this.opt = Object.assign({ number: true, relativenumber: false, hlsearch: true, ignorecase: false, smartcase: false, wrap: true, expandtab: false, tabstop: 8, shiftwidth: 8, softtabstop: 0 }, o.options || {});
+    this.disk = [this.fileName]; this.syntax = false;
     this.hlOff = false;
     this.top = 0; this.height = o.height || 1000; this.scrollAmt = 0;
     this.quit = null; this.log = []; this.depth = 0; this.budget = 0; this.failed = false; this.abort = false; this.bell = false;
@@ -1989,7 +2031,7 @@ Object.assign(Vim.prototype, {
     if (!R.given) { a = cur; b = cur; }
     const arg = rest.trim();
 
-    if (name === 'w' || is('write', 2) || is('wall', 2)) return this._exWrite();
+    if (name === 'w' || is('write', 2) || is('wall', 2)) return this._exWrite(arg);
     if (name === 'wq' || name === 'x' || is('xit', 2) || is('exit', 3) || name === 'wqa' || is('wqall', 3) || name === 'xa' || is('xall', 2)) { this._exWrite(); this.quit = 'wq'; this._msgSet('Written and quit (:' + name + ')'); return; }
     if (is('quit', 1) || name === 'qa' || is('qall', 2)) {
       if (!bang && this.modified) return this._err('E37: No write since last change (add ! to override)');
@@ -2044,6 +2086,7 @@ Object.assign(Vim.prototype, {
     if (is('redo', 3)) return this._redo(1);
     if (is('nohlsearch', 3)) { this.hlOff = true; return; }
     if (is('set', 2)) return this._exSet(arg);
+    if (is('syntax', 2)) { if (!/^(on|enable|off)$/.test(arg)) return this._err('E410: Invalid :syntax subcommand: ' + arg); this.syntax = arg !== 'off'; return; }
     if (is('edit', 1)) {
       if (!bang && this.modified) return this._err('E37: No write since last change (add ! to override)');
       this._touch(); this._splice(0, this.lines.length, this.original.slice());
@@ -2072,7 +2115,11 @@ Object.assign(Vim.prototype, {
     if (is('print', 1) || name === '#') { this._msgSet(this.lines[b]); return; }
     return this._err('E492: Not an editor command: ' + src.trim());
   },
-  _exWrite() {
+  _exWrite(file) {
+    if (file && file !== this.fileName) { // a copy in another file: this one stays as it is
+      const old = this.disk.includes(file); if (!old) this.disk.push(file);
+      this._msgSet('"' + file + '" ' + (old ? '' : '[New] ') + this.lines.length + 'L, ' + this.lines.reduce((s, l) => s + l.length + 1, 0) + 'B written'); return;
+    }
     this.savedId = this.stateId;
     const bytes = this.lines.reduce((s, l) => s + l.length + 1, 0);
     this._msgSet('"' + this.fileName + '" ' + this.lines.length + 'L, ' + bytes + 'B written');
@@ -2209,11 +2256,13 @@ Object.assign(Vim.prototype, {
   },
   _exSet(args) {
     if (!args) { this._msgSet('number=' + this.opt.number + '  relativenumber=' + this.opt.relativenumber + '  hlsearch=' + this.opt.hlsearch + '  ignorecase=' + this.opt.ignorecase); return; }
-    const alias = { nu: 'number', number: 'number', rnu: 'relativenumber', relativenumber: 'relativenumber', hls: 'hlsearch', hlsearch: 'hlsearch', ic: 'ignorecase', ignorecase: 'ignorecase', scs: 'smartcase', smartcase: 'smartcase' };
+    const alias = { nu: 'number', number: 'number', rnu: 'relativenumber', relativenumber: 'relativenumber', hls: 'hlsearch', hlsearch: 'hlsearch', ic: 'ignorecase', ignorecase: 'ignorecase', scs: 'smartcase', smartcase: 'smartcase', wrap: 'wrap', et: 'expandtab', expandtab: 'expandtab', ts: 'tabstop', tabstop: 'tabstop', sw: 'shiftwidth', shiftwidth: 'shiftwidth', sts: 'softtabstop', softtabstop: 'softtabstop' };
     for (const a of args.split(/\s+/)) {
+      const num = /^([a-z]+)=(\d+)$/.exec(a);
+      if (num) { const k = alias[num[1]]; if (typeof this.opt[k] !== 'number') { this._err('E518: Unknown option: ' + a); continue; } this.opt[k] = +num[2]; continue; }
       const m = /^(no|inv)?([a-z]+)(!|\?)?$/.exec(a);
       const key = m && alias[m[2]];
-      if (!key) { this._err('E518: Unknown option: ' + a); continue; }
+      if (!key || typeof this.opt[key] === 'number') { this._err('E518: Unknown option: ' + a); continue; }
       if (m[3] === '?') { this._msgSet((this.opt[key] ? '  ' : 'no') + key); continue; }
       this.opt[key] = (m[1] === 'inv' || m[3] === '!') ? !this.opt[key] : m[1] !== 'no';
       if (key === 'hlsearch' && this.opt[key]) this.hlOff = false;
@@ -2322,14 +2371,14 @@ const Tree = {
     for (let i = 0; i < n.k.length; i++) { const p = Tree.path(n.k[i], id); if (p) return [[n, i], ...p]; }
     return null;
   },
-  split(root, id, d, nid, before) {
+  split(root, id, d, nid, before, share = .5) { // share = the part of the space that goes to the new pane
     const p = Tree.path(root, id), up = p[p.length - 1];
     if (up && up[0].d === d) {
-      const [n, i] = up, half = n.s[i] / 2;
-      n.s.splice(i, 1, half, half); n.k.splice(before ? i : i + 1, 0, { id: nid });
+      const [n, i] = up, neu = n.s[i] * share, old = n.s[i] - neu;
+      n.s.splice(i, 1, ...(before ? [neu, old] : [old, neu])); n.k.splice(before ? i : i + 1, 0, { id: nid });
       return root;
     }
-    const node = { d, k: before ? [{ id: nid }, { id }] : [{ id }, { id: nid }], s: [.5, .5] };
+    const node = { d, k: before ? [{ id: nid }, { id }] : [{ id }, { id: nid }], s: before ? [share, 1 - share] : [1 - share, share] };
     if (!up) return node;
     up[0].k[up[1]] = node; return root;
   },
@@ -2385,23 +2434,30 @@ const isChar = k => k.length === 1;
 
 /* ================= TMUX ================= */
 const LAYOUTS = ['even-horizontal', 'even-vertical', 'main-horizontal', 'main-horizontal-mirrored', 'main-vertical', 'main-vertical-mirrored', 'tiled'];
-const COLS = 101, ROWS = 31; // size of the simulated terminal, only used by the resize keys
+const COLS = 101, ROWS = 31; // size of the simulated terminal, only used by the resize keys and in the lists
+const TMUX_SHORT = { new: 'new-session', a: 'attach-session', at: 'attach-session', attach: 'attach-session', ls: 'list-sessions', neww: 'new-window', lsw: 'list-windows', lsp: 'list-panes', splitw: 'split-window', send: 'send-keys', setw: 'set-window-option', set: 'set-option', show: 'show-options',
+  capturep: 'capture-pane', clearhist: 'clear-history', killp: 'kill-pane', joinp: 'join-pane', swapw: 'swap-window', movew: 'move-window', lsk: 'list-keys', lscm: 'list-commands' };
+const TMUX_VALUES = { 'new-session': 's', 'attach-session': 't', 'kill-session': 't', 'new-window': 'n', 'split-window': 'pl', 'send-keys': 't', 'capture-pane': 'SE', 'join-pane': 'st', 'swap-window': 'st' }; // flags followed by a value
+const LIST_KEYS = ['[       copy-mode', ']       paste-buffer -p', 'c       new-window', 'd       detach-client', 'l       last-window', 'n       next-window', 'o       select-pane -t :.+', 'p       previous-window', 'z       resize-pane -Z'].map(l => 'bind-key    -T prefix ' + l);
+const LIST_COMMANDS = ['start-server (start)', 'suspend-client (suspendc) [-t target-client]', 'swap-pane (swapp) [-dDUZ] [-s src-pane] [-t dst-pane]', 'swap-window (swapw) [-d] [-s src-window] [-t dst-window]', 'unbind-key (unbind) [-anq] [-T key-table] key', 'unlink-window (unlinkw) [-k] [-t target-window]', 'wait-for (wait) [-L|-S|-U] channel'];
+const shellWords = line => (line.match(/(?:'[^']*'|"[^"]*"|\S)+/g) || []).map(w => w.replace(/'([^']*)'|"([^"]*)"/g, (m, a, b) => a === undefined ? b : a));
 class Tmux {
   constructor(o = {}) {
     this.sess = []; this.cur = null; this.lastS = null; this.recent = null;
     this.p = {}; this.np = 0; this.tick = 0;
-    this.bufs = []; this.sync = false; this.mouse = false;
+    this.bufs = []; this.sync = false; this.mouse = false; this.emacs = false; // emacs or vi keys in copy mode
+    this.others = {}; // sessions that are open in another terminal too
+    this.disk = ['app.js', 'notes.md'];
     this.pre = false; this.ui = null; this.failed = false;
     this.shell = { out: [], in: '' };
     this.log = o.log || [];
     if (o.start !== false) this._new(o.start || 'work');
   }
   _fail() { this.failed = true; }
-  _pane(prog = 'zsh') { const id = this.np++; this.p[id] = { prog, in: '', back: 0, ap: 0 }; return id; }
-  _new(name) {
-    if (this.sess.some(s => s.name === name)) return this._fail();
+  _pane(prog = 'zsh') { const id = this.np++; this.p[id] = { prog, in: '', back: 0, ap: 0, out: [], was: '', hist: 0 }; return id; }
+  _new(name, background) {
     const s = { name, wins: [], cur: null, last: [] };
-    this.sess.push(s); this._win(s); this._attach(s);
+    this.sess.push(s); this._win(s); if (!background) this._attach(s);
   }
   _attach(s) { if (this.cur !== s) { if (this.recent && this.recent !== s) this.lastS = this.recent; this.cur = s; } this.recent = s; this.shell = null; this.ui = null; }
   _free(s) { let n = 0; while (s.wins.some(w => w.n === n)) n++; return n; }
@@ -2425,7 +2481,7 @@ class Tmux {
   }
   _killSession(s) {
     this.sess = this.sess.filter(x => x !== s); if (this.lastS === s) this.lastS = null; if (this.recent === s) this.recent = null;
-    if (this.cur === s) { this.cur = null; this.shell = { out: ['[exited]'], in: '' }; }
+    delete this.others[s.name]; if (this.cur === s) { this.cur = null; this.shell = { out: ['[exited]'], in: '' }; }
   }
   names() { return this.sess.map(s => s.name).sort(); }
 
@@ -2439,28 +2495,116 @@ class Tmux {
   }
   feedAll(keys) { for (const k of keys) { this.feed(k); if (this.failed) return false; } return true; }
   // a literal character is typed now, not a command
-  typing() { return !!this.shell || !!(this.ui && (this.ui.t === 'prompt' || (this.ui.t === 'copy' && this.ui.v.mode === 'cmdline'))); }
+  typing() {
+    const u = this.ui; if (this.shell) return true;
+    return u ? u.t === 'prompt' || (u.t === 'copy' && u.v.mode === 'cmdline') : !this.pre && this.p[this.cur.cur.a].prog === 'zsh';
+  }
 
-  _type(k) { // the program in the pane gets the key
-    const s = this.cur, w = s.cur, p = this.p[w.a];
-    if (k === '<C-d>' && !p.in) return this._killPane(s, w, w.a);
-    if (k === '<CR>' && p.in === 'exit') return this._killPane(s, w, w.a);
-    if (isChar(k)) { p.in += k; return; }
-    this._fail();
+  /* the shell in a pane; with synchronize-panes every shell of the window gets the key */
+  _type(k) {
+    const w = this.cur.cur; let ok = false;
+    for (const id of this.sync ? Tree.ids(w.root) : [w.a]) if (this.p[id] && this.p[id].prog === 'zsh' && this._toShell(id, k)) ok = true;
+    if (!ok) this._fail();
+  }
+  _toShell(id, k) {
+    const p = this.p[id];
+    if (isChar(k)) { p.in += k; return true; }
+    if (k === '<BS>') { p.in = p.in.slice(0, -1); return true; }
+    if ((k === '<C-d>' && !p.in) || (k === '<CR>' && p.in === 'exit')) { const [s, w] = this._home(id); this._killPane(s, w, id); return true; }
+    if (k !== '<CR>') return false;
+    const line = p.in, seen = p.out.slice(-8); p.in = ''; p.out.push('$ ' + line);
+    const res = this._run(line, 'pane', seen); if (res) p.out.push(...res);
+    return !!res;
+  }
+  _home(id) { for (const s of this.sess) for (const w of s.wins) if (Tree.ids(w.root).includes(id)) return [s, w]; return []; }
+  _run(line, from, seen = []) { // one line typed in a shell: printed lines, or null when it fails
+    const to = /^(.+?) > (\S+)$/.exec(line), w = shellWords(to ? to[1] : line);
+    const res = w[0] === 'tmux' ? this._tmux(w.slice(1), from, seen.concat('$ ' + line)) : w[0] === 'ls' && w.length === 1 ? [this.disk.join('  ')] : null;
+    if (res && to) { this.disk.push(to[2]); return []; }
+    return res;
+  }
+
+  /* one tmux command. from: 'shell' (outside tmux), 'pane' (the shell in a pane) or 'prompt' (prefix :) */
+  _tmux(words, from, seen) {
+    const name = TMUX_SHORT[words[0]] || words[0] || 'new-session', valued = TMUX_VALUES[name] || '', f = {}, rest = [], todo = words.slice(1);
+    while (todo.length) {
+      const t = todo.shift(); if (rest.length || !/^-./.test(t)) { rest.push(t); continue; }
+      for (let i = 1; i < t.length; i++) if (valued.includes(t[i])) { f[t[i]] = t.slice(i + 1) || todo.shift(); if (f[t[i]] === undefined) return null; break; } else f[t[i]] = true;
+    }
+    const session = n => this.sess.find(x => x.name === n), s = this.cur, w = s && s.cur, id = w && w.a, window = n => s.wins.find(x => x.n === +n);
+    const size = (win, i) => { const r = Tree.rects(win.root)[i]; return '[' + Math.round(r.w * COLS) + 'x' + Math.round(r.h * ROWS) + ']'; };
+    switch (name) {
+      case 'new-session': {
+        if (from === 'pane' && !f.d) return null; // tmux refuses: sessions should be nested with care
+        let n = f.s; if (n === undefined) for (n = 0; session(String(n));) n++;
+        if (session(n)) { if (!f.A || f.d) return null; this._attach(session(n)); return []; }
+        this._new(String(n), f.d); return [];
+      }
+      case 'attach-session': {
+        const to = f.t ? session(f.t) : this.recent || this.sess[0]; if (from !== 'shell' || !to) return null;
+        if (f.d) delete this.others[to.name]; this._attach(to); return [];
+      }
+      case 'list-sessions': return this.sess.length ? this.names().map(n => n + ': ' + session(n).wins.length + ' windows (created Mon Dec 28 10:05:11 2026)' + (session(n) === s ? ' (attached)' : '')) : null;
+      case 'kill-session': {
+        const to = f.t ? session(f.t) : s || this.recent; if (!to || (f.a && this.sess.length < 2)) return null;
+        for (const x of [...this.sess]) if ((x === to) !== !!f.a) this._killSession(x);
+        return [];
+      }
+      case 'kill-server': if (!this.sess.length) return null; for (const x of [...this.sess]) this._killSession(x); this.others = {}; return [];
+      case 'list-keys': return LIST_KEYS;
+      case 'list-commands': return LIST_COMMANDS;
+      case 'show-options': return rest[0] === 'mode-keys' ? ['mode-keys ' + (this.emacs ? 'emacs' : 'vi')] : null;
+    }
+    if (!w) return null; // the rest needs a current window
+    switch (name) {
+      case 'new-window': { const q = this._win(s); if (f.n) q.name = f.n; return []; }
+      case 'split-window': {
+        const share = f.p ? +f.p / 100 : f.l && f.l.endsWith('%') ? parseInt(f.l, 10) / 100 : .5, neu = this._pane(rest.length ? rest[0] : 'zsh');
+        w.z = false; w.root = Tree.split(w.root, id, f.h ? 'h' : 'v', neu, false, share); this._focus(w, neu); return [];
+      }
+      case 'list-windows': return s.wins.map(q => q.n + ': ' + q.name + (q === w ? '*' : q === s.last[0] ? '-' : '') + ' (' + Tree.ids(q.root).length + ' panes) [' + COLS + 'x' + ROWS + ']' + (q === w ? ' (active)' : ''));
+      case 'list-panes': return Tree.ids(w.root).map((p, i) => i + ': ' + size(w, p) + ' [history ' + this.p[p].hist + '/2000] %' + p + (p === id ? ' (active)' : ''));
+      case 'kill-pane': { if (f.a && !w.root.k) return null; for (const p of f.a ? Tree.ids(w.root).filter(p => p !== id) : [id]) this._killPane(s, w, p); return []; }
+      case 'clear-history': this.p[id].hist = 0; return [];
+      case 'capture-pane': return f.p ? seen : null;
+      case 'send-keys': {
+        const m = /^(?:(\w+):)?(?:(\d+)\.)?(\d+)$/.exec(f.t || ''); if (!m || !rest.length) return null;
+        const S = m[1] ? session(m[1]) : s, W = S && (m[2] ? S.wins.find(x => x.n === +m[2]) : S.cur), to = W && Tree.ids(W.root)[+m[3]]; if (to === undefined) return null;
+        const p = this.p[to];
+        for (const k of rest) if (k === 'C-c') { if (p.prog !== 'zsh') { p.was = p.prog; p.prog = 'zsh'; p.out = ['^C']; } else p.in = ''; } else if (k === 'Enter') this._toShell(to, '<CR>'); else for (const c of k) this._toShell(to, c);
+        return [];
+      }
+      case 'set-window-option': case 'set-option': {
+        const v = rest[1], on = was => v === undefined ? !was : v === 'on';
+        if (rest[0] === 'synchronize-panes') this.sync = on(this.sync); else if (rest[0] === 'mouse') this.mouse = on(this.mouse); else if (rest[0] === 'mode-keys') this.emacs = v === 'emacs'; else return null;
+        return [];
+      }
+      case 'swap-window': { // the numbers keep the focus, the contents move
+        const x = f.s ? window(f.s) : w, o = window(f.t); if (!o || !x || o === x) return null;
+        const c = { ...x }; Object.assign(x, o, { n: c.n }); Object.assign(o, c, { n: o.n }); return [];
+      }
+      case 'move-window': if (!f.r) return null; s.wins.forEach((x, j) => { x.n = j; }); return [];
+      case 'join-pane': {
+        const m = /^:(\d+)(?:\.(\d+))?$/.exec(f.s || ''), o = m && window(m[1]), p = o && (m[2] ? Tree.ids(o.root)[+m[2]] : o.a); if (p === undefined || p === null || o === w) return null;
+        if (o.root.k) this._lose(o, p); else this._killWin(s, o);
+        w.root = Tree.split(w.root, id, f.h ? 'h' : 'v', p); this._focus(w, p); return [];
+      }
+    }
+    return null;
   }
 
   _prefix(k) {
     const s = this.cur, w = s.cur, ids = Tree.ids(w.root), i = ids.indexOf(w.a), n = ids.length, many = n > 1;
     const wi = s.wins.indexOf(w), nw = s.wins.length, names = this.names();
     const dirs = { '<Left>': 'l', '<Right>': 'r', '<Up>': 'u', '<Down>': 'd' };
-    const size = /^<M-(Left|Right|Up|Down)>$/.exec(k), layout = /^<M-([1-7])>$/.exec(k);
+    const size = /^<([CM])-(Left|Right|Up|Down)>$/.exec(k), layout = /^<M-([1-7])>$/.exec(k);
     if (/^\d$/.test(k)) return this._select(s, s.wins.find(x => x.n === +k));
     if (dirs[k]) {
       const c = Tree.neighbour(w.root, w.a, dirs[k]);
       return this._focus(w, c.sort((a, b) => this.p[b].ap - this.p[a].ap)[0]);
     }
     if (size) {
-      const [d, by] = { Left: ['h', -5 / COLS], Right: ['h', 5 / COLS], Up: ['v', -5 / ROWS], Down: ['v', 5 / ROWS] }[size[1]];
+      const step = size[1] === 'M' ? 5 : 1, [d, by] = { Left: ['h', -step / COLS], Right: ['h', step / COLS], Up: ['v', -step / ROWS], Down: ['v', step / ROWS] }[size[2]];
       w.z = false; return Tree.resize(w.root, w.a, d, by) ? undefined : this._fail();
     }
     if (layout) return many ? this._layout(w, { 1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 3, 7: 5 }[layout[1]]) : this._fail();
@@ -2493,7 +2637,7 @@ class Tmux {
       case '.': return this._prompt('(move-window) ', '', t => { if (!/^\d+$/.test(t) || s.wins.some(x => x.n === +t)) return this._fail(); w.n = +t; this._order(s); });
       case "'": return this._prompt('index ', '', t => this._select(s, s.wins.find(x => x.n === +t)));
       case 'f': return this._prompt('(find-window) ', '', t => { this.ui = { t: 'tree', k: 'w', find: t }; });
-      case ':': return this._prompt(':', '', t => this._command(t));
+      case ':': return this._prompt(':', '', t => this._tmux(shellWords(t), 'prompt') || this._fail());
       case 's': case 'w': this.ui = { t: 'tree', k }; return;
       case '(': case ')': { if (names.length < 2) return this._fail(); const j = names.indexOf(s.name); return this._attach(this.sess.find(x => x.name === names[(j + (k === ')' ? 1 : names.length - 1)) % names.length])); }
       case 'L': return this.lastS ? this._attach(this.lastS) : this._fail();
@@ -2550,63 +2694,53 @@ class Tmux {
     if (k === 'q' || k === '<Esc>' || u.t === 'clock' || u.t === 'info') { this.ui = null; return; }
     this._fail();
   }
-  _copy(k, u) { // copy mode with vi keys, on top of the Vim engine
+  _copy(k, u) { // copy mode, on top of the Vim engine
     const v = u.v, top = v.top, rows = v.height, atEnd = v.curswant === Infinity, search = (v.mode === 'cmdline' && k === '<CR>') || (v.mode !== 'cmdline' && (k === 'n' || k === 'N'));
-    if (v.mode !== 'cmdline') {
-      if (k === 'q' || k === '<C-c>') { this.ui = null; return; }
-      if (k === ' ') { if (v.mode === 'visual') return this._fail(); k = 'v'; }
-      else if (k === 'v') { if (v.mode !== 'visual') return this._fail(); k = v.vmode === 'b' ? 'v' : '<C-v>'; }
-      else if (k === 'V' && v.mode === 'visual') return this._fail();
-      else if (k === '<CR>') {
-        if (v.mode !== 'visual') return this._fail();
-        v.feed('y'); this.bufs.unshift(v.regs['"'].lines.map(l => l.trimEnd()).join('\n')); this.ui = null; return;
+    const leave = text => { if (text !== undefined) this.bufs.unshift(text); this.ui = null; };
+    if (v.mode !== 'cmdline' && (k === 'q' || k === '<C-c>')) return leave();
+    if (this.emacs) { // the selection stops before the cursor
+      if (k === '<Esc>') return leave();
+      if (k === '<C-Space>') { u.from = { y: v.cy, x: v.cx }; return; }
+      if (k === '<M-w>' || k === '<C-w>') {
+        if (!u.from) return this._fail();
+        const [a, b] = [u.from, { y: v.cy, x: v.cx }].sort(cmpPos), L = v.lines;
+        return leave(a.y === b.y ? L[a.y].slice(a.x, b.x) : [L[a.y].slice(a.x).trimEnd(), ...L.slice(a.y + 1, b.y).map(l => l.trimEnd()), L[b.y].slice(0, b.x)].join('\n'));
       }
-      else if (k === 'g') v.feed('g');
+      const e = { '<C-a>': '0', '<C-e>': '$', '<C-f>': 'l', '<C-b>': 'h', '<C-n>': '<Down>', '<C-p>': '<Up>', '<M-b>': 'b', '<M-f>': 'e' }[k];
+      if (!e && !/^<(Up|Down|Left|Right|PageUp|PageDown)>$/.test(k)) return this._fail();
+      v.feed(e || k); if (v.failed) return this._fail(); if (k === '<M-f>') v.feed('l');
+    } else {
+      if (v.mode !== 'cmdline') {
+        if (k === ' ') { if (v.mode === 'visual') return this._fail(); k = 'v'; }
+        else if (k === 'v') { if (v.mode !== 'visual') return this._fail(); k = v.vmode === 'b' ? 'v' : '<C-v>'; }
+        else if (k === 'V' && v.mode === 'visual') return this._fail();
+        else if (k === '<CR>') { if (v.mode !== 'visual') return this._fail(); v.feed('y'); return leave(v.regs['"'].lines.map(l => l.trimEnd()).join('\n')); }
+        else if (k === 'g') v.feed('g');
+      }
+      v.feed(k); if (v.failed) return this._fail();
     }
-    v.feed(k); if (v.failed) return this._fail();
-    if (v.mode !== 'cmdline' && atEnd && /^<C-[udbf]>$/.test(k)) v.feed('$');
+    if (v.mode !== 'cmdline' && atEnd && /^<(C-[udbf]|PageUp|PageDown)>$/.test(k)) v.feed('$');
     if (v.mode !== 'cmdline' && (k === 'V' || k === 'G')) { v.cx = k === 'V' ? v.lines[v.cy].length - 1 : 1; v.curswant = Infinity; }
+    if (v.cy === v.lines.length - 1 && /^<(Down|C-n|PageDown)>$/.test(k)) v.cx = Math.min(v.cx, 1); // the last line is only the prompt
     if (search) { // a match outside the view is shown a quarter of the screen above the bottom
       const h = v.lines.length - rows, gap = rows >> 2;
       v.top = v.cy >= top && v.cy < top + rows ? top : v.cy < rows ? 0 : v.cy > h + rows - gap ? h : v.cy + gap - rows;
     }
-  }
-  _command(t) { // the few commands that have no key
-    const s = this.cur, w = s.cur; let m;
-    if ((m = /^new(?:-session)? -s (\S+)$/.exec(t))) return this._new(m[1]);
-    if (/^(setw|set|set-window-option) synchronize-panes$/.test(t)) { this.sync = !this.sync; return; }
-    if (/^set -g mouse on$/.test(t)) { this.mouse = true; return; }
-    if ((m = /^(?:swap-window|swapw)(?: -s (\d+))? -t (\d+)$/.exec(t))) { // the numbers keep the focus, the contents move
-      const x = m[1] ? s.wins.find(q => q.n === +m[1]) : w, o = s.wins.find(q => q.n === +m[2]); if (!o || !x || o === x) return this._fail();
-      const c = { ...x }; Object.assign(x, o, { n: c.n }); Object.assign(o, c, { n: o.n }); return;
-    }
-    if (/^(movew|move-window) -r$/.test(t)) { s.wins.forEach((x, j) => { x.n = j; }); return; }
-    if ((m = /^(?:join-pane|joinp) -s :(\d+)$/.exec(t))) {
-      const o = s.wins.find(x => x.n === +m[1]); if (!o || o === w) return this._fail();
-      const id = o.a; if (o.root.k) this._lose(o, id); else this._killWin(s, o);
-      w.root = Tree.split(w.root, w.a, 'v', id); return this._focus(w, id);
-    }
-    this._fail();
   }
   _shell(k) {
     const h = this.shell;
     if (isChar(k)) { h.in += k; return; }
     if (k === '<BS>') { h.in = h.in.slice(0, -1); return; }
     if (k !== '<CR>') return this._fail();
-    const c = h.in; let m; h.out.push('$ ' + c); h.in = '';
-    if ((m = /^tmux(?: new(?:-session)?(?: -s (\S+))?)?$/.exec(c))) { let n = 0; while (this.sess.some(s => s.name === String(n))) n++; return this._new(m[1] || String(n)); }
-    if (/^tmux (ls|list-sessions)$/.test(c)) { if (!this.sess.length) return this._fail(); h.out.push(...this.names().map(q => { const c = this.sess.find(s => s.name === q).wins.length; return q + ': ' + c + ' windows (created Mon Dec 28 10:05:11 2026)'; })); return; }
-    if ((m = /^tmux (?:a|at|attach|attach-session)(?: -t (\S+))?$/.exec(c))) { const s = m[1] ? this.sess.find(x => x.name === m[1]) : this.recent || this.sess[0]; return s ? this._attach(s) : this._fail(); }
-    if ((m = /^tmux kill-session -t (\S+)$/.exec(c))) { const s = this.sess.find(x => x.name === m[1]); return s ? this._killSession(s) : this._fail(); }
-    if (c === 'tmux kill-server') { if (!this.sess.length) return this._fail(); this.sess = []; this.cur = this.recent = this.lastS = null; return; }
-    this._fail();
+    const line = h.in; h.out.push('$ ' + line); h.in = '';
+    const res = this._run(line, 'shell'); if (res) h.out.push(...res); else this._fail();
   }
   sig() {
-    const u = this.ui;
+    const u = this.ui, echo = list => list.map(l => l.startsWith('$ ') ? '$' : l); // tmux ls and tmux list-sessions end in the same state
     return JSON.stringify([
       this.sess.map(s => [s.name, s.cur.n, s.wins.map(w => [w.n, w.name, Tree.sig(w.root), w.a, w.z])]).sort(), this.cur && this.cur.name,
-      Object.entries(this.p).map(([id, p]) => [id, p.prog, p.in, p.back]), this.bufs, this.sync, this.mouse, this.marked, this.pre, this.shell,
-      u && [u.t, u.k, u.find, u.label, u.text, u.msg, u.v && u.v.sig()],
+      Object.entries(this.p).map(([id, p]) => [id, p.prog, p.in, p.back, echo(p.out), p.was, p.hist]), this.bufs, this.sync, this.mouse, this.emacs, this.others, this.disk, this.marked, this.pre, this.shell && [echo(this.shell.out), this.shell.in],
+      u && [u.t, u.k, u.find, u.label, u.text, u.msg, u.from, u.v && u.v.sig()],
     ]);
   }
 }
@@ -2762,7 +2896,7 @@ Object.assign(Vim.prototype, {
   sig() {
     const R = {}; for (const r in this.regs) if (/^["a-z+]$/.test(r)) R[r] = [this.regs[r].type, this.regs[r].lines];
     return JSON.stringify([this.lines, this.cy, this.cx, this.mode, this.vmode && this.mode === 'visual' && [this.vmode, this.vStart, this.curswant === Infinity], this.cmd && [this.cmd.type, this.cmd.text],
-      this.pending, R, this.marks, this.recording, !!this.lastSearch && !this.hlOff, this.top, this.quit, this.quit ? 0 : this.modified, this.oneShot, this.folds, this.msgLines, this.opt, !!this.ask]);
+      this.pending, R, this.marks, this.recording, !!this.lastSearch && !this.hlOff, this.top, this.quit, this.quit ? 0 : this.modified, this.oneShot, this.folds, this.msgLines, this.opt, !!this.ask, this.disk, this.syntax]);
   },
 });
 
@@ -2775,6 +2909,7 @@ Object.assign(Vim.prototype, {
 //   trail: spaces at the end of the line   shift: wrong indent on the line   view: long file, scrolled   wrap: width of the screen
 //   ok(start, desired, vars): extra condition   or: variants   facts: what is listed under the terminal
 //   only: in blind mode accept just this command (and the ones in also)   solo: never accept it in place of another command
+//   tmux only: prog, progs: what runs in the active pane / in every pane   log: long output in the pane   busy: the session is open in another terminal
 const CARDS = [];
 let rnd = Math.random;
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[Math.floor(rnd() * a.length)];
@@ -2810,6 +2945,13 @@ save(user, "scores.json");`],
 }
 
 send("/checkout", price(cart));`],
+  ['shop.js', 'js sq', `import { db } from './db.js';
+
+const name = 'blue coat';
+const sizes = ['small', 'medium', 'large'];
+
+db.save('items', { name, sizes });
+console.log('saved', name);`],
   ['load.py', 'py', `def load(path, mode="r"):
     with open(path, mode) as f:
         data = f.read()
@@ -2900,11 +3042,17 @@ send(queue.pop());
       }
 }
 done();`],
+  ['tabs.js', 'tabs', `if (user) {
+\tgreet(user.name);
+\tif (user.admin) {
+\t\topen(panel);
+\t}
+}`],
   ['wrap.txt', 'wrap', `One long line is shown on several rows when it does not fit on the screen, but for Vim it is still a single line.
 The second line is short.
 Here is another long line, it also needs more than one row to be shown completely.`],
   ['elements.txt', 'long', 'Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon'.replace(/ /g, '\n')],
-].map(([name, tag, text]) => ({ name, tag, lines: text.split('\n') }));
+].map(([name, tags, text]) => ({ name, tags: tags.split(' '), lines: text.split('\n') }));
 const ANY = 'js py html conf css txt', CODE = 'js py css';
 
 /* ---------- where the cursor starts ---------- */
@@ -2941,6 +3089,11 @@ const VARS = {
     const src = file ? lines : [lines[y]], w = [...new Set(words(src))].filter(q => q.length < 7 && count(src, q) >= n && (n > 1 || !file || count(src, q) > 1));
     if (!w.length) return null; const old = pick(w);
     return { old, new: pick(['blue', 'main', 'next', 'data', 'one', 'new'].filter(q => q !== old && !count(lines, q))) };
+  },
+  // the same word written with a capital and without
+  anyCase: ({ lines }) => {
+    const all = words(lines).filter(q => q.length < 8), w = [...new Set(all)].filter(q => q === q.toLowerCase() && all.includes(q[0].toUpperCase() + q.slice(1)));
+    return w.length ? { old: pick(w), new: pick(['next', 'data', 'blue']) } : null;
   },
   range: ({ lines }) => { const a = int(2, lines.length - 3); return { a, b: int(a + 1, Math.min(a + 3, lines.length - 1)) }; },
   prefix: ({ lines }) => {
@@ -2986,6 +3139,7 @@ add('yy', 'Copy the line', { at: on(TEXT), facts: 'reg' });
 add('p', '', { name: 'Paste after the cursor or below the line', facts: 'reg', or: [{ text: 'Paste below the line', pre: 'yy', at: on(TEXT), to: elsewhere() }, { text: 'Paste after the cursor', pre: 'yiw', at: on(WORD), to: elsewhere(WORD) }] });
 add('P', '', { name: 'Paste before the cursor or above the line', facts: 'reg', or: [{ text: 'Paste above the line', pre: 'yy', at: on(TEXT), to: elsewhere() }, { text: 'Paste before the cursor', pre: 'yiw', at: on(WORD), to: elsewhere(WORD) }] });
 add('<C-r>', 'Redo the change you just undid', { only: true, also: ':red<CR>', pre: ['xu', 'ddu', 'dwu', 'Du'], at: on(WORD) });
+add('«n»u', 'Undo the last «n» changes, with a count', { vars: () => { const n = int(2, 5); return { n, p: pick(['x'.repeat(n), 'xj'.repeat(n)]) }; }, pre: '«p»', at: on(/\b\w{6,}/, 's') });
 
 /* ---------- Vim: everyday editing ---------- */
 add('dw', 'Delete from the cursor to the next word', { at: on(LONG, 's'), on: 'txt js py', not: 'de db dd' });
@@ -2994,6 +3148,7 @@ add('ciw', 'Change the whole word', { at: on(LONG, 'm'), not: 'cw C cc' });
 add('diw', 'Delete the word, keep the spaces', { at: on(/ (\w{4,}) /, 'm'), on: 'txt js conf', not: 'daw dw de' });
 add('daw', 'Delete the word and the space next to it', { at: on(/ (\w{4,}) /, 'm'), on: 'txt js conf', not: 'diw dw' });
 add('D', 'Delete from the cursor to the end of the line', { at: on(TEXT), not: 'dd x dw de' });
+add('d$', 'Delete to the end of the line, with `d` and a motion', { only: true, at: on(TEXT), not: 'dd x dw de' });
 add('C', 'Change from the cursor to the end of the line', { at: on(TEXT), not: 'cc s cw' });
 add('cc', 'Change the whole line', { at: on(TEXT), not: 'C' });
 add('r«c»', 'Replace the character with `«c»`', { at: on(WORD), vars: VARS.letter });
@@ -3005,6 +3160,7 @@ add('n', 'Go to the next match', { only: true, pre: '/«w»<CR>', vars: VARS.oft
 add('N', 'Go to the previous match', { only: true, pre: '/«w»<CR>', vars: VARS.often(3), not: 'n', facts: 'search' });
 add(':noh<CR>', 'Turn off the search highlight', { pre: '/«w»<CR>', vars: VARS.often(2), facts: 'search' });
 add('«n»G', 'Go to line «n»', { vars: lineNo, not: 'gg G { } j k' });
+add(':«n»<CR>', 'Go to line «n», with a `:` command', { vars: lineNo, only: true });
 add('f«c»', 'Go to the next `«c»` on the line', { at: on(TEXT), vars: VARS.ahead(1), not: 'w e $ W E' });
 add('t«c»', 'Go to just before the next `«c»`', { at: on(TEXT), vars: VARS.ahead(2), not: 'w e $ W E' });
 add(';', 'Repeat the last `f` or `t` jump', { only: true, at: on(TEXT), pre: 'f«c»', vars: VARS.ahead(1, 2), facts: 'find', not: '$ w e' });
@@ -3013,6 +3169,7 @@ add('T«c»', 'Go back to just after the previous `«c»`', { at: on(TEXT), vars
 add(',', 'Repeat the last `f` or `t` jump, the other way', { only: true, at: on(TEXT), pre: 'f«c»;', vars: VARS.ahead(1, 2), facts: 'find', not: '0 b ^' });
 add('ci"', 'Change the text inside the quotes', { at: on(/"([^"]{3,})"/), not: 'ciw' });
 add('di"', 'Delete the text inside the quotes', { at: on(/"([^"]{3,})"/), not: 'diw da"' });
+add("ci'", 'Change the text inside the single quotes', { on: 'sq', at: on(/'([^']{3,})'/), not: 'ciw' });
 add('da"', 'Delete the quotes and the text inside', { at: on(/"([^"]{3,})"/), not: 'di"' });
 add('ci(', 'Change the text inside the ( )', { on: 'js py', at: on(/\(([^()"]{3,})\)/), not: 'ciw' });
 add('di(', 'Delete the text inside the ( )', { on: 'js py', at: on(/\(([^()"]{3,})\)/), not: 'diw da(' });
@@ -3024,19 +3181,27 @@ add('y', 'Copy the selected text', { id: 'visual y', mid: ['ve', 'viw', 'v$h', '
 add('>>', 'Indent the line', { at: on(TEXT) });
 add('<lt><lt>', 'Unindent the line', { at: on(INDENTED) });
 add('«n»dd', 'Delete «n» lines', { vars: VARS.lines(2, 4), at: on(TEXT) });
+add('«n»dw', 'Delete «n» words', { on: 'txt js conf', vars: () => ({ n: int(2, 4) }), at: on(WORD, 's'), not: 'dw D dd', ok: (a, b) => a.lines.length === b.lines.length });
 add('«n»yy', 'Copy «n» lines', { vars: VARS.lines(2, 4), at: on(TEXT), facts: 'reg' });
 add('yiw', 'Copy the word', { at: on(LONG, 'm'), facts: 'reg', not: 'yw yy' });
 add('yw', 'Copy from the cursor to the next word', { at: on(LONG, 'm'), on: 'txt js conf', facts: 'reg', not: 'yiw ye' });
 add('y$', 'Copy from the cursor to the end of the line', { at: on(/\S+ .*\S/), facts: 'reg', not: 'yy yw yiw' });
+add('y0', 'Copy from the cursor back to the start of the line', { at: on(TEXT, 'm'), facts: 'reg', not: 'yy' });
+add('vey', 'Select to the end of the word, then copy', { at: on(LONG, 's'), facts: 'reg' });
+add('V«n»jy', 'Select «m» whole lines, then copy', { eg: { n: 2, m: 3 }, vars: c => { const v = VARS.lines(2, 4)(c); return v && { n: v.n - 1, m: v.n }; }, at: on(TEXT), facts: 'reg' });
+add('<C-v>«n»j«k»ly', 'Copy a block: «m» lines high, «w» characters wide', { eg: { n: 2, m: 3, k: 3, w: 4 }, vars: c => { const v = VARS.lines(2, 4)(c), k = int(2, 4); return v && c.lines.slice(c.y, c.y + v.n).every(l => l.length > c.x + k) ? { n: v.n - 1, m: v.n, k, w: k + 1 } : null; }, at: on(TEXT), facts: 'reg' });
 add('yyp', 'Duplicate the line', { at: on(TEXT) });
+add('«n»p', 'Paste «n» times', { vars: () => ({ n: int(2, 4) }), facts: 'reg', or: [{ pre: 'yy', at: on(TEXT), to: elsewhere() }, { pre: 'yiw', at: on(WORD), to: elsewhere(WORD) }] });
 add('ddp', 'Move the line down one place', { at: on(TEXT), ok: (a, b) => a.lines[a.cy + 1] });
+add('V«n»jdp', 'Move «m» lines down one place: select, cut, paste', { eg: { n: 1, m: 2 }, vars: c => { const v = VARS.lines(2, 3)(c); return v && c.y + v.n < c.lines.length ? { n: v.n - 1, m: v.n } : null; }, at: on(TEXT) });
 add('xp', 'Swap the character with the next one', { at: on(LONG, 'm') });
 add('X', 'Delete the character before the cursor', { at: on(LONG, 'm'), not: 'x' });
 add('~', 'Switch the case of the character', { at: on(/[A-Za-z]{2,}/) });
-add('dt«c»', 'Delete up to `«c»`, but keep it', { at: on(TEXT), vars: VARS.ahead(2), not: 'dw de D diw' });
-add('df«c»', 'Delete up to and including `«c»`', { at: on(TEXT), vars: VARS.ahead(2), not: 'dw de D diw' });
-add('ct«c»', 'Change up to `«c»`, but keep it', { at: on(TEXT), vars: VARS.ahead(2), not: 'cw C ciw' });
+add('dt«c»', 'Delete up to `«c»`, but keep it', { eg: { c: ',' }, at: on(TEXT), vars: VARS.ahead(2), not: 'dw de D diw' });
+add('df«c»', 'Delete up to and including `«c»`', { eg: { c: ',' }, at: on(TEXT), vars: VARS.ahead(2), not: 'dw de D diw' });
+add('ct«c»', 'Change up to `«c»`, but keep it', { eg: { c: ',' }, at: on(TEXT), vars: VARS.ahead(2), not: 'cw C ciw' });
 add(':%s/«old»/«new»/g<CR>', 'Replace every `«old»` in the file with `«new»`', { vars: VARS.swap(2, true), not: ':s/«old»/«new»/g<CR>' });
+add(':%s/«old»/«new»/gi<CR>', 'Replace every `«old»` in the file with `«new»`, capital letters or not', { on: 'txt html', vars: VARS.anyCase, not: ':%s/«old»/«new»/g<CR>' });
 add(':s/«old»/«new»/<CR>', 'Replace the first `«old»` on this line with `«new»`', { vars: VARS.swap(1), at: on(TEXT) });
 add(':s/«old»/«new»/g<CR>', 'Replace every `«old»` on this line with `«new»`', { on: 'txt js py', vars: VARS.swap(2), at: on(TEXT), not: ':s/«old»/«new»/<CR>' });
 
@@ -3093,6 +3258,7 @@ add('dap', 'Delete the paragraph and the blank line after it', { at: on(TEXT), n
 add('yip', 'Copy the paragraph', { at: on(TEXT), facts: 'reg', not: 'yy' });
 add('di{', 'Delete everything inside the { }', { on: 'js css', at: on(/^ {4}(\S.*)/), not: 'dd dip', ok: (a, b) => b.lines.length < a.lines.length });
 add('ci{', 'Change everything inside the { }', { on: 'js css', at: on(/^ {4}(\S.*)/), not: 'cc', ok: (a, b) => b.lines.length <= a.lines.length });
+add('da{', 'Delete the { } and everything inside', { on: 'js css', at: on(/^ {4}(\S.*)/), not: 'dd dip di{' });
 add('ci[', 'Change the text inside the [ ]', { on: 'js', at: on(/\[([^\[\]]{3,})\]/), not: 'ciw' });
 add('cit', 'Change the text inside the tag', { on: 'html', at: on(/>([^<>]{3,})</), not: 'ciw' });
 add('dit', 'Delete the text inside the tag', { on: 'html', at: on(/>([^<>]{3,})</), not: 'diw dat' });
@@ -3105,6 +3271,8 @@ add('dgg', 'Delete from this line to the start of the file', { at: on(TEXT), not
 add('d%', 'Delete from this bracket to its pair', { on: 'js py css', at: on(/[({[]/), not: 'dd D dw df)' });
 add('yi"', 'Copy the text inside the quotes', { at: on(/"([^"]{3,})"/), facts: 'reg', not: 'yiw' });
 add('yi(', 'Copy the text inside the ( )', { on: 'js py', at: on(/\(([^()"]{3,})\)/), facts: 'reg', not: 'yiw' });
+add('yi{', 'Copy everything inside the { }', { on: 'js css', at: on(/^ {4}(\S.*)/), facts: 'reg', not: 'yy yip' });
+add('ggyG', 'Copy the whole file', { at: on(TEXT), facts: 'reg' });
 add('gUiw', 'Make the word UPPERCASE', { at: on(LONG, 'm'), not: 'g~iw gUU' , ok: (a, b) => a.lines[a.cy].slice(b.cx, b.cx + 2) !== a.lines[a.cy].slice(b.cx, b.cx + 2).toUpperCase() });
 add('guiw', 'Make the word lowercase', { at: on(LONG, 'm'), pre: 'gUiw', to: 'same', not: 'guu' });
 add('g~iw', 'Switch the case of the word', { at: on(/[A-Z][a-z]{2,}/, 'm'), not: 'gUiw guiw g~~' });
@@ -3143,7 +3311,7 @@ add('r«c»', 'Replace every selected character with `«c»`', { id: 'visual r',
 add('p', 'Replace the selected text with the copied text', { id: 'visual p', pre: 'yiw', at: on(LONG), to: elsewhere(LONG), mid: 'viw', facts: 'reg', ok: (a, b) => a.text() !== b.text() });
 add('o', 'Go to the other end of the selection', { id: 'visual o', mid: ['vee', 'viw', 'Vjj'], at: on(LONG, 's') });
 add('gv', 'Select the same text again', { pre: ['viw<Esc>', 'Vj<Esc>'], at: on(LONG), to: elsewhere() });
-add('<C-v>«n»jI#<Esc>', 'Put `#` in front of «m» lines, as a block', { on: 'py conf txt', vars: c => { const v = VARS.lines(3, 5)(c); return v && { n: v.n - 1, m: v.n }; }, at: on(/^\S/, 's'), ok: (a, b) => b.lines.filter((l, i) => l !== a.lines[i]).length > 2 });
+add('<C-v>«n»jI#<Esc>', 'Put `#` in front of «m» lines, as a block', { eg: { n: 2, m: 3 }, on: 'py conf txt', vars: c => { const v = VARS.lines(3, 5)(c); return v && { n: v.n - 1, m: v.n }; }, at: on(/^\S/, 's'), ok: (a, b) => b.lines.filter((l, i) => l !== a.lines[i]).length > 2 });
 add('$A;<Esc>', 'Add `;` at the end of every selected line', { id: 'visual $A', on: 'txt conf', at: on(/^\S/, 's'), mid: ['<C-v>j', '<C-v>2j'], ok: (a, b) => b.lines.filter((l, i) => l !== a.lines[i]).length > 1 });
 
 /* ---------- Vim: marks, jumps, macros, registers ---------- */
@@ -3163,7 +3331,9 @@ add('«n»@«a»', 'Run the macro `«a»` «n» times', { on: 'txt conf', vars: 
 add('"«a»yy', 'Copy the line into register `«a»`', { vars: VARS.reg, at: on(TEXT), facts: 'reg' });
 add('"«a»p', 'Paste from register `«a»`', { vars: VARS.reg, pre: '"«a»yyjyiw', at: on(TEXT), to: elsewhere(), facts: 'reg', not: 'p :t.<CR>' });
 add('"+yy', 'Copy the line to the system clipboard', { at: on(TEXT), facts: 'reg' });
+add('"+y', 'Copy the selected text to the system clipboard', { id: 'visual "+y', mid: ['ve', 'viw', 'Vj'], at: on(WORD, 's'), facts: 'reg' });
 add('"+p', 'Paste from the system clipboard', { solo: true, pre: '"+yyjyiw', at: on(TEXT), to: elsewhere(), facts: 'reg', not: 'p' });
+add('"+P', 'Paste from the system clipboard, above the line', { solo: true, pre: '"+yyjyiw', at: on(TEXT), to: elsewhere(), facts: 'reg', not: 'P' });
 add('"_dd', 'Delete the line and keep the copied text', { pre: 'yiw', at: on(LONG), to: elsewhere(), facts: 'reg', not: 'dd' });
 add('"0p', 'Paste the last copied text, not the last deleted one', { pre: 'yyjdd', at: on(TEXT), to: elsewhere(), facts: 'reg0', not: 'p :t.<CR>' });
 add(':reg<CR>', 'Show all the registers', { pre: 'yiwjdd', at: on(WORD) });
@@ -3173,6 +3343,7 @@ add('U', 'Undo all the changes on the line', { only: true, solo: true, pre: ['xw
 add('ZZ', 'Save and quit, without a `:` command', { pre: 'x', at: on(WORD), only: true });
 add('ZQ', 'Quit without saving, without a `:` command', { pre: 'x', at: on(WORD), only: true });
 add(':e!<CR>', 'Throw away all the changes and load the file again', { pre: ['dd', 'xjdd', 'dwjx'], at: on(LONG), not: 'u' });
+add(':w «f»<CR>', 'Write the text to another file, `«f»`', { vars: () => ({ f: pick(['copy.txt', 'backup.txt', 'draft.txt']) }), facts: 'disk' });
 add(':«a»,«b»d<CR>', 'Delete lines «a» to «b»', { vars: VARS.range, eg: { a: 3, b: 5 } });
 add(':g/«w»/d<CR>', 'Delete every line that contains `«w»`', { vars: VARS.often(2), not: 'dd', ok: (a, b) => a.lines.length - b.lines.length > 1 && b.lines.length > 2 });
 add(':v/«w»/d<CR>', 'Delete every line that does not contain `«w»`', { vars: VARS.often(2), ok: (a, b) => b.lines.length > 1 });
@@ -3182,8 +3353,14 @@ add(':t.<CR>', 'Duplicate the line, without using a register', { at: on(TEXT), p
 add(':sort<CR>', 'Sort all the lines', { on: 'list', at: on(TEXT) });
 add(':%s/«old»/«new»/gc<CR>', 'Replace every `«old»` with `«new»`, but ask each time', { vars: VARS.swap(2, true) });
 add('&', 'Repeat the last `:s` on this line', { only: true, also: ':s<CR>', on: 'txt', at: on(TEXT), vars: VARS.swap(1), pre: ':s/«old»/«new»/<CR>', facts: 'sub', to: (lines, y0, v) => { const i = lines.findIndex((l, y) => y !== y0 && l.includes(v.old)); return i < 0 ? null : [i, 0]; } });
-add(':set nu<CR>', 'Show the line numbers', { opt: { number: false } });
+add(':set number<CR>', 'Show the line numbers', { id: 'v :set nu<CR>', opt: { number: false } });
 add(':set rnu<CR>', 'Show relative line numbers', { at: on(TEXT) });
+add(':syntax on<CR>', 'Turn on the syntax colours', { on: 'js py', at: on(TEXT) });
+add(':set wrap<CR>', 'Show long lines on several rows', { on: 'wrap', at: on(/^.{0,30}/), wrap: 40, opt: { wrap: false } });
+add(':set tabstop=4<CR>', 'Show every tab 4 columns wide', { on: 'tabs', at: on(/^\t*(\S.*)/), facts: 'opts' });
+add(':set shiftwidth=4<CR>', 'Make `>>` indent by 4 columns', { at: on(TEXT), facts: 'opts' });
+add(':set expandtab<CR>', 'Insert spaces instead of tabs', { at: on(TEXT), facts: 'opts' });
+add(':set softtabstop=4<CR>', 'Make Tab and Backspace work in steps of 4 columns', { at: on(TEXT), facts: 'opts' });
 
 /* ---------- Vim: folds ---------- */
 const FOLDS = n => (a, b) => (a.folds.length ? a : b).folds.length === n && (a.folds.length ? a : b).folds.every((f, i, F) => f.b > f.a && (!i || f.a > F[i - 1].b)); // a fold of one line cannot be closed
@@ -3216,6 +3393,10 @@ add(':sp «f»<CR>', 'Open `«f»` in a new window above', { pre: win(W1), vars:
 add('<C-w>=', 'Make all the windows the same size', { pre: () => pick([WH[1] + '<C-w>|', WV[1] + '<C-w>_', W2[0] + '20<C-w>>', W2[1] + '6<C-w>+']) });
 add('<C-w>_', 'Make the window as tall as possible', { pre: win(WV) });
 add('<C-w>|', 'Make the window as wide as possible', { pre: win(WH) });
+add('<C-w>+', 'Make the window one line taller', { pre: win(WV), facts: 'size' });
+add('<C-w>-', 'Make the window one line shorter', { pre: win(WV), facts: 'size' });
+add('<C-w>>', 'Make the window one column wider', { pre: win(WH), facts: 'size' });
+add('<C-w><lt>', 'Make the window one column narrower', { pre: win(WH), facts: 'size' });
 add('<C-w>x', 'Swap the window with the next one', { pre: win([...WH, ...WV]) });
 add('<C-w>r', 'Rotate the windows', { pre: win([WH[1], WV[1]]), not: '<C-w>x' });
 add('<C-w>H', 'Move the window to the far left', { pre: win([W3[1], W3[2], W2[1]]), not: '<C-w>x <C-w>r' });
@@ -3243,7 +3424,7 @@ add(':wqa<CR>', 'Save all the files and quit', { pre: win(W3) });
 APP = MODEL = 'tmux';
 const B = '<C-b>', P1 = [''], P2 = [B + '%', B + '"'];
 const P3 = [B + '%' + B + '"', B + '"' + B + '%', B + '%' + B + '<Left>' + B + '"', B + '%' + B + '%'], P4 = [B + '%' + B + '"' + B + '<Left>' + B + '"'];
-const NAMES = ['api', 'build', 'notes', 'server', 'work'], SESSIONS = ['blog', 'home', 'play', 'shop'];
+const NAMES = ['api', 'build', 'notes', 'server', 'work'], SESSIONS = ['dev', 'blog', 'home', 'play'];
 // setup keys: s more sessions, w windows, then panes, then the focus somewhere
 const tm = (o = {}) => () => {
   let k = ''; const w = o.w ? int(...o.w) : 1, p = o.p ? pick(o.p) : '';
@@ -3252,6 +3433,7 @@ const tm = (o = {}) => () => {
   k += p; const n = p.split(/[%"]/).length; if (n > 1) k += (B + 'o').repeat(int(0, n - 1));
   return k + (o.then || '');
 };
+const DEV = P2[1] + B + 'o' + B + '$<C-u>dev<CR>'; // two shells in the session dev, the focus is on the first one
 const out = o => tm({ ...o, then: B + 'd' }), copy = keys => tm({ then: B + '[' + (keys || '') });
 add('tmux<CR>', 'Start tmux', { shell: true });
 add(B + '%', 'Split the pane: left and right', { pre: tm({ p: [...P1, ...P1, ...P2] }) });
@@ -3269,12 +3451,14 @@ add(B + '«n»', 'Go to window «n»', { pre: tm({ w: [3, 5] }), vars: () => ({ 
 add(B + 'd', 'Detach: leave tmux running in the background', { pre: tm({ w: [1, 3] }) });
 add('tmux a<CR>', 'Attach: go back into the last session', { pre: out({ w: [2, 3] }) });
 add(B + 'z', '', { name: 'Zoom the pane, or leave the zoom', or: [{ text: 'Zoom the pane to the full screen', pre: tm({ p: [...P2, ...P3] }) }, { text: 'Leave the zoom', pre: tm({ p: P3, then: B + 'z' }) }] });
-add(B + ',<C-u>«s»<CR>', 'Rename the window to `«s»`', { pre: tm({ w: [1, 3] }), vars: () => ({ s: pick(NAMES) }) });
+add(B + ',<C-u>«s»<CR>', 'Rename the window to `«s»`', { eg: { s: 'logs' }, pre: tm({ w: [1, 3] }), vars: () => ({ s: pick(NAMES) }) });
 add(B + 'l', 'Go to the last used window', { pre: tm({ w: [3, 4] }), not: B + 'n ' + B + 'p' });
 add(B + '&y', 'Close the window and all its panes', { pre: tm({ w: [2, 4], p: [...P1, ...P2] }) });
 add('tmux new -s «s»<CR>', 'Start a new session called `«s»`', { shell: true, vars: () => ({ s: pick(SESSIONS) }) });
+add('tmux new -As «s»<CR>', 'Attach to the session `«s»`, or create it if it does not exist', { pre: out({ s: [1, 2] }), facts: 'sessions', vars: () => ({ s: pick(['work', ...SESSIONS]) }) });
 add('tmux ls<CR>', 'List the tmux sessions', { pre: out({ s: [1, 2] }), facts: 'sessions' });
 add('tmux a -t «s»<CR>', 'Attach to the session `«s»`', { pre: out({ s: [2, 2] }), facts: 'sessions', vars: () => ({ s: pick(['work', ...SESSIONS]) }), not: ['tmux a<CR>'] });
+add('tmux a -dt «s»<CR>', 'Attach to the session `«s»` and disconnect it from other terminals', { pre: out({ s: [1, 2] }), busy: true, facts: 'clients', vars: () => ({ s: pick(['work', ...SESSIONS]) }), not: ['tmux a -t «s»<CR>'] });
 add(B + 's', 'Show the list of sessions', { pre: tm({ s: [1, 2] }) });
 add(B + 'w', 'Show the list of windows', { pre: tm({ w: [2, 4] }) });
 add(B + '$<C-u>«s»<CR>', 'Rename the session to `«s»`', { pre: tm({ w: [1, 2] }), vars: () => ({ s: pick(SESSIONS) }) });
@@ -3299,10 +3483,20 @@ add(B + '<M-Left>', 'Move the pane border 5 columns to the left', { pre: tm({ p:
 add(B + '<M-Right>', 'Move the pane border 5 columns to the right', { pre: tm({ p: [P2[0], P3[3]] }), facts: 'size' });
 add(B + '<M-Up>', 'Move the pane border 5 rows up', { pre: tm({ p: [P2[1], P3[0]] }), facts: 'size' });
 add(B + '<M-Down>', 'Move the pane border 5 rows down', { pre: tm({ p: [P2[1], P3[0]] }), facts: 'size' });
+add(B + '<C-Left>', 'Move the pane border 1 column to the left', { pre: tm({ p: [P2[0], P3[3]] }), facts: 'size' });
+add(B + '<C-Right>', 'Move the pane border 1 column to the right', { pre: tm({ p: [P2[0], P3[3]] }), facts: 'size' });
+add(B + '<C-Up>', 'Move the pane border 1 row up', { pre: tm({ p: [P2[1], P3[0]] }), facts: 'size' });
+add(B + '<C-Down>', 'Move the pane border 1 row down', { pre: tm({ p: [P2[1], P3[0]] }), facts: 'size' });
 add(B + 'E', 'Give the panes the same size', { pre: tm({ p: [P3[3], B + '"' + B + '"', B + '%' + B + '"' + B + '"', B + '"' + B + '%' + B + '%'] }) });
 add('<C-d>', 'Close the pane by ending its shell', { id: 'exit', pre: tm({ p: P2 }), prog: 'zsh', only: true });
 add(B + '[', 'Enter copy mode, to scroll and copy', { pre: tm(), log: true });
 add(B + '<PageUp>', 'Enter copy mode and scroll one page up', { pre: tm(), log: true, not: B + '[' });
+add('<Up>', 'Copy mode: one line up', { only: true, also: 'k', id: 'copy <Up>', pre: copy('<Up>'), log: true });
+add('<Down>', 'Copy mode: one line down', { only: true, also: 'j', id: 'copy <Down>', pre: copy('<Up><Up><Up>'), log: true });
+add('<Left>', 'Copy mode: one character to the left', { only: true, also: 'h', id: 'copy <Left>', pre: copy('<Up><Up>'), log: true });
+add('<Right>', 'Copy mode: one character to the right', { only: true, also: 'l', id: 'copy <Right>', pre: copy('<Up><Up><Left><Left><Left>'), log: true });
+add('<PageUp>', 'Copy mode: one page up', { only: true, also: '<C-b>', id: 'copy <PageUp>', pre: copy(), log: true });
+add('<PageDown>', 'Copy mode: one page down', { only: true, also: '<C-f>', id: 'copy <PageDown>', pre: copy('g'), log: true });
 add('<C-u>', 'Copy mode: half a page up', { only: true, id: 'copy <C-u>', pre: copy(), log: true });
 add('<C-d>', 'Copy mode: half a page down', { only: true, id: 'copy <C-d>', pre: copy('g'), log: true });
 add('g', 'Copy mode: go to the top of the history', { only: true, id: 'copy g', pre: copy('<C-u>'), log: true, not: '<C-u>' });
@@ -3315,6 +3509,8 @@ add(' ', 'Copy mode: start selecting', { only: true, id: 'copy space', pre: copy
 add('V', 'Copy mode: select the whole line', { only: true, id: 'copy V', pre: copy('?404<CR>'), log: true, not: '<Space>' });
 add('v', 'Copy mode: make the selection a block', { only: true, id: 'copy v', pre: copy('?ERROR<CR>0<Space>kkee'), log: true });
 add('<CR>', 'Copy mode: copy the selection and leave', { only: true, id: 'copy enter', pre: copy('?login<CR><Space>e'), log: true, facts: 'buf' });
+add('<Space>e<CR>', 'Copy mode: select to the end of the word and copy it', { only: true, id: 'copy space e enter', pre: () => copy('?' + pick(['login', 'ERROR', 'cache', 'retry']) + '<CR>')(), log: true, facts: 'buf' });
+add('<C-Space><M-f><M-w>', 'Copy mode, emacs keys: select one word forward and copy it', { only: true, id: 'copy emacs', pre: () => copy('<Up>'.repeat(int(1, 7)) + '<C-e><M-b>')(), log: true, emacs: true, facts: 'buf' });
 add('<Esc>', 'Copy mode: clear the selection', { only: true, id: 'copy esc', pre: copy('?login<CR><Space>e'), log: true });
 add('q', 'Leave copy mode', { only: true, also: '<C-c>', id: 'copy q', pre: copy('<C-u>'), log: true });
 add(B + ']', 'Paste the text copied in tmux', { pre: tm({ p: P2 }), prog: 'zsh', bufs: 1, facts: 'buf' });
@@ -3322,8 +3518,8 @@ add(B + '=', 'Choose what to paste from a list', { pre: tm(), bufs: 3, facts: 'b
 add(B + '#', 'List all the paste buffers', { pre: tm(), bufs: 3, facts: 'buf' });
 add(B + '-', 'Delete the newest paste buffer', { pre: tm(), bufs: 2, facts: 'buf' });
 add(B + '.«n»<CR>', 'Move the window to number «n»', { pre: tm({ w: [2, 3] }), vars: () => ({ n: int(4, 9) }) });
-add(B + "'«n»<CR>", 'Go to window «n» (more than one digit)', { pre: tm({ w: [2, 3], then: `${B}.«n»<CR>${B}n` }), vars: () => ({ n: int(10, 19) }), only: true });
-add(B + 'f«s»<CR>', 'Find the windows that contain `«s»`', { pre: tm({ w: [3, 4] }), vars: () => ({ s: pick(['docs', 'mail', 'data', 'test']) }), ok: (a, b, v) => a.cur.wins.some(w => w.name === v.s) });
+add(B + "'«n»<CR>", 'Go to window «n» (more than one digit)', { eg: { n: 12 }, pre: tm({ w: [2, 3], then: `${B}.«n»<CR>${B}n` }), vars: () => ({ n: int(10, 19) }), only: true });
+add(B + 'f«s»<CR>', 'Find the windows that contain `«s»`', { eg: { s: 'text' }, pre: tm({ w: [3, 4] }), vars: () => ({ s: pick(['docs', 'mail', 'data', 'test']) }), ok: (a, b, v) => a.cur.wins.some(w => w.name === v.s) });
 add(B + ':', 'Open the tmux command prompt', { pre: tm({ p: [...P1, ...P2] }) });
 add(B + '?', 'Show all the tmux keys', { pre: tm({ w: [1, 2] }) });
 add(B + 't', 'Show a clock', { pre: tm({ p: [...P1, ...P2] }) });
@@ -3335,24 +3531,48 @@ add(B + B, 'Send Ctrl-b to the program itself (the shell goes one character back
 add(B + ':setw synchronize-panes<CR>', 'Type in all the panes at once', { pre: tm({ p: [...P2, ...P3] }), facts: 'sync' });
 add(B + ':set -g mouse on<CR>', 'Turn the mouse on', { pre: tm({ p: P2 }), facts: 'mouse' });
 add(B + ':swap-window -s «a» -t «b»<CR>', 'Swap windows «a» and «b»', { pre: tm({ w: [3, 3], then: B + '0' }), vars: () => ({ a: 1, b: 2 }), eg: { a: 1, b: 2 } });
-add(B + ':join-pane -s :«n»<CR>', 'Bring window «n» here, as a pane', { pre: tm({ w: [2, 3], then: B + '0' }), vars: () => ({ n: 1 }) });
+add(B + ':join-pane -s :«n»<CR>', 'Bring window «n» here, as a pane', { eg: { n: 2 }, pre: tm({ w: [2, 3], then: B + '0' }), vars: () => ({ n: 1 }) });
 add(B + ':movew -r<CR>', 'Renumber the windows, without gaps', { pre: tm({ w: [3, 4], then: `${B}1${B}&y` }) });
 add('tmux kill-session -t «s»<CR>', 'End the session `«s»` and everything in it', { pre: out({ s: [2, 2] }), facts: 'sessions', vars: () => ({ s: pick(SESSIONS) }) });
+add('tmux kill-session -a<CR>', 'End all the sessions except this one', { pre: tm({ s: [2, 3], back: true }), prog: 'zsh', facts: 'sessions' });
 add('tmux kill-server<CR>', 'End tmux and all its sessions', { pre: out({ s: [1, 2] }), facts: 'sessions' });
+add('tmux new-session -d -s «s»<CR>', 'From the shell: create the session `«s»` in the background', { pre: out({ s: [0, 1] }), facts: 'sessions', vars: () => ({ s: pick(SESSIONS) }) });
+add('tmux new-window -n «s»<CR>', 'From the shell: open a new window called `«s»`', { eg: { s: 'server' }, pre: tm({ w: [1, 3] }), prog: 'zsh', vars: () => ({ s: pick(['server', 'build', 'notes']) }) });
+add('tmux list-windows<CR>', 'From the shell: list the windows', { pre: tm({ w: [2, 4] }), prog: 'zsh' });
+add('tmux list-panes<CR>', 'From the shell: list the panes', { pre: tm({ p: [P2[1], B + '"' + B + '"'] }), prog: 'zsh' });
+add('tmux split-window -h<CR>', 'From the shell: split the pane, left and right', { pre: tm(), prog: 'zsh', only: true });
+add('tmux split-window -v<CR>', 'From the shell: split the pane, top and bottom', { pre: tm(), prog: 'zsh', only: true, also: ['tmux split-window<CR>', 'tmux splitw<CR>', 'tmux splitw -v<CR>'] });
+add('tmux split-window -h -p 30<CR>', 'From the shell: add a pane on the right, 30% wide', { pre: tm(), prog: 'zsh' });
+add("tmux split-window -h 'htop'<CR>", 'From the shell: run `htop` in a new pane on the right', { pre: tm(), prog: 'zsh', progs: ['zsh', 'htop'] });
+add("tmux send-keys -t dev:0.1 'ls' Enter<CR>", 'From the shell: run `ls` in pane 1 of window 0, session `dev`', { pre: DEV, progs: ['zsh', 'zsh'] });
+add('tmux send-keys -t dev:0.1 C-c<CR>', 'From the shell: send Ctrl-c to pane 1 of window 0, session `dev`', { pre: DEV, progs: ['zsh', 'node'] });
+add('tmux setw synchronize-panes on<CR>', 'From the shell: type in all the panes at once', { pre: tm({ p: [P2[1], P3[1]] }), progs: ['zsh', 'zsh', 'zsh'], facts: 'sync', only: true, also: ['tmux setw synchronize-panes<CR>', 'tmux set synchronize-panes on<CR>'] });
+add('tmux setw synchronize-panes off<CR>', 'From the shell: stop typing in all the panes at once', { pre: tm({ p: [P2[1], P3[1]], then: B + ':setw synchronize-panes<CR>' }), progs: ['zsh', 'zsh', 'zsh'], facts: 'sync', only: true, also: ['tmux setw synchronize-panes<CR>', 'tmux set synchronize-panes off<CR>'] });
+add('tmux capture-pane -p<CR>', 'From the shell: print the text you see in the pane', { pre: 'ls<CR>', prog: 'zsh' });
+add('tmux capture-pane -p -S - > output.log<CR>', 'From the shell: save the whole history of the pane in `output.log`', { pre: 'ls<CR>', prog: 'zsh', facts: 'disk' });
+add('tmux clear-history<CR>', 'From the shell: clear the history of the pane', { pre: 'ls<CR>', prog: 'zsh', hist: true, facts: 'history' });
+add('tmux kill-pane -a<CR>', 'From the shell: close all the other panes', { pre: tm({ p: [P2[1], P3[1], P3[0]] }), prog: 'zsh' });
+add('tmux join-pane -s :«n».0<CR>', 'From the shell: bring pane 0 of window «n» here', { eg: { n: 2 }, pre: tm({ w: [3, 3], then: B + '0' }), prog: 'zsh', vars: () => ({ n: int(1, 2) }) });
+add('tmux swap-window -s 1 -t 2<CR>', 'From the shell: swap windows 1 and 2', { pre: tm({ w: [3, 3], then: B + '0' }), prog: 'zsh' });
+add('tmux show-options -gw mode-keys<CR>', 'From the shell: see if copy mode uses vi or emacs keys', { pre: tm(), prog: 'zsh' });
+add('tmux list-keys<CR>', 'From the shell: list all the tmux keys', { pre: tm(), prog: 'zsh' });
+add('tmux list-commands<CR>', 'From the shell: list all the tmux commands', { pre: tm(), prog: 'zsh' });
 
 /* ---------- more ways to do the same thing: accepted when the result is identical ---------- */
 const ALSO = {
   edit: ['<C-c>', '+', '-', '_', '«n»gg', ':«n»<CR>', ':1<CR>', ':$<CR>', 'dl', 'dh', 'd$', 'c$', 'cl', 'S', 'Y', 'V', 'yl', 'ce', 'caw', 'yaw', 'ye', '<Tab>', "''", '`.', ':x<CR>', ':wq!<CR>', ':xit<CR>', ':q!<CR>', 'd«n»d', 'y«n»y', 'A<CR>', '0D', ':d<CR>', ':y<CR>', ':j<CR>', ':u<CR>', ':red<CR>',
-    'dib', 'di)', 'dab', 'da)', 'cib', 'ci)', 'yib', 'yi)', 'diB', 'di}', 'ciB', 'ci}', 'ci]', '>iB', '>i}', 'vib', 'vi)', 'vab', 'va)', 'viB', 'vi}', '=ip', '=i{', ':undo<CR>', ':redo<CR>', ':nohl<CR>', ':nohlsearch<CR>', ':g!/«w»/d<CR>', ':t.<CR>', ':co.<CR>', ':s/«old»/«new»<CR>', ':set number<CR>', ':set relativenumber<CR>', ':registers<CR>', ':di<CR>',
+    'dib', 'di)', 'dab', 'da)', 'cib', 'ci)', 'yib', 'yi)', 'diB', 'di}', 'ciB', 'ci}', 'ci]', '>iB', '>i}', 'vib', 'vi)', 'vab', 'va)', 'viB', 'vi}', '=ip', '=i{', ':undo<CR>', ':redo<CR>', ':nohl<CR>', ':nohlsearch<CR>', ':g!/«w»/d<CR>', ':t.<CR>', ':co.<CR>', ':s/«old»/«new»<CR>', ':set nu<CR>', ':set relativenumber<CR>', ':syn on<CR>', ':sy on<CR>', ':syntax enable<CR>', ':set ts=4<CR>', ':set sw=4<CR>', ':set et<CR>', ':set sts=4<CR>', ':write «f»<CR>', '«n»vu', ':registers<CR>', ':di<CR>',
     'x', 's', 'X', ':1,.d<CR>', ':.,$d<CR>', ':%d<CR>', 'vG', 'zE', 'zj', 'zk', ':m.+1<CR>', ':m+1<CR>', ':m-2<CR>', '«n»dj', 'z<CR>', 'z.', 'z-', '<PageUp>', '<PageDown>', 'gE'],
   win: ['<C-w>c', '<C-w><C-w>', '<C-w><C-v>', '<C-w><C-s>', '<C-w>W', '<C-w>p', '<C-w>t', '<C-w>b', '<C-w>R', '<C-w><Left>', '<C-w><Right>', '<C-w><Up>', '<C-w><Down>', ':vs<CR>', ':sp<CR>', ':vsplit<CR>', ':split<CR>', ':q<CR>', ':clo<CR>', ':close<CR>', ':on<CR>', ':only<CR>', ':tabn<CR>', ':tabnext<CR>', ':tabclose<CR>', ':tabonly<CR>', ':bnext<CR>', ':bprevious<CR>', ':b#<CR>', ':b«n»<CR>', ':bdelete<CR>', ':buffers<CR>', ':files<CR>', ':xa<CR>', ':qall<CR>', ':wqall<CR>', ':edit «f»<CR>', ':split «f»<CR>', ':vsplit «f»<CR>', ':tabe<CR>', ':tabedit<CR>'],
-  tmux: ['tmux new<CR>', 'tmux attach<CR>', 'tmux at<CR>', 'tmux attach -t «s»<CR>', 'tmux at -t «s»<CR>', 'tmux new-session -s «s»<CR>', 'tmux list-sessions<CR>', B + ':new -s «s»<CR>', B + ':set synchronize-panes<CR>', B + ':move-window -r<CR>', B + ':swapw -s «a» -t «b»<CR>', B + ':joinp -s :«n»<CR>', '<C-c>'],
+  tmux: ['tmux new-session<CR>', 'tmux attach-session<CR>', 'tmux attach-session -t «s»<CR>', 'tmux attach -dt «s»<CR>', 'tmux attach -d -t «s»<CR>', 'tmux a -d -t «s»<CR>', 'tmux new-session -As «s»<CR>', 'tmux new -A -s «s»<CR>', 'tmux new -d -s «s»<CR>', 'tmux new -ds «s»<CR>', 'tmux neww -n «s»<CR>', 'tmux lsw<CR>', 'tmux lsp<CR>',
+    'tmux splitw -h<CR>', 'tmux splitw -h -p 30<CR>', 'tmux split-window -h -l 30%<CR>', 'tmux splitw -h -l 30%<CR>', 'tmux splitw -h htop<CR>', 'tmux split-window -h htop<CR>', "tmux splitw -h 'htop'<CR>", 'tmux send-keys -t dev:0.1 ls Enter<CR>', 'tmux send -t dev:0.1 ls Enter<CR>', "tmux send -t dev:0.1 'ls' Enter<CR>", 'tmux send -t dev:0.1 C-c<CR>', 'tmux capturep -p<CR>', 'tmux capturep -p -S - > output.log<CR>', 'tmux clearhist<CR>',
+    'tmux killp -a<CR>', 'tmux joinp -s :«n».0<CR>', 'tmux join-pane -s :«n»<CR>', 'tmux swapw -s 1 -t 2<CR>', 'tmux swap-window -s 2 -t 1<CR>', 'tmux show -gw mode-keys<CR>', 'tmux lsk<CR>', 'tmux lscm<CR>', 'tmux new<CR>', 'tmux attach<CR>', 'tmux at<CR>', 'tmux attach -t «s»<CR>', 'tmux at -t «s»<CR>', 'tmux new-session -s «s»<CR>', 'tmux list-sessions<CR>', B + ':new -s «s»<CR>', B + ':set synchronize-panes<CR>', B + ':move-window -r<CR>', B + ':swapw -s «a» -t «b»<CR>', B + ':joinp -s :«n»<CR>', '<C-c>'],
 };
 
 /* ================= a round: random start, desired state, accepted key sequences ================= */
 const fill = (s, v) => s.replace(/«(\w+)»/g, (m, k) => v && v[k] !== undefined ? v[k] : m);
 const one = p => typeof p === 'function' ? p() : Array.isArray(p) ? pick(p) : p || '';
-const WINDOWS = ['dev', 'logs', 'web', 'docs', 'mail', 'data', 'shop', 'test'];
+const WINDOWS = ['code', 'logs', 'web', 'docs', 'mail', 'data', 'bugs', 'test'];
 const PROGS = ['vim', 'node', 'htop', 'git', 'tail', 'python', 'psql', 'zsh'];
 const LOG = (() => {
   const what = ['GET / 200', 'GET /style.css 200', 'login ana ok', 'GET /cart 200', 'cache miss', 'GET /old-page 404', 'ERROR db timeout', 'retry 1 of 3', 'db connected', 'GET /api/items 200', 'POST /api/cart 201', 'login bob ok', 'GET /logo.png 304'];
@@ -3362,7 +3582,7 @@ const COPIED = ['npm run build', 'git push origin main', 'ssh ana@10.0.0.7', 'ta
 
 const start = {
   edit(c, v) {
-    const tags = (c.on || (c.view ? 'long' : ANY)).split(' '), file = pick(FILES.filter(f => tags.includes(f.tag)));
+    const tags = (c.on || (c.view ? 'long' : ANY)).split(' '), file = pick(FILES.filter(f => f.tags.some(t => tags.includes(t))));
     let lines = file.lines, y, x, top = 0;
     if (c.view) { top = int(9, lines.length - ROWS_V - 9); y = top + int(2, ROWS_V - 3); x = 0; } else { const p = (c.at || on(TEXT))(lines); if (!p) return null; [y, x] = p; }
     if (c.shift) { const t = lines[y].trim(), n = pick([0, 2, 6, 10, 12].filter(q => q !== lines[y].length - t.length)); lines = lines.map((l, i) => i === y ? ' '.repeat(n) + t : l); x = n + int(0, t.length - 1); }
@@ -3390,13 +3610,16 @@ const start = {
   },
   tmux(c, v) {
     if (c.vars) Object.assign(v, c.vars());
-    const pre = parseKeys(fill(one(c.pre) + one(c.then), v)), progs = shuffle(PROGS.slice(0, -1)), names = shuffle(WINDOWS), bufs = shuffle(COPIED).slice(0, c.bufs || 0);
+    const pre = parseKeys(fill(one(c.pre) + one(c.then), v)), progs = shuffle(PROGS.slice(0, -1)), names = shuffle(WINDOWS), bufs = shuffle(COPIED).slice(0, c.bufs || 0), hist = int(80, 900);
     v.raw = { pre };
     return () => {
-      const t = new Tmux({ start: c.shell ? false : 'work', log: LOG }); if (!t.feedAll(pre)) return null;
+      const t = new Tmux({ start: c.shell ? false : 'work', log: LOG }); t.emacs = !!c.emacs; if (!t.feedAll(pre)) return null;
       const w = t.cur && t.cur.cur; let i = 0;
       for (const id in t.p) t.p[id].prog = c.log ? 'tail' : progs[i++ % progs.length];
+      if (c.progs && w) Tree.ids(w.root).forEach((id, j) => { if (c.progs[j]) t.p[id].prog = c.progs[j]; });
       if (c.prog && w) { t.p[w.a].prog = c.prog; t.p[w.a].in = c.input || ''; }
+      if (c.hist) t.p[w.a].hist = hist;
+      if (c.busy) { if (!t.sess.some(s => s.name === v.s)) return null; t.others[v.s] = true; }
       i = 0; for (const s of t.sess) for (const q of s.wins) q.name = names[i++ % names.length];
       t.bufs = bufs.concat(t.bufs); return t;
     };
@@ -3415,11 +3638,13 @@ function tryDeal(card) {
   if (c.not && same(typeof c.not === 'string' ? c.not.split(' ') : c.not).length) return null;
   // other ways to get the same result, only used in blind mode: with the keys on the screen you type exactly those
   const accept = [keys];
-  for (const k of same(c.only ? (c.also || '').split(' ').filter(Boolean) : KNOWN[c.model])) if (k.length <= keys.length + 2 && !accept.some(q => q.join('\u0000') === k.join('\u0000'))) accept.push(k);
+  const other = c.only ? [].concat(c.also || []).flatMap(k => typeof c.also === 'string' ? k.split(' ') : k) : KNOWN[c.model].also;
+  const more = c.only ? [] : same(KNOWN[c.model].cards).filter(k => c.model !== 'edit' || k.length <= keys.length + 2); // much longer ways are only there by chance
+  for (const k of [...same(other), ...more]) if (!accept.some(q => q.join('\u0000') === k.join('\u0000'))) accept.push(k);
   return { card, text: fill(c.text, v), keys, accept, build, goal, facts: c.facts, raw: v.raw };
 }
 const KNOWN = {};
-for (const m in ALSO) KNOWN[m] = [...new Set([...CARDS.filter(c => c.model === m && !c.only && !c.solo).map(c => c.keys), ...ALSO[m]])];
+for (const m in ALSO) KNOWN[m] = { also: ALSO[m], cards: [...new Set(CARDS.filter(c => c.model === m && !c.only && !c.solo).map(c => c.keys))] };
 
 function deal(card) {
   for (let i = 0; i < 400; i++) { const r = tryDeal(card); if (r) return r; }
@@ -3435,24 +3660,62 @@ function caps(round, keys) {
   }
   return out;
 }
+
+/* ================= THE LIST OF ALL THE SHORTCUTS ================= */
+// [program, title, pattern, order]: a card goes to the first section whose pattern matches its id;
+// order = the keys that come first in the list (␣ is a space), the others follow in the learning order
+const SECTIONS = [
+  ['vim', 'Modes and inserting', /^v (<Esc>|[iaoOIAR]|ea|gi)$/, '<Esc> i a I A o O'],
+  ['vim', 'Moving', /^v ([hjklwbeWBE0^$;,%{}G]|g[eEgjkd_]|«n»[Gwjk]|:«n»<CR>|[fFtT]«c»)$/, 'h j k l w b e W B E ge gE 0 ^ $ g_ gg G «n»G :«n»<CR> «n»w «n»j «n»k { } % f«c» t«c» F«c» T«c» ; , gd'],
+  ['vim', 'Scrolling', /^v (<C-[dufbey]>|z[ztb]|[HML])$/, '<C-d> <C-u> <C-f> <C-b> <C-e> <C-y>'],
+  ['vim', 'Undo, redo, repeat', /^v (u|«n»u|<C-r>|U|\.)$/, 'u «n»u <C-r> U'],
+  ['vim', 'Copy, paste, move', /^v («n»yy|y.*|gg?yG|vey|V«n»j.*|<C-v>«n»j«k»ly|(«n»)?p|P|gp|ddp|ddkP|xp|:t\.<CR>|:m.<CR>)$/, 'yy «n»yy yiw yw y$ y0 yi" yi( yi{ yip ggyG vey V«n»jy <C-v>«n»j«k»ly p P «n»p gp yyp :t.<CR> ddp ddkP V«n»jdp'],
+  ['vim', 'Registers and clipboard', /^(v "|v :reg|visual "\+y)/, '"«a»yy "«a»p "0p "_dd :reg<CR> "+yy "+y "+p "+P'],
+  ['vim', 'Deleting', /^v («n»d|[dDxX]|:«a»|:[gv]\/)/, 'x X dd «n»dd dw «n»dw de db diw daw D d$ d0 dt«c» df«c» di" da" di( da( di{ da{ dit dat d% dip dap dG dgg'],
+  ['vim', 'Changing', /^v ([cCs]|r«c»|g?J$|~|g[Uu~]|<C-[ax]>|«n»<C-a>|:sort)/, 'cw ciw cc C s r«c» ct«c» ci" ci\' ci( ci{ ci[ cit J gJ ~ g~iw gUiw guiw gUU guu'],
+  ['vim', 'Indenting', /^v (>|<lt>|==|gg=G)/, '>> <lt><lt> == gg=G'],
+  ['vim', 'Selecting (visual mode)', /^(v (v|V|<C-v>|v[ia].|ggVG|gv|<C-v>«n»jI.*)$|visual )/, 'v V <C-v> viw vi" vi( va( vi{ vit vip ggVG gv o d y c p r«c» > <lt> ~ U u J'],
+  ['vim', 'While inserting', /^(insert |v <C-[whjtnpo]>$|v <C-r>"$)/, ''],
+  ['vim', 'Search and replace', /^v ([/?*#nN&]|:noh|:%?s\/)/, '/«w»<CR> ?«w»<CR> n N * # :noh<CR> :s/«old»/«new»/<CR> :s/«old»/«new»/g<CR>'],
+  ['vim', 'Marks and jumps', /^(v (m«a»|[`']|g[;,]|<C-i>)|jump )/, ''],
+  ['vim', 'Macros', /^v («n»)?[q@]/, ''],
+  ['vim', 'Files and quitting', /^v (:w|:q|:e|Z[ZQ])/, ':w<CR> :w␣«f»<CR> :q<CR> :q!<CR> :wq<CR> ZZ ZQ'],
+  ['vim', 'Windows', /^v (<C-w>.|:vs|:sp)/, '<C-w>s <C-w>v <C-w>w <C-w>h <C-w>j <C-w>k <C-w>l <C-w>q <C-w>o :sp␣«f»<CR> :vs␣«f»<CR> <C-w>= <C-w>+ <C-w>- <C-w>> <C-w><lt>'],
+  ['vim', 'Tabs', /^v (gt|gT|«n»gt|:tab)/, ''],
+  ['vim', 'Files in memory (buffers)', /^v (:b[npd]|:ls|<C-\^>)/, ':ls<CR>'],
+  ['vim', 'Folds', /^v z/, ''],
+  ['vim', 'Settings (.vimrc)', /^v :(set|syntax) /, ''],
+  ['tmux', 'Sessions', /^t (tmux(<CR>| new -| ls| a | a<| kill-se)|<C-b>([ds()L]|\$.*)$)/, 'tmux<CR> tmux␣new␣-s␣«s»<CR> tmux␣new␣-As␣«s»<CR> tmux␣ls<CR> tmux␣a<CR> tmux␣a␣-t␣«s»<CR> tmux␣a␣-dt␣«s»<CR> <C-b>d <C-b>s <C-b>$<C-u>«s»<CR> <C-b>( <C-b>)'],
+  ['tmux', 'Windows', /^t <C-b>([cnplwi]|«n»|[,&.'f].*|<lt>|:swap-window.*|:movew.*)$/, '<C-b>c <C-b>n <C-b>p <C-b>«n» <C-b>\'«n»<CR> <C-b>l <C-b>w <C-b>f«s»<CR>'],
+  ['tmux', 'Panes', /^(exit$|t <C-b>([%"o;zEm!{}>]|xy|q.*|<(Left|Right|Up|Down|Space|C-o|[CM]-(Left|Right|Up|Down|\d|o))>|:join-pane.*|:setw.*)$)/, '<C-b>% <C-b>" <C-b><Left> <C-b><Right> <C-b><Up> <C-b><Down> <C-b>o <C-b>; <C-b>z <C-b>xy <C-d> <C-b>q <C-b>q«n» <C-b>{ <C-b>} <C-b><C-o> <C-b><M-o> <C-b>!'],
+  ['tmux', 'Copy mode', /^(copy |t <C-b>(\[|<PageUp>)$|t tmux show-options)/, ''],
+  ['tmux', 'Pasting', /^t <C-b>[\]=#-]$/, ''],
+  ['tmux', 'Commands and help', /^t <C-b>/, ''],
+  ['tmux', 'From the shell', /^t tmux /, ''],
+];
+const sectionOf = c => SECTIONS.findIndex(s => s[0] === c.app && s[2].test(c.id));
+function inSection(i) {
+  const first = SECTIONS[i][3].split(' ').map(k => k.replace(/␣/g, ' ')), at = c => { const n = first.indexOf(c.keys); return n < 0 ? first.length : n; };
+  return CARDS.filter(c => sectionOf(c) === i).sort((a, b) => at(a) - at(b));
+}
 </script>
 <script id="ui">
 /* ================= DRAWING: every model becomes a small terminal ================= */
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const NAMES_OF_KEYS = { '<Esc>': 'Esc', '<CR>': 'Enter', '<BS>': 'Backspace', '<Tab>': 'Tab', '<Del>': 'Delete', ' ': 'Space', '<Up>': '↑', '<Down>': '↓', '<Left>': '←', '<Right>': '→', '<PageUp>': MAC ? 'PgUp (Fn-↑)' : 'PgUp', '<PageDown>': 'PgDn', '<Home>': 'Home', '<End>': 'End' };
+const NAMES_OF_KEYS = { '<Esc>': 'Esc', '<CR>': 'Enter', '<BS>': 'Backspace', '<Tab>': 'Tab', '<Del>': 'Delete', ' ': 'Space', '<Up>': '↑', '<Down>': '↓', '<Left>': '←', '<Right>': '→', '<PageUp>': MAC ? 'PgUp (Fn-↑)' : 'PgUp', '<PageDown>': 'PgDn', '<Home>': 'Home', '<End>': 'End', '<Space>': 'Space' };
 function keyName(k) {
   const m = /^<([CM])-(.+)>$/.exec(k);
   return m ? (m[1] === 'C' ? 'Ctrl' : MAC ? 'Option' : 'Alt') + '-' + (NAMES_OF_KEYS['<' + m[2] + '>'] || m[2]) : NAMES_OF_KEYS[k] || k;
 }
-const keyText = keys => keys.map((k, i) => k.length > 1 || (k === ' ' && [keys[i - 1], keys[i + 1]].every(q => !q || q.length > 1)) ? ' ' + keyName(k) + ' ' : k).join('').replace(/ {2,}/g, ' ').trim();
+const keyText = keys => keys.map((k, i) => k.length > 1 || (k === ' ' && [keys[i - 1], keys[i + 1]].every(q => !q || q.length > 1)) ? ' ' + keyName(k) + ' ' : keys[i - 1] === '<C-b>' && k !== ':' ? k + ' ' : k).join('').replace(/ {2,}/g, ' ').trim(); // after the prefix every key stands alone: Ctrl-b x y
 // a line of text where cls[i] is the class of character i
 function paint(text, cls) {
   let out = '';
   for (let i = 0; i < text.length;) { let j = i + 1; while (j < text.length && cls[j] === cls[i]) j++; const t = esc(text.slice(i, j)); out += cls[i] ? '<span class="' + cls[i] + '">' + t + '</span>' : t; i = j; }
   return out;
 }
-const CURSOR = '<span class="cur"> </span>', row = (html, cls = '') => '<div class="r ' + cls + '">' + (html || ' ') + '</div>';
+const CURSOR = '<span class="cur"> </span>', soft = html => '<div class="r soft">' + html + '</div>', row = (html, cls = '') => '<div class="r ' + cls + '">' + (html || ' ') + '</div>';
 
 /* ---------- what is different between the two texts ---------- */
 function common(a, b, eq = (x, y) => x === y) { // longest common subsequence, as index pairs
@@ -3491,11 +3754,30 @@ function hits(v, y) { // search matches on a line
   return out;
 }
 function selected(v, y) {
+  if (v.region) { // emacs keys: the selection stops before the cursor
+    const [a, b] = [v.region, { y: v.cy, x: v.cx }].sort(cmpPos); return y < a.y || y > b.y ? null : [y === a.y ? a.x : 0, y === b.y ? b.x : Infinity];
+  }
   if (v.mode !== 'visual') return null;
   const [s, e] = [v.vStart, { y: v.cy, x: v.cx }].sort(cmpPos); if (y < s.y || y > e.y) return null;
   if (v.vmode === 'V') return [0, Infinity];
   if (v.vmode === 'b') return [Math.min(s.x, e.x), v.curswant === Infinity ? Infinity : Math.max(s.x, e.x) + 1];
   return [y === s.y ? s.x : 0, y === e.y ? e.x + 1 : Infinity];
+}
+// :syntax on, just enough for the sample files
+function colours(line) {
+  const cls = Array(line.length + 1).fill('');
+  for (const [re, c] of [[/\/\/.*$/g, 'c-note'], [/"[^"]*"|'[^']*'/g, 'c-text'], [/\b(const|let|function|return|if|for|of|def|with|as|in|import|from|True|False)\b/g, 'c-word'], [/\b\d+\b/g, 'c-num']])
+    for (const m of line.matchAll(re)) for (let x = m.index; x < m.index + m[0].length; x++) cls[x] = cls[x] || c;
+  return cls;
+}
+function widenTabs(text, cls, size) { // a tab reaches the next multiple of tabstop
+  let out = ''; const c = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '\t') { out += text[i]; c.push(cls[i]); continue; }
+    const n = size - out.length % size; out += ' '.repeat(n);
+    for (let q = 0; q < n; q++) c.push(/\bcur\b/.test(cls[i]) && q < n - 1 ? '' : cls[i]);
+  }
+  return [out, c];
 }
 // the rows of text of an editor; change = result of diffText for this side, kind = 'del' or 'add'
 function textRows(v, rows, change, kind, gutter) {
@@ -3509,15 +3791,17 @@ function textRows(v, rows, change, kind, gutter) {
       const on = v.cy >= f.a && v.cy <= f.b, t = ('+--' + String(f.b - f.a + 1).padStart(3) + ' lines: ' + v.lines[f.a].trim() + ' ').padEnd(60, '-');
       out.push(row(g(y + 1) + (on ? '<span class="cur">+</span>' + esc(t.slice(1)) : esc(t)), 'fold')); y = f.b; continue;
     }
-    const line = v.lines[y], n = line.length, ch = change && change[y], cls = Array(n + 1).fill(''), put = (a, b, c) => { for (let x = a; x < Math.min(b, n + 1); x++) cls[x] = c; };
+    const line = v.lines[y], n = line.length; let cls; const ch = change && change[y], put = (a, b, c) => { for (let x = a; x < Math.min(b, n + 1); x++) cls[x] = c; };
+    cls = v.syntax ? colours(line) : Array(n + 1).fill('');
     if (ch instanceof Set) ch.forEach(x => { cls[x] = kind; });
     hits(v, y).forEach(([a, b]) => put(a, b, 'hit'));
     if (v.ask && v.ask.y === y) put(v.ask.x, v.ask.x + v.ask.len, 'ask');
     const s = selected(v, y); if (s) put(s[0], s[1], 'sel');
     if (here && !v.ask) cls[v.cx] = (cls[v.cx] + ' cur' + (typing ? ' off' : v.mode === 'insert' ? ' ins' : v.mode === 'replace' ? ' rep' : '')).trim();
-    const shownText = line.replace(/\s+$/, t => gutter ? '·'.repeat(t.length) : t) + (cls[n] ? ' ' : '');
+    let shownText = line.replace(/ +$/, t => gutter ? '·'.repeat(t.length) : t) + (cls[n] ? ' ' : ''); if (line.includes('\t')) [shownText, cls] = widenTabs(shownText, cls, v.opt.tabstop);
     const part = (a, b) => paint(shownText.slice(a, b), cls.slice(a, b)), look = (here ? 'here ' : '') + (ch === true ? kind + 'line' : '');
-    if (v.wrap) for (let a = 0; a === 0 || a < n; a += v.wrap) out.push(row(g(a ? '' : num) + part(a, a + v.wrap + (a + v.wrap >= n ? 1 : 0)), look));
+    if (v.wrap && !v.opt.wrap) out.push(row(g(num) + part(0, v.wrap), look));
+    else if (v.wrap) for (let a = 0; a === 0 || a < n; a += v.wrap) out.push(row(g(a ? '' : num) + part(a, a + v.wrap + (a + v.wrap >= n ? 1 : 0)), look));
     else out.push(row(g(num) + part(0), look));
   }
   while (out.length < rows) out.push(row(gutter ? '<i class="tilde">~</i>' : ''));
@@ -3559,10 +3843,13 @@ const SCREENS = {
 };
 const TMUX_KEYS = ['C-b C-b    Send the prefix key', 'C-b C-o    Rotate through the panes', 'C-b Space  Select next layout', 'C-b !      Break pane to a new window', 'C-b "      Split window vertically', 'C-b #      List all paste buffers', 'C-b $      Rename current session', 'C-b %      Split window horizontally', 'C-b &      Kill current window', "C-b '      Prompt for window index to select", 'C-b (      Switch to previous client', 'C-b )      Switch to next client'];
 const MENUS = { '<': ['Swap Left  (l)', 'Swap Right (r)', 'Kill       (X)', 'Respawn    (R)', 'Mark       (m)', 'Rename     (n)', 'New After  (w)', 'New At End (W)'], '>': ['Horizontal Split (h)', 'Vertical Split   (v)', 'Swap Up          (u)', 'Swap Down        (d)', 'Kill             (X)', 'Respawn          (R)', 'Mark             (m)', 'Zoom             (z)'] };
-function viewShell(lines) { return '<div class="sh"></div>' + lines.map((l, i) => row(esc(l) + (i === lines.length - 1 ? CURSOR : ''))).join(''); }
+function viewShell(lines) { return '<div class="sh"></div>' + lines.map((l, i) => soft(esc(l) + (i === lines.length - 1 ? CURSOR : ''))).join(''); }
 function paneText(t, id, active) {
   const p = t.p[id], cur = active ? CURSOR : '';
-  if (p.prog === 'zsh') { const s = '$ ' + p.in, at = s.length - p.back; return row(p.back && active ? esc(s.slice(0, at)) + '<span class="cur">' + esc(s[at]) + '</span>' + esc(s.slice(at + 1)) : esc(s) + cur); }
+  if (p.prog === 'zsh') {
+    const s = '$ ' + p.in, at = s.length - p.back, old = [...(SCREENS[p.was] || []), ...p.out].slice(-11);
+    return old.map(l => soft(esc(l))).join('') + soft(p.back && active ? esc(s.slice(0, at)) + '<span class="cur">' + esc(s[at]) + '</span>' + esc(s.slice(at + 1)) : esc(s) + cur);
+  }
   if (p.prog === 'tail' && t.log && !t.cur.cur.root.k) return t.log.slice(-10).map(l => row(esc(l))).join('') + row('$ ' + cur);
   const L = SCREENS[p.prog]; return L.map((l, i) => row(esc(l) + (i === (p.prog === 'vim' ? 2 : L.length - 1) ? cur : ''), 'c-' + p.prog)).join('');
 }
@@ -3572,12 +3859,12 @@ function viewTmux(t, other) {
   const mode = u && ['copy', 'clock', 'keys', 'buffers'].includes(u.t);
   let area = ids.filter(id => R[id]).map(id => {
     const on = id === w.a; let html = paneText(t, id, on && !u);
-    if (on && u && u.t === 'copy') { const v = u.v, h = v.lines.length - v.height; html = textRows(v, v.height, null, '', false).join('') + '<span class="pos">[' + (h - v.top) + '/' + h + ']</span>'; }
+    if (on && u && u.t === 'copy') { const v = u.v; v.region = u.from; const h = v.lines.length - v.height; html = textRows(v, v.height, null, '', false).join('') + '<span class="pos">[' + (h - v.top) + '/' + h + ']</span>'; }
     if (on && u && u.t === 'clock') html = '<div class="big clock">12:06</div>';
     if (on && u && u.t === 'keys') html = TMUX_KEYS.map(l => row(esc(l))).join('');
     if (on && u && u.t === 'buffers') html = t.bufs.map((b, i) => row(esc('buffer' + (t.bufs.length - 1 - i) + ': ' + b.length + ' bytes: "' + b + '"'))).join('');
     if (u && u.t === 'numbers') html += '<div class="big num">' + ids.indexOf(id) + '</div>';
-    return box(R[id], 'pane' + (on ? ' on' : '') + (ids.length === 1 || w.z ? ' alone' : '') + (on && mode ? ' mode' : '') + (t.sync ? ' sync' : '') + (t.marked === id ? ' marked' : ''), html);
+    return box(R[id], 'pane' + (on ? ' on' : '') + (ids.length === 1 || w.z ? ' alone' : '') + (on && mode ? ' mode' : '') + (t.sync ? ' sync' : '') + (t.marked === id ? ' marked' : '') + (t.p[id].prog === 'zsh' && !(on && mode) ? ' flow' : ''), '<div class="scr">' + html + '</div>');
   }).join('');
   const flags = q => (q === s.cur ? '*' : q === s.last[0] ? '-' : '') + (t.marked !== undefined && t.marked !== null && Tree.ids(q.root).includes(t.marked) ? 'M' : '') + (q.z ? 'Z' : '') || ' ';
   const pickRow = (sel, text, i) => row(esc('(' + i + ') ' + text), sel ? 'picked' : '');
@@ -3614,7 +3901,14 @@ const FACTS = {
   bufs: m => [['buffers', m.bufs.map(b => b.n + ' ' + b.name + (b.n === m.win.b ? ' ◂' : '')).join('   ')]],
   sessions: t => [['sessions', t.names().map(n => n + (t.cur && t.cur.name === n ? ' ◂' : '')).join('   ') || 'none']],
   buf: t => t.bufs.length ? t.bufs.map((b, i) => ['buffer ' + (t.bufs.length - 1 - i), b]) : [['buffers', 'none']],
-  size: t => { const w = t.cur.cur, r = Tree.rects(w.root)[w.a]; return [['size of the pane', Math.round(r.w * COLS) + ' × ' + Math.round(r.h * ROWS)]]; },
+  size: m => { // columns × rows
+    const w = m instanceof VimWin ? m.tab : m.cur.cur, r = Tree.rects(w.root)[w.a], [c, l] = m instanceof VimWin ? [80, 22] : [COLS, ROWS];
+    return [['size of the ' + (m instanceof VimWin ? 'window' : 'pane'), Math.round(r.w * c) + ' columns × ' + Math.round(r.h * l) + ' lines']];
+  },
+  disk: m => [['files', m.disk.join('   ')]],
+  opts: v => [['options', ['tabstop', 'shiftwidth', 'softtabstop'].map(k => k + '=' + v.opt[k]).join('   ') + '   ' + (v.opt.expandtab ? 'expandtab' : 'noexpandtab')]],
+  history: t => [['history of the pane', t.p[t.cur.cur.a].hist + ' lines']],
+  clients: t => t.names().map(n => ['session ' + n, [t.others[n] && 'open in another terminal', t.cur && t.cur.name === n && 'open here'].filter(Boolean).join(', ') || 'in the background']),
   sync: t => [['synchronize-panes', t.sync ? 'on' : 'off']], mouse: t => [['mouse', t.mouse ? 'on' : 'off']],
 };
 function facts(m, kind) {
@@ -3660,7 +3954,7 @@ function isBlind(card) {
 }
 
 /* ---------- one round ---------- */
-let round = null, now = null, live = [], typed = 0, misses = 0, blind = false, shown = false, deaf = 0;
+let round = null, now = null, live = [], typed = 0, misses = 0, blind = false, shown = false, deaf = 0, notice = '';
 const open = () => !blind || shown;
 function restart() { now = round.build(); live = open() ? [round.keys] : round.accept; typed = 0; }
 function next() {
@@ -3671,15 +3965,21 @@ function next() {
   last = card.id; blind = isBlind(card); restart();
   $('app').textContent = card.app; $('text').innerHTML = esc(r.text).replace(/`(.+?)`(?!`)/g, '<code>$1</code>');
   $('want').innerHTML = view(r.goal, now, 'want'); $('want').classList.add(card.model === 'edit' ? 'vim' : card.model);
-  const before = facts(now, r.facts).map(String); $('wantFacts').innerHTML = factRows(facts(r.goal, r.facts), before);
-  say(hint(r));
+  $('wantFacts').innerHTML = factRows(facts(r.goal, r.facts), facts(now, r.facts));
+  say(notice || hint(r)); notice = ''; swallowed = 0;
   draw();
 }
-const factRows = (list, before) => list.map(f => '<div>' + esc(f[0]) + '  <b' + (before && !before.includes(String(f)) ? ' class="new"' : '') + '>' + esc(f[1]) + '</b></div>').join('');
+// label and value; the parts of the value that are not in the current state are marked
+const factRows = (list, before) => list.map(([label, value]) => {
+  const old = before && before.filter(f => f[0] === label).flatMap(f => f[1].split('   '));
+  return '<div>' + esc(label) + '  <b>' + value.split('   ').map(p => old && !old.includes(p) ? '<span class="new">' + esc(p) + '</span>' : esc(p)).join('   ') + '</b></div>';
+}).join('');
 // what the real terminal needs for some keys to work
 function hint(r) {
   if (!S.all) return 'Press the keys shown above. One wrong key starts the task again.';
-  if (r.keys.some(k => k.startsWith('<M-')) && open()) return MAC ? 'In a real terminal, Option must be set to work as Meta (Esc+).' : '';
+  if (MAC && open() && r.keys.some(k => RESERVED.test(k))) return 'If nothing happens, macOS keeps this key for itself. Press × to skip it.';
+  if (MAC && open() && r.keys.some(k => k.startsWith('<M-'))) return 'In a real terminal, Option must be set to work as Meta (Esc+).';
+  if (r.card.emacs) return '';
   return /^copy/.test(r.card.id) ? 'These are the vi keys of copy mode: <code>set -g mode-keys vi</code>' : '';
 }
 function draw() {
@@ -3746,6 +4046,7 @@ function readKey(e) {
   if (k === 'Dead') return DEAD[e.code] ? [...DEAD[e.code]].sort((a, b) => ('"~^'.includes(b) === e.shiftKey) - ('"~^'.includes(a) === e.shiftKey)) : null;
   if (!name && k.length > 1) return null;
   if (e.ctrlKey && !e.altKey) {
+    if (/^Arrow/.test(k) || k === ' ') return ['<C-' + (k === ' ' ? 'Space' : k.slice(5)) + '>'];
     if (name) return k === 'Tab' ? null : [name];
     const c = /[\x21-\x7e]/.test(k) ? k.toLowerCase() : phys; if (!c) return null;
     return [c === '[' ? '<Esc>' : c === '6' ? '<C-^>' : '<C-' + c + '>'];
@@ -3753,7 +4054,23 @@ function readKey(e) {
   if (e.altKey && !e.ctrlKey) return name ? ['<M-' + name.slice(1)] : phys ? [k, '<M-' + phys + '>'] : [k]; // Option also types characters like [ or @ on some keyboards
   return [name || k];
 }
+// Mission Control and the input source switch take Ctrl-arrows and Ctrl-Space, the page only sees Ctrl going down and up again
+const RESERVED = /^<C-(Left|Right|Up|Down|Space)>$/;
+let ctrlOnly = false, swallowed = 0;
+function lostKey(n) {
+  if (!MAC || !ctrlOnly || !round || $('sheet').open || !live.some(q => RESERVED.test(q[typed] || ''))) return;
+  swallowed += n; if (swallowed < 2) return say('Nothing arrived. Try once more: Ctrl together with the other key.', true);
+  const k = live.map(q => q[typed]).find(q => RESERVED.test(q)), space = k === '<C-Space>', same = CARDS.filter(c => space ? c.keys.includes('<C-Space>') : /<C-(Left|Right|Up|Down)>/.test(c.keys)).map(c => c.id);
+  S.hidden = [...new Set([...S.hidden, ...same])]; save(); drawHidden();
+  notice = 'macOS keeps <kbd>' + esc(keyName(k)) + '</kbd> for itself, so I hid the commands that need ' + (space ? 'it' : 'Ctrl with an arrow') + '. You can free it in System Settings, Keyboard, Keyboard Shortcuts, ' + (space ? 'Input Sources' : 'Mission Control') + '.';
+  next();
+}
+addEventListener('keydown', e => { ctrlOnly = e.key === 'Control'; }, true);
+addEventListener('keyup', e => { if (e.key === 'Control') lostKey(1); ctrlOnly = false; }, true);
+addEventListener('blur', () => { lostKey(2); ctrlOnly = false; }); // the desktop changed
+
 addEventListener('keydown', e => {
+  if ($('sheet').open) return; // the list is open, the game waits
   const el = document.activeElement, control = el && el !== document.body && el.matches('button,input,summary');
   if (control) { // the keys of a focused button or slider belong to it, any other key goes back to the game
     if (/^(Tab|Enter| |Arrow\w+|Home|End|PageUp|PageDown|Shift)$/.test(e.key)) return;
@@ -3761,24 +4078,77 @@ addEventListener('keydown', e => {
   }
   press(e);
 });
-addEventListener('click', e => { const b = e.target.closest('button,input,summary'); if (b && e.detail) b.blur(); }); // after a mouse click the keyboard belongs to the game
+addEventListener('click', e => { const b = e.target.closest('button,input,summary'); if (b && e.detail && !$('sheet').open) b.blur(); }); // after a mouse click the keyboard belongs to the game
 
 /* ---------- controls ---------- */
 $('keys').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b || !round || performance.now() < deaf) return;
   if (b.dataset.do === 'show') { shown = true; restart(); draw(); return; }
-  S.hidden.push(round.card.id); save(); drawHidden(); next();
+  hide(round.card.id, true); next();
 });
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('[data-id]'); if (!b) return;
-  S.hidden = S.hidden.filter(id => id !== b.dataset.id); save(); drawHidden(); if (!round) next();
+  hide(b.dataset.id, false); if (!round) next();
 });
-const EXAMPLE = { c: 'x', w: 'word', n: '3', m: '4', a: 'a', b: 'b', old: 'old', new: 'new', s: 'name', f: 'file', p: '' };
+function hide(id, on) { S.hidden = S.hidden.filter(x => x !== id); if (on) S.hidden.push(id); save(); drawHidden(); }
+const EXAMPLE = { c: 'x', w: 'text', n: '3', m: '4', a: 'a', b: 'b', old: 'old', new: 'new', s: 'dev', f: 'file', p: '' };
+const example = (text, c) => fill(text, { ...EXAMPLE, ...c.eg });
+const exampleText = c => example(c.name || c.text, c).replace(/`(.+?)`(?!`)/g, '$1');
+const exampleKeys = c => keyText(parseKeys(example(c.keys, c)));
 function drawHidden() {
   const list = S.hidden.map(id => CARDS.find(c => c.id === id)).filter(Boolean); $('gone').hidden = !list.length;
   $('goneTitle').textContent = 'Hidden commands (' + list.length + ')';
-  $('chips').innerHTML = list.map(c => '<button class="chip" data-id="' + esc(c.id) + '" title="Show this command again"><kbd>' + esc(keyText(parseKeys(fill(c.keys, { ...EXAMPLE, ...c.eg })))) + '</kbd>' + esc(fill(c.name || c.text, { ...EXAMPLE, ...c.eg }).replace(/`(.+?)`(?!`)/g, '$1')) + '</button>').join('');
+  $('chips').innerHTML = list.map(c => '<button class="chip" data-id="' + esc(c.id) + '" title="Show this command again"><kbd>' + esc(exampleKeys(c)) + '</kbd>' + esc(exampleText(c)) + '</button>').join('');
 }
+
+/* ---------- the list of all the shortcuts ---------- */
+const listKeys = c => /^([:\/?]|tmux|<C-b>:.)/.test(c.keys) ? exampleKeys(c).replace(/ Enter$/, '') : exampleKeys(c); // Enter after a typed command goes without saying
+// for the search: Ctrl and Alt become one sign, so that c does not find every Ctrl; Ctrl+w, Prefix + d and Option-1 are understood
+const plain = t => t.replace(/\bprefix\b/gi, 'Ctrl-b').replace(/\bctrl\s*[-+]\s*(?=\S)/gi, '⌃').replace(/\b(?:alt|option)\s*[-+]\s*(?=\S)/gi, '⌥').replace(/\s+\+\s+/g, ' ').trim();
+function drawSheet() {
+  let html = '';
+  for (const app of ['vim', 'tmux']) {
+    html += '<section data-app="' + app + '"><h3>' + (app === 'vim' ? 'Vim' : 'tmux') + '</h3><div class="cols">';
+    SECTIONS.forEach((s, i) => {
+      if (s[0] !== app) return;
+      html += '<div class="group" data-title="' + esc(s[1].toLowerCase()) + '"><h4>' + esc(s[1]) + '</h4>' + inSection(i).map(c => {
+        const keys = listKeys(c), off = S.hidden.includes(c.id), text = exampleText(c).replace(/^(?:From the shell|Copy mode|Insert mode): (.)/, (m, a) => a.toUpperCase()); // the title says it already
+        return '<div class="line' + (off ? ' off' : '') + (keys.length > 16 ? ' long' : '') + '" data-id="' + esc(c.id) + '" data-keys="' + esc(plain(keys)) + '" data-text="' + esc((plain(keys) + ' ' + keys + ' ' + text).toLowerCase()) + '"><kbd>' + esc(keys) + '</kbd><span>' + esc(text) + '</span>' + toggle(off) + '</div>';
+      }).join('') + '</div>';
+    });
+    html += '</div></section>';
+  }
+  $('sheetBody').innerHTML = html + '<p class="none" hidden>Nothing found.</p>'; $('sheetTitle').textContent = 'All shortcuts (' + CARDS.length + ')';
+}
+const toggle = off => off ? '<button class="link">show again</button>' : '<button class="x" title="Never show this command in the game" aria-label="Never show this command in the game">×</button>';
+function filterSheet() {
+  const lines = [...$('sheetBody').querySelectorAll('.line')];
+  const search = q => {
+    const low = q.toLowerCase(), words = low.split(/\s+/), keys = l => l.dataset.keys, text = l => words.every(w => l.dataset.text.includes(w)), title = l => words.every(w => l.parentNode.dataset.title.includes(w));
+    const looksLikeKeys = /[⌃⌥]|[^A-Za-z0-9 ]|^\S{1,2}$|^tmux /.test(q); // then the keys count first, not every text with that letter
+    return (looksLikeKeys ? [l => keys(l).startsWith(q), l => keys(l).toLowerCase().startsWith(low), l => (' ' + keys(l).toLowerCase()).includes(' ' + low), text, title] : [text, title]).map(f => lines.filter(f)).find(a => a.length) || [];
+  };
+  const q = plain($('find').value); let found = q ? search(q) : lines;
+  if (!found.length && /\d/.test(q)) found = search(q.replace(/\d+/g, EXAMPLE.n)); // 5yy and 42G are listed with another number
+  for (const l of lines) l.hidden = !found.includes(l);
+  for (const g of $('sheetBody').querySelectorAll('.group, section')) g.hidden = !g.querySelector('.line:not([hidden])');
+  $('sheetBody').querySelector('.none').hidden = !!found.length; $('sheetBody').scrollTop = 0;
+}
+$('sheetOpen').addEventListener('click', () => { drawSheet(); $('find').value = ''; $('sheet').showModal(); $('find').focus(); });
+$('sheetClose').addEventListener('click', () => $('sheet').close());
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); }); // outside the list
+$('sheet').addEventListener('close', () => { document.activeElement.blur(); if (!round || S.hidden.includes(round.card.id)) next(); });
+$('find').addEventListener('input', filterSheet);
+document.querySelector('.sheetTop').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  if ($('find').value) { $('find').value = ''; filterSheet(); }
+  $('sheetBody').querySelector('[data-app=' + b.dataset.go + ']').scrollIntoView();
+});
+$('sheetBody').addEventListener('click', e => {
+  const l = e.target.closest('button') && e.target.closest('.line'); if (!l) return;
+  const off = !l.classList.contains('off'); hide(l.dataset.id, off); l.classList.toggle('off', off); e.target.closest('button').outerHTML = toggle(off); l.querySelector('button').focus();
+});
+
 $('blind').value = S.blind; $('blindOut').textContent = S.blind + '%';
 $('blind').addEventListener('input', () => {
   S.blind = +$('blind').value; $('blindOut').textContent = S.blind + '%'; save();
