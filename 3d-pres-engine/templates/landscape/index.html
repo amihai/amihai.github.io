@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Garden pavilion</title>
+  <meta name="description" content="A presentation in a 3D world: a stone terrace, a pool and a garden.">
+  <meta name="theme-color" content="#f4f0e7">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f4f0e7'/%3E%3Cpath d='M5 13h22M8 13v11M24 13v11M4 24h24' stroke='%23a8622c' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../engine/fonts/fonts.css">
+  <link rel="stylesheet" href="../../engine/core/deck.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../engine/vendor/three/three.module.js",
+        "three/addons/": "../../engine/vendor/three/addons/",
+        "@engine": "../../engine/index.js",
+        "@engine/": "../../engine/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <noscript>This presentation needs JavaScript and WebGL2.</noscript>
+  <script>if (location.protocol === 'file:') document.body.innerHTML = '<p style="font:16px/1.5 system-ui;padding:12vh 10vw">Open this presentation through a web server, not as a file: run <code>python3 -m http.server</code> in its folder and visit http://localhost:8000</p>';</script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
