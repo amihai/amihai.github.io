@@ -59,6 +59,13 @@ h1 .app{flex:none;font:600 15px/1 var(--mono);color:var(--dim)}
 .cap.text{padding:7px 14px 8px;color:var(--fg);white-space:break-spaces;overflow-wrap:anywhere;line-height:1.35}
 .cap.text b{font-weight:500;color:var(--go)}
 .cap.text u{color:var(--key);text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-skip-ink:none}
+/* in which shell the command works */
+.works{display:inline-block;vertical-align:.12em;margin-left:4px;padding:2px 9px 3px;border:1px solid #4d6a94;border-radius:99px;background:#1a2434;color:#9cc3f5;font:600 14px/1.3 var(--ui);white-space:nowrap}
+.works.both{border-color:var(--edge);background:none;color:var(--dim)}
+.line .works{margin:0;padding:0 7px 1px;font-size:12px;color:#9cc3f5}
+.line .works.both{color:var(--dim)}
+.given{font:500 clamp(17px,1.4vw,25px)/1.35 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+.keys.long .cap,.keys.long .given{font-size:clamp(16px,1.36vw,24px)}
 .cap.blank{min-width:84px;border-style:dashed}
 .x{width:38px;height:38px;margin-left:6px;padding:0;border:0;border-radius:50%;background:none;color:var(--dim);font-size:24px;line-height:1}
 .x:hover{background:#33202a;color:var(--bad)}
@@ -2957,10 +2964,10 @@ function posixRe(p, extended, flags) {
 }
 class Unknown extends Error {} // something this page does not simulate: not a mistake of the player
 class Need extends Error {} // an option without its value
-class Syntax extends Error {} // the shell does not understand the line
+class Stop extends Error {} // the shell refuses the line, the message is what it prints
 const given = (v, option) => { if (v === undefined) throw new Need(option); return v; };
 // commands that exist in Ubuntu but not on this page; any other name is a typing mistake
-const REAL = /^(alias|apt|apt-get|at|basename|bash|bat|bc|bg|bzip2|cal|chattr|chsh|cksum|cmp|column|comm|crontab|curl|date|dd|declare|diff|dig|dirname|disown|dmesg|docker|dos2unix|dpkg|ed|emacs|env|expand|export|expr|fallocate|fd|fdisk|fg|file|finger|fmt|fold|free|fuser|fzf|gcc|git|gunzip|gzip|hexdump|host|hostname|htop|ifconfig|info|install|iostat|ip|jobs|join|journalctl|jq|killall5|last|less|let|ln|locate|lsblk|lscpu|lsof|lsusb|make|man|md5sum|mkfifo|mkfs|mktemp|more|mount|nano|nc|netstat|nice|nl|node|nohup|nslookup|nproc|npm|od|parallel|paste|perl|ping|pip|pr|pv|python|python3|readlink|realpath|reboot|renice|rev|rg|rsync|scp|screen|sdiff|seq|service|set|sftp|sh|sha1sum|sha256sum|shred|shuf|shutdown|sleep|snap|source|split|ss|ssh|ssh-keygen|stat|strace|strings|stty|sum|sync|systemctl|tac|test|time|timeout|tmux|top|tput|traceroute|tree|truncate|tty|type|uname|unset|unzip|updatedb|uptime|vi|vigr|vim|vipw|visudo|vmstat|w|wall|watch|wget|whereis|which|who|xxd|xz|yes|zcat|zgrep|zip|zless|zsh)$/;
+const REAL = /^(alias|apt|apt-get|at|basename|bash|bat|bc|bg|bzip2|cal|chattr|chsh|cksum|cmp|column|comm|crontab|curl|date|dd|declare|diff|dig|dirname|disown|dmesg|docker|dos2unix|dpkg|ed|emacs|env|expand|expr|fallocate|fd|fdisk|fg|file|finger|fmt|fold|free|fuser|fzf|gcc|git|gunzip|gzip|hexdump|host|hostname|htop|ifconfig|info|install|iostat|ip|jobs|join|journalctl|jq|killall5|last|less|let|ln|locate|lsblk|lscpu|lsof|lsusb|make|man|md5sum|mkfifo|mkfs|mktemp|more|mount|nano|nc|netstat|nice|nl|node|nohup|nslookup|nproc|npm|od|parallel|paste|perl|ping|pip|pr|pv|python|python3|readlink|realpath|reboot|renice|rev|rg|rsync|scp|screen|sdiff|service|set|sftp|sh|sha1sum|sha256sum|shred|shuf|shutdown|sleep|snap|source|split|ss|ssh|ssh-keygen|stat|strace|strings|stty|sum|sync|systemctl|tac|test|time|timeout|tmux|top|tput|traceroute|tree|truncate|tty|type|uname|unset|unzip|updatedb|uptime|vi|vigr|vim|vipw|visudo|vmstat|w|wall|watch|wget|whereis|which|who|xxd|xz|yes|while|until|if|case|select|function|zcat|zgrep|zip|zless|zsh)$/;
 // options of a command: letters that take a value are in valued, long ones as { name: letter }; words after -- or without - are the rest
 function options(args, valued = '', long = {}) {
   const f = {}, rest = []; let ended = false;
@@ -3015,7 +3022,7 @@ class Linux {
   groupsOf(n) { const u = this.account(n); return u ? [...new Set([(this.groups.find(g => g.gid === u.gid) || {}).name, ...this.groups.filter(g => g.members.includes(n)).map(g => g.name)])].filter(Boolean) : []; }
 
   /* ---------- the command line ---------- */
-  prompt() { const h = (this.account(this.user) || { home: '/root' }).home, w = this.cwd === h ? '~' : this.cwd.startsWith(h + '/') ? '~' + this.cwd.slice(h.length) : this.cwd; return [this.user + '@' + this.host, w, this.user === 'root' ? '#' : '$']; }
+  prompt() { const h = (this.account(this.user) || { home: '/root' }).home, w = this.cwd === h ? '~' : this.cwd.startsWith(h + '/') ? '~' + this.cwd.slice(h.length) : this.cwd; return [this.user + '@' + this.host, w, this.user === 'root' ? '#' : this.zsh ? '%' : '$']; }
   typing() { return !this.ask; }
   atShell() { return !this.ask && !this.seek; }
   feedAll(keys) { for (const k of keys) { this.feed(k); if (this.failed) return false; } return true; }
@@ -3070,10 +3077,10 @@ class Linux {
     const all = (this.part + text).split('\n'); this.part = all.pop(); all.forEach((t, i) => this.lines.push({ k: 'out', t, seg: seg && seg[i] }));
   }
   _enter() {
-    let line = this.in; this._show(this._echo(line)); this.in = ''; this.pos = 0; this.up = undefined;
+    let line = this.in; this.steps = 3000; this._show(this._echo(line)); this.in = ''; this.pos = 0; this.up = undefined;
     if (/!!|!\$/.test(line)) { const last = this.hist[this.hist.length - 1]; if (!last) return this._fail(); line = line.replace(/!!/g, last).replace(/!\$/g, last.split(' ').pop()); this.lines.push({ k: 'echo', t: line }); }
     if (!line.trim()) return; this.hist.push(line);
-    try { this.exec(line); } catch (e) { if (e instanceof Syntax) { this._print('bash: syntax error near unexpected token `' + e.message + "'\n"); return; } this.unknown = e instanceof Unknown ? e.message : 'this command'; this.failed = true; if (!(e instanceof Unknown)) this.crash = e; }
+    try { this.exec(line); } catch (e) { if (e instanceof Stop) { this._print(e.message + '\n'); return; } this.unknown = e instanceof Unknown ? e.message : 'this command'; this.failed = true; if (!(e instanceof Unknown)) this.crash = e; }
   }
 
   /* ---------- words, quotes, variables, pipes ---------- */
@@ -3083,13 +3090,20 @@ class Linux {
     const word = () => { if (cur) { words.push(...this._expand(cur)); cur = null; } }, piece = (s, q) => { cur = cur || []; if (s !== '' || q) cur.push({ s, q }); };
     const variable = q => { // after a $
       if (line[i] === '(') { let d = 1, j = i + 1; while (j < line.length && d) { if (line[j] === '(') d++; if (line[j] === ')') d--; j++; } if (d) throw new Unknown('a missing )'); const out = this.exec(line.slice(i + 1, j - 1), true).replace(/\n+$/, ''); i = j; if (q) piece(out, true); else out.split(/\s+/).filter(Boolean).forEach((s, n) => { if (n) word(); piece(s, true); }); return; }
-      const m = /^(?:(\w+)|\{(\w+)\})/.exec(line.slice(i)); if (!m) return piece('$', true); i += m[0].length; piece(this.vars[m[1] || m[2]] || '', q);
+      const m = /^(?:(\w+)|\{(\w+)\})/.exec(line.slice(i)); if (!m) return piece('$', true); i += m[0].length; const v = this.vars[m[1] || m[2]] || '';
+      if (q || this.zsh) { if (v || q) piece(v, true); } else v.split(/\s+/).forEach((s, n) => { if (n) word(); if (s) piece(s); });
     };
     const pipeline = () => { word(); if (words.length || redir.length) cmds.push({ w: words.splice(0), r: redir }); redir = []; };
     const run = () => { pipeline(); if (!cmds.length) return; const r = this._pipe(cmds.splice(0), quiet); ok = r.ok; shown += r.out; };
     let skip = false, open = ''; // open: a pipe or && that still needs a command after it
-    const next = t => { if (!cur && !words.length && !redir.length) throw new Syntax(t); };
+    const fresh = () => !cur && !words.length && !redir.length, next = t => { if (fresh()) throw this._bad(t); };
     while (i < line.length) {
+      if (fresh() && /^for(\s|$)/.test(line.slice(i))) { // a loop: printed as it runs, or collected for the | or > after it
+        const l = this._loop(line, i), on = /^\s*(\|(?!\|)|[12]?>|&>)/.test(line.slice(l.end)); i = l.end; open = ''; let out = '', fine = true;
+        for (const w of this._list(l.list)) { this.vars[l.name] = w; out += this.exec(l.body, quiet || on); fine = this.last; }
+        if (on) words.push('\u0002', out); else { shown += out; ok = fine; while (line[i] === ' ') i++; const and = line.startsWith('&&', i); if (line[i] === ';') i++; else if (and || line.startsWith('||', i)) { if (ok !== and) { skip = true; break; } open = and ? '&&' : '||'; i += 2; } else if (i < line.length) throw this._bad(line.slice(i).split(/[\s;|&]/)[0] || line[i]); }
+        continue;
+      }
       const c = line[i]; if (!/\s/.test(c)) { if (!/[|&;]/.test(c)) open = ''; }
       if (/\s/.test(c)) { word(); i++; }
       else if (c === "'") { const j = line.indexOf("'", i + 1); if (j < 0) throw new Unknown("a missing '"); piece(line.slice(i + 1, j), true); i = j + 1; }
@@ -3103,33 +3117,80 @@ class Linux {
         word(); const op = /^(?:&>|[12]?>>?|<)/.exec(line.slice(i))[0]; i += op.length; if (line.startsWith('&1', i)) { redir.push({ op: '2>&1' }); i += 2; continue; }
         while (line[i] === ' ') i++; const n = words.length; const stop = () => i >= line.length || /[\s|;]/.test(line[i]);
         while (!stop()) { if (line[i] === '"') { i++; piece('', true); while (line[i] !== '"') { if (i >= line.length) throw new Unknown('a missing "'); if (line[i] === '$') { i++; variable(true); } else piece(line[i++], true); } i++; } else if (line[i] === "'") { const j = line.indexOf("'", i + 1); if (j < 0) throw new Unknown("a missing '"); piece(line.slice(i + 1, j), true); i = j + 1; } else if (line[i] === '$') { i++; variable(false); } else piece(line[i++]); }
-        word(); if (words.length === n) throw new Syntax(line[i] || 'newline'); redir.push({ op, to: words.splice(n)[0] });
+        word(); if (words.length === n) throw this._bad(line[i] || 'newline'); redir.push({ op, to: words.splice(n)[0] });
       }
       else if (c === '&') throw new Unknown('&');
       else { piece(c); i++; }
     }
-    if (open) throw new Unknown('a missing command after ' + open); if (!skip) run(); return shown;
+    if (open) throw new Unknown('a missing command after ' + open); if (!skip) run(); this.last = ok; return shown;
   }
+  _bad(token) { return new Stop(this.zsh ? 'zsh: parse error near `' + (token === 'newline' ? '\\n' : token) + "'" : 'bash: syntax error near unexpected token `' + token + "'"); }
+  // one word: {1..10} and {a,b}, ~, then the files that match *; quoted characters are moved out of the way
   _expand(parts) {
-    let s = parts.map(p => p.s).join(''); if (!parts[0]) return [''];
-    if (!parts[0].q && /^~(\/|$)/.test(parts[0].s + (parts[1] ? parts[1].s : ''))) { s = this.vars.HOME + s.slice(1); parts = [{ s: this.vars.HOME, q: true }, ...parts.slice(1)]; }
-    if (parts.some(p => !p.q && /[*?[]/.test(p.s))) { const g = parts.map(p => p.q ? p.s.replace(/[*?[\\]/g, '\\$&') : p.s).join(''), f = this.glob(g); return f.length === 1 && f[0] === g ? [s] : f; }
+    const hide = s => s.replace(/[^]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xE000)), show = s => s.replace(/[\uE000-\uF8FF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xE000));
+    return this._braces(parts.map(p => p.q ? hide(p.s) : p.s).join('')).filter(w => w || this.zsh || parts.some(p => p.q)).flatMap(w => {
+      if (/^~(\/|$)/.test(w)) w = hide(this.vars.HOME) + w.slice(1); if (!/[*?[]/.test(w)) return [show(w)];
+      const g = w.replace(/[\uE000-\uF8FF]/g, c => /[*?[\\]/.test(show(c)) ? '\\' + show(c) : show(c)), f = this.glob(g); if (f.length !== 1 || f[0] !== g) return f;
+      if (this.zsh) throw new Stop('zsh: no matches found: ' + show(w)); return [show(w)];
+    });
+  }
+  _braces(s) {
+    for (let i = s.indexOf('{'); i >= 0; i = s.indexOf('{', i + 1)) {
+      const opts = []; let d = 1, j = i + 1, from = j; for (; j < s.length && d; j++) { if (s[j] === '{') d++; else if (s[j] === '}') d--; if ((s[j] === ',' && d === 1) || !d) { opts.push(s.slice(from, j)); from = j + 1; } }
+      if (d) continue; let r = /^(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?$|^([A-Za-z])\.\.([A-Za-z])$/.exec(opts[0]);
+      if (opts.length === 1 && !r) continue;
+      if (opts.length === 1) {
+        const n = r[4] ? [r[4], r[5]].map(c => c.charCodeAt(0)) : [+r[1], +r[2]], step = Math.abs(+r[3] || 1), wide = !r[4] && [r[1], r[2]].some(t => /^-?0\d/.test(t)) ? Math.max(r[1].length, r[2].length) : 0; if (Math.abs(n[1] - n[0]) / step > 1000) throw new Unknown('so many numbers');
+        opts.length = 0; for (let k = n[0]; n[0] <= n[1] ? k <= n[1] : k >= n[1]; k += n[0] <= n[1] ? step : -step) opts.push(r[4] ? String.fromCharCode(k) : String(k).padStart(wide, '0'));
+      }
+      return opts.flatMap(o => this._braces(s.slice(0, i) + o + s.slice(j)));
+    }
     return [s];
   }
+  // the next ; or the next word at the start of a command, outside quotes and $( )
+  _scan(line, i, stop) {
+    for (let d = 0, start = true; i < line.length; i++) {
+      const c = line[i]; if (c === '\\') { i++; start = false; continue; }
+      if (c === "'" || c === '"') { for (i++; i < line.length && line[i] !== c; i++) if (c === '"' && line[i] === '\\') i++; if (i >= line.length) throw new Unknown('a missing ' + c); start = false; continue; }
+      if (c === '$' && line[i + 1] === '(') { d++; i++; continue; } if (c === '(' && d) d++; if (c === ')' && d) { d--; continue; } if (d) continue;
+      const w = start && /^[a-z]+(?=[\s;]|$)/.exec(line.slice(i)); if (stop(c, w && w[0])) return i; if (w) { i += w[0].length - 1; start = w[0] === 'do'; continue; }
+      if (/[;|&]/.test(c)) start = true; else if (!/\s/.test(c)) start = false;
+    }
+    return -1;
+  }
+  // for name in list; do body; done   and in zsh also   for name in list; command
+  _loop(line, i) {
+    const h = /^for\s+([A-Za-z_]\w*)\s+in(?=[\s;]|$)\s*/.exec(line.slice(i)); if (!h) { if (/^for\s*(\w+\s*(i|in)?\s*)?$/.test(line.slice(i))) throw new Unknown('a missing in and a list'); if (/^for\s*\(\(/.test(line.slice(i))) throw new Unknown('for (( ))'); throw this._bad((line.slice(i).split(/[\s;]+/)[2] || 'newline')); }
+    const from = i + h[0].length, a = this._scan(line, from, c => c === ';'); if (a < 0) throw new Unknown('a missing ; and the command of the loop'); const list = line.slice(from, a), odd = this._scan(list, 0, c => /[<>|&()]/.test(c)); if (odd >= 0) { if (this.zsh && /[()]/.test(list[odd])) throw new Unknown('( )'); throw this._bad(list[odd]); }
+    let b = a + 1; while (line[b] === ' ') b++; if (b >= line.length) throw new Unknown('a missing command of the loop'); const word = line.slice(b).split(/[\s;|&]/)[0];
+    if (word === 'do') {
+      let d = 1; const e = this._scan(line, b + 2, (c, w) => { if (w === 'for' || w === 'while' || w === 'until') d++; return w === 'done' && !--d; }); if (e < 0) throw new Unknown('a missing done');
+      let body = line.slice(b + 2, e).trim(); if (body[0] === ';') { if (!this.zsh) throw this._bad(';'); body = body.slice(1); } if (!body.trim()) throw this._bad('done'); if (!/[;&]\s*$/.test(line.slice(b + 2, e))) throw new Unknown('a missing ; before done');
+      return { name: h[1], list, body, end: e + 4 };
+    }
+    if (word === 'done' || !this.zsh) throw this._bad(word || line[b]);
+    if (word === 'for') { const l = this._loop(line, b); return { name: h[1], list, body: line.slice(b, l.end), end: l.end }; }
+    const e = this._scan(line, b, c => c === ';'); return { name: h[1], list, body: line.slice(b, e < 0 ? line.length : e), end: e < 0 ? line.length : e };
+  }
+  _list(text) { this.caught = []; this.exec('\u0003 ' + text, true); return this.caught; } // the words of a list, after every kind of expansion
+  _says(what, why) { return this.zsh ? 'zsh: ' + why.toLowerCase() + ': ' + what + '\n' : 'bash: ' + what + ': ' + why + '\n'; }
   _pipe(cmds, quiet) {
+    if (this.steps !== undefined && --this.steps < 0) throw new Unknown('so many steps');
+    for (const c of cmds) { const set = []; while (c.w.length && /^[A-Za-z_]\w*=/.test(c.w[0])) { const [n, ...v] = c.w.shift().split('='); set.push([n, v.join('=')]); } if (cmds.length === 1 && !c.w.length) for (const [n, v] of set) this.vars[n] = v; } // name=value
     let input = '', ok = true, out = ''; const all = cmds.map(c => c.w);
     cmds.forEach((c, n) => {
       const last = n === cmds.length - 1, chunks = [], err = c.r.find(r => r.op.startsWith('2>') || r.op === '&>'), to = c.r.find(r => /^1?>>?$/.test(r.op) || r.op === '&>'), from = c.r.find(r => r.op === '<');
       for (const r of c.r) if (r.to !== undefined && r.op !== '<' && r.to !== '/dev/null') { // the shell opens the files first
-        const old = this.look(r.to); if (old.kids) { this._print('bash: ' + r.to + ': Is a directory\n'); ok = false; input = ''; if (last) return; c.w = []; continue; }
-        const no = this.barred(r.to); if (no) { this._print('bash: ' + r.to + ': ' + no + '\n'); ok = false; input = ''; if (last) return; c.w = []; continue; }
+        const old = this.look(r.to); if (old.kids) { this._print(this._says(r.to, 'Is a directory')); ok = false; input = ''; if (last) return; c.w = []; continue; }
+        const no = this.barred(r.to); if (no) { this._print(this._says(r.to, no)); ok = false; input = ''; if (last) return; c.w = []; continue; }
         if (!r.op.endsWith('>>') || typeof old === 'string') { if (typeof old === 'string') this.put(r.to, paper('', { mode: 0o664, user: this.me, group: this.me, age: 0 })); else old.text = ''; }
+        r.at = this.abs(r.to);
       }
       if (!c.w.length) return;
-      if (from) { const f = this.look(from.to); if (typeof f === 'string') { this._print('bash: ' + from.to + ': ' + f + '\n'); ok = false; input = ''; return; } input = this.text(f); }
+      if (from) { const f = this.look(from.to); if (typeof f === 'string' || f.kids) { this._print(f.kids ? c.w[0] + ': (standard input): Is a directory\n' : this._says(from.to, f)); ok = false; input = ''; return; } input = this.text(f); }
       const code = this._command(c.w, input, (t, seg) => chunks.push([1, t, seg]), t => chunks.push([2, t]), { alias: true, tty: last && !to && !quiet, all });
       ok = !code;
-      const put = (r, t) => { if (r.to !== '/dev/null') { const f = this.look(r.to); f.text += t; f.age = 0; } };
+      const put = (r, t) => { if (r.to !== '/dev/null') { const f = this.raw(r.at); if (f && f.text !== undefined) { f.text += t; f.age = 0; } } };
       input = '';
       for (const [fd, t, seg] of chunks) {
         if (fd === 2) { if (err && err.op !== '2>&1') put(err, t); else if (err) input += t; else this._print(t); }
@@ -3144,7 +3205,7 @@ class Linux {
     if (!f) {
       if (REAL.test(name)) throw new Unknown(name);
       const n = /\//.test(name) && this.look(name); if (n && n.text !== undefined && this.may(n, 1)) throw new Unknown('a script'); // only the commands above exist here
-      error(how.by === 'find' ? 'find: ‘' + name + '’: No such file or directory\n' : how.by === 'xargs' ? 'xargs: ' + name + ': No such file or directory\n' : (how.by || 'bash') + ': ' + name + ': ' + (!n ? 'command not found' : typeof n === 'string' ? n : n.kids ? 'Is a directory' : 'Permission denied') + '\n'); return 127;
+      error(how.by === 'find' ? 'find: ‘' + name + '’: No such file or directory\n' : how.by === 'xargs' ? 'xargs: ' + name + ': No such file or directory\n' : (how.by === 'sudo' ? 'sudo: ' + name + ': command not found\n' : this._says(name, !n ? 'command not found' : typeof n === 'string' ? n : n.kids ? 'Is a directory' : 'Permission denied'))); return 127;
     }
     try { return f.call(this, w.slice(1), input, print, error, how) || 0; } catch (e) { if (!(e instanceof Need)) throw e; error(name + ": option requires an argument -- '" + e.message + "'\n" + (name === 'grep' ? 'Usage: grep [OPTION]... PATTERNS [FILE]...\n' : '') + "Try '" + name + " --help' for more information.\n"); return 2; }
   }
@@ -3172,7 +3233,7 @@ function boot(w) {
     const { dir, text = '', pack, ...o } = f; m.put(p, dir ? folder({ mode: 0o775, ...own, ...o }) : paper(text === '' || text.endsWith('\n') || f.open ? text : text + '\n', { mode: 0o664, ...own, ...o })); m.known.push(m.abs(p));
     if (pack) { const tmp = new Linux({ cwd: '/' }); for (const q of pack) tmp.put(q, paper('x\n', { mode: 0o664 })); m.raw(p).pack = Object.entries(tmp.fs.kids); m.raw(p).size = 214; m.raw(p).z = true; }
   }
-  m.procs = (w.procs || []).map(p => ({ ...p })); Object.assign(m.vars, w.vars); m.own = Object.keys(w.vars || {}); m.hist = (w.hist || []).slice(); m.past = m.hist.slice(); m.disk = w.disk || null; m.show = [].concat(w.show || []); m.extra = w.extra || '';
+  m.procs = (w.procs || []).map(p => ({ ...p })); Object.assign(m.vars, w.vars); m.own = Object.keys(w.vars || {}); m.hist = (w.hist || []).slice(); m.past = m.hist.slice(); m.disk = w.disk || null; m.zsh = !!w.zsh; m.show = [].concat(w.show || []); m.extra = w.extra || '';
   if (w.as) { m.su.push(['eu', '/home/eu']); m.user = w.as; m.cwd = w.as === 'root' ? '/root' : '/home/' + w.as; } if (w.cwd) m.cwd = w.cwd;
   return m;
 }
@@ -3377,7 +3438,15 @@ cmd('awk gawk mawk', function (args, input, print, error) {
 });
 
 cmd('cat', function (args, input, print, error) { const o = options(args, '', { number: 'n' }).known('n'), { list, code } = inputs(this, 'cat', o.rest, input, error), t = list.map(l => l[1]).join(''); print(o.f.n ? lineList(t).map((l, i) => String(i + 1).padStart(6) + '\t' + l + '\n').join('') : t); return code; });
-cmd('echo', function (args, input, print) { let nl = true, esc = false; while (/^-[ne]+$/.test(args[0] || '')) { const a = args.shift(); if (a.includes('n')) nl = false; if (a.includes('e')) esc = true; } let t = args.join(' '); if (esc) t = t.replace(/\\n/g, '\n').replace(/\\t/g, '\t'); print(t + (nl ? '\n' : '')); });
+const escapes = t => t.replace(/\\([\\nt])/g, (m, c) => c === 'n' ? '\n' : c === 't' ? '\t' : c);
+cmd('echo', function (args, input, print) { let nl = true, esc = !!this.zsh; while (/^-[neE]+$/.test(args[0] || '')) for (const c of args.shift().slice(1)) if (c === 'n') nl = false; else esc = c === 'e'; const t = args.join(' '); print((esc ? escapes(t) : t) + (nl ? '\n' : '')); });
+cmd('\u0002', function (args, input, print) { print(args[0]); }); cmd('\u0003', function (args) { this.caught = args; }); // what a loop printed, and the words of its list
+cmd('print', function (args, input, print, error) { // only in zsh
+  if (!this.zsh) { error('bash: print: command not found\n'); return 127; } let nl = '\n', sep = ' ', raw = false; while (/^-[nlr]+$/.test(args[0] || '')) { const a = args.shift(); if (a.includes('n')) nl = ''; if (a.includes('l')) sep = '\n'; if (a.includes('r')) raw = true; }
+  const t = args.join(sep); print((raw ? t : escapes(t)) + nl);
+});
+cmd('seq', function (args, input, print, error) { const n = args.map(Number); if (!n.length || n.some(isNaN)) { error(n.length ? 'seq: invalid floating point argument: ‘' + args.find(a => isNaN(+a)) + "’\n" : 'seq: missing operand\n'); return 1; } const [a, step, b] = n.length === 1 ? [1, 1, n[0]] : n.length === 2 ? [n[0], 1, n[1]] : n; if (!step || Math.abs((b - a) / step) > 1000) throw new Unknown('so many numbers'); let t = ''; for (let k = a; step > 0 ? k <= b : k >= b; k += step) t += k + '\n'; print(t); });
+cmd('export', function (args) { for (const a of args) if (a.includes('=')) this.vars[a.split('=')[0]] = a.slice(a.indexOf('=') + 1); });
 cmd('printf', function (args, input, print) { print(sprintf(args[0] || '', args.slice(1))); });
 cmd('head tail', null);
 const ends = tail => function (args, input, print, error) {
@@ -3552,7 +3621,7 @@ cmd('groupdel', dropGroup(false)); cmd('delgroup', dropGroup(true));
 
 /* ---------- files and folders ---------- */
 cmd('pwd', function (args, input, print) { print(this.cwd + '\n'); });
-cmd('cd', function (args, input, print, error) { const p = args[0] || this.vars.HOME, to = p === '-' ? this.old || this.cwd : p, n = this.look(to); if (typeof n === 'string' || !n.kids) { error('bash: cd: ' + p + ': ' + (typeof n === 'string' ? n : 'Not a directory') + '\n'); return 1; } if (!this.may(n, 1)) { error('bash: cd: ' + p + ': Permission denied\n'); return 1; } if (p === '-') print(this.abs(to) + '\n'); this.old = this.cwd; this.cwd = this.abs(to); });
+cmd('cd', function (args, input, print, error) { const p = args[0] || this.vars.HOME, to = p === '-' ? this.old || this.cwd : p, n = this.look(to); const no = typeof n === 'string' ? n : !n.kids ? 'Not a directory' : this.may(n, 1) ? '' : 'Permission denied'; if (no) { error(this.zsh ? 'cd: ' + no.toLowerCase() + ': ' + p + '\n' : 'bash: cd: ' + p + ': ' + no + '\n'); return 1; } if (p === '-') print(this.abs(to) + '\n'); this.old = this.cwd; this.cwd = this.abs(to); });
 cmd('ls', function (args, input, print, error, how) {
   const o = options(args, '', { all: 'a', 'human-readable': 'h', recursive: 'R', directory: 'd' }).known('lahRd1trAF'), files = o.rest.length ? o.rest : ['.'], when = n => { const d = new Date(Date.UTC(2026, 11, 28, 12, 6) - n.age * 864e5), M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()]; return M + ' ' + String(d.getUTCDate()).padStart(2) + ' ' + (n.age > 180 ? ' ' + d.getUTCFullYear() : String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0')); }; let code = 0;
   const bytes = n => n.kids ? 4096 : n.size || this.text(n).length, show = list => { if (!list.length) return; if (o.f.l) { const S = list.map(([, n]) => o.f.h ? human(bytes(n)) : String(bytes(n))), w = k => Math.max(...list.map(([, n]) => String(k(n)).length)), L = [w(n => n.kids ? 2 + Object.values(n.kids).filter(q => q.kids).length : 1), w(n => n.user), w(n => n.group), Math.max(...S.map(s => s.length))]; list.forEach(([k, n], i) => print([modeText(n), String(n.kids ? 2 + Object.values(n.kids).filter(q => q.kids).length : 1).padStart(L[0]), n.user.padEnd(L[1]), n.group.padEnd(L[2]), S[i].padStart(L[3]), when(n), k].join(' ') + '\n')); } else if (how.tty && !o.f[1]) print(list.map(q => q[0]).join('  ') + '\n'); else print(list.map(q => q[0] + '\n').join('')); };
@@ -4292,7 +4361,8 @@ const ALSO = {
 // world: what is on the computer (see boot)   vary: values for the «x», the first one comes half of the times
 // Only the result is checked, so every part of a command must matter in its world: a folder outside the searched one, a file that must not be changed ...
 // must: [pattern, text] when the screen cannot show the difference (kill and kill -9)
-// focus: comes back more often, and two of three new commands are of this kind   tip: a warning, shown under the command   «d» is the word that the path must contain
+// works: the shell in which the shown command works, when it does not work in the other one ('both': the question also has a form for only one of them); checked by shells_real.py
+// focus: comes back more often, and two of three new commands are of this kind (2: the loops and pipelines)   tip: a warning, shown under the command   «d» is the word that the path must contain
 APP = MODEL = 'linux';
 {
 let group = '', extra = false; // the title in the list of all the commands; extra: new ones come only after the main list
@@ -4300,6 +4370,8 @@ const run = (keys, text, world, o = {}) => {
   const { vary, ...rest } = o;
   add(keys + '<CR>', text, { world, group, extra, typed: true, only: true, ...(vary ? { eg: vary[0], vars: () => rnd() < .5 ? { ...vary[0] } : { ...pick(vary.slice(1)) } } : {}), ...rest });
 };
+// a piece of a longer line: the rest is already typed, ▮ is the place of the piece (at the end when it is missing)
+const piece = (line, keys, text, world, o = {}) => { const [before, after = ''] = line.split('▮'); run(keys, text, world, { id: before + '▮' + keys + '▮' + after, given: [before, after], pre: before + after + '<Left>'.repeat(after.length), ...o }); };
 const words_ = (...w) => w.map(x => ({ w: x })), dirs = (...d) => d.map(x => ({ d: x })), F = { focus: true };
 const inText = files => ({ show: 'text', files });
 
@@ -4324,13 +4396,52 @@ run("grep '«w»' *.txt", 'Find `«w»` in all the `.txt` files of this folder',
 run("grep -i 'ERROR' /var/log/*.log", 'Find `ERROR` in all the `.log` files of `/var/log`, capital or small letters', LOGS, { ...F, not: ["grep 'ERROR' /var/log/*.log<CR>"] });
 run("grep '«w»' -r subfolder", 'Find `«w»` in all the files under `subfolder`', ABA, { ...F, vary: words_('ABA', 'ABC') });
 
+/* ---------- long lines: every piece, two pieces together, the whole line ---------- */
+group = 'Pipelines and loops, piece by piece'; extra = false;
+const IMP = inText({ 'tests/run.py': 'import sys\nimport app', 'app.py': 'import sys\nimport os\nprint(os.name)', 'lib/db.py': 'import os\nfrom json import load', 'notes.txt': 'important: call Ana' }), IMPZ = { ...IMP, zsh: true };
+const HZ = { show: 'text', files: { 'git/Hz/agentic-design/plan.py': 'import os\ndef plan(): pass', 'git/Hz/agentic-design/notes.md': 'Import the data first.', 'git/Hz/labs/agentic-design-v2/run.py': 'import json', 'git/Hz/labs/web/main.py': 'import re', 'git/old/agentic-design/x.py': 'import csv' } }, HZT = { ...HZ, show: 'tree' };
+// a loop in two forms: the short one is only for zsh, do ... done works in bash and in zsh. The start of the loop is the same, so it is asked once
+const loop = (name, list, body, world, head, inside, whole, from) => {
+  const H = 'for ' + name + ' in ' + list + ';', long = 'do ' + body.replace(/^print/, 'echo') + '; done', far = list.length > 12 ? 'for ' + name + ' in …;' : H, both = { ...F, works: 'both' };
+  if (from) piece('for ' + name + ' in ▮; ' + long, list, 'Complete the loop: ' + from, world, both);
+  piece('▮ ' + long, H, 'Complete the loop: ' + head, world, both);
+  for (const [B, W, o] of [[body, { ...world, zsh: true }, { ...F, works: 'zsh', tip: 'In bash: <code>' + far + ' ' + long + '</code>' }], [long, world, both]]) {
+    piece(H + ' ', B, 'Complete the loop: ' + inside, W, o); run(H + ' ' + B, 'With a loop: ' + whole, W, { ...o, must: [/\bfor\b/, 'for'] });
+  }
+};
+const G1 = 'grep -rn "import " .', A1 = "awk -F':' '{print $3}'", G3 = 'grep -rl "import " .', HEAD = "find ~/git/Hz -type d", PATH_ = "-path '*/agentic-design*'", SEARCH = 'grep -irn import', FIND = HEAD + ' ' + PATH_;
+run(G1, 'Find the lines with `import` and a space after it, in this folder and below, with line numbers', IMP, F);
+piece(G1 + ' | ', A1, 'Continue the line: keep only field 3, the text after the second `:`', IMP, F);
+piece(G1 + ' | ' + A1 + ' | ', 'sort', 'Continue the line: put the lines in order', IMP, F);
+piece(G1 + ' | ' + A1 + ' | sort | ', 'uniq', 'Continue the line: show the repeated lines only once', IMP, F);
+piece(G1 + ' | ' + A1 + ' | sort | uniq | ', 'wc -l', 'Continue the line: count the lines', IMP, F);
+run(G1 + ' | ' + A1, 'Find the lines with `import` and a space after it, but show only field 3, the text after the second `:`', IMP, F);
+piece(G1 + ' | ', A1 + ' | sort', 'Continue the line: keep only field 3, then put the lines in order', IMP, F);
+piece(G1 + ' | ' + A1 + ' | ', 'sort | uniq', 'Continue the line: put the lines in order, then show the repeated ones only once', IMP, F);
+piece(G1 + ' | ' + A1 + ' | sort | ', 'uniq | wc -l', 'Continue the line: show the repeated lines only once, then count the lines', IMP, F);
+run(G1 + ' | ' + A1 + ' | sort | uniq | wc -l', 'How many different `import` lines are there, in this folder and below?', IMP, F);
+run('print {1..10}', 'Print the numbers from 1 to 10 on one line, without typing them all', { zsh: true }, { ...F, works: 'zsh', tip: 'In bash: <code>echo {1..10}</code>' });
+loop('i', '{1..10}', 'print $i', {}, '`i` takes every number from 1 to 10', 'print the current number, `$i`', 'print the numbers from 1 to 10, each on its own line');
+run(G3, 'List the files that have `import` and a space after it, in this folder and below', IMPZ, F);
+run(G3 + ' | sort', 'List the files that have `import` and a space after it, in alphabetical order', IMPZ, F);
+piece(G3 + ' | ', 'sort | uniq', 'Continue the line: put the files in order, each one only once', IMPZ, { ...F, must: [/\buniq\b|\bsort -u\b/, 'uniq'], tip: '<code>grep -l</code> never repeats a file, so here <code>uniq</code> changes nothing.' });
+loop('f', '$(' + G3 + ' | sort | uniq)', 'echo $f', IMP, '`f` goes through the files with `import` and a space, in order', 'show the current file, `$f`', 'go through the files with `import` and a space, in order, and show each name', 'its list is what a command prints, the files with `import` and a space, in order');
+run(HEAD, 'List all the folders in `~/git/Hz`, at every level', HZT, F);
+piece(HEAD + ' ', PATH_, 'Continue the line: only the folders with `/agentic-design` in their path', HZT, F);
+piece(FIND + ' ', '-exec ' + SEARCH + ' {} +', 'Continue the line: search `import` in the folders found, capital or small letters, with line numbers', HZ, F);
+run(FIND, 'List the folders of `~/git/Hz` with `/agentic-design` in their path', HZT, F);
+piece(HEAD + ' ', PATH_ + ' -exec ' + SEARCH + ' {} +', 'Continue the line: only the folders with `/agentic-design` in their path, then search `import` in them (`-irn`)', HZ, F);
+run(FIND + ' -exec ' + SEARCH + ' {} +', 'With one `find`: search `import` (`-irn`) in the folders of `~/git/Hz` with `/agentic-design` in their path', HZ, { ...F, must: [/\bfind\b/, 'find'], tip: 'A folder inside a found folder is found too, then its lines come twice.' });
+loop('p', '$(' + FIND + ')', SEARCH + ' $p', HZ, '`p` goes through the folders of `~/git/Hz` with `/agentic-design` in their path', 'search `import` in the current folder, `$p`, capital or small letters, with line numbers', 'search `import` (`-irn`) in the folders of `~/git/Hz` with `/agentic-design` in their path', 'its list is what `find` prints, the folders of `~/git/Hz` with `/agentic-design` in their path');
+for (const c of CARDS) if (c.group === group) c.focus = 2; // the first of three new commands is always one of these
+
 /* ---------- find ---------- */
 group = 'Find files: find'; extra = false;
-const STAR = 'Without quotes the shell may replace the * first. <code>\'*«x»\'</code> always works.';
-run('find curs/ -name *«x»', 'Find everything in `curs` whose name ends in `«x»`', CURS, { ...F, vary: [{ x: 'docx' }, { x: 'txt' }], tip: STAR });
-run('find curs/ -iname *«x»*', 'Find everything in `curs` with `«x»` in the name, capital or small letters', CURS, { ...F, vary: [{ x: 'docker' }, { x: 'LECTIA' }], not: ['find curs/ -name *«x»*<CR>'], tip: STAR.replace('«x»', '«x»*') });
-run('find curs/ -type f -iname *docker*', 'Find only the files in `curs` with `docker` in the name, capital or small letters', CURS, { ...F, not: ['find curs/ -iname *docker*<CR>', 'find curs/ -type f -name *docker*<CR>'], tip: STAR.replace('«x»', 'docker*') });
-run('find curs/ -type d -iname *docker*', 'Find only the folders in `curs` with `docker` in the name, capital or small letters', CURS, { ...F, not: ['find curs/ -iname *docker*<CR>'], tip: STAR.replace('«x»', 'docker*') });
+const STAR = (x, o) => ({ ...F, works: 'bash', tip: 'In zsh it needs quotes: <code>\'' + x + '\'</code>. They are safer in bash too, where the shell may replace the * first.', ...o });
+run('find curs/ -name *«x»', 'Find everything in `curs` whose name ends in `«x»`', CURS, STAR('*«x»', { vary: [{ x: 'docx' }, { x: 'txt' }] }));
+run('find curs/ -iname *«x»*', 'Find everything in `curs` with `«x»` in the name, capital or small letters', CURS, STAR('*«x»*', { vary: [{ x: 'docker' }, { x: 'LECTIA' }], not: ['find curs/ -name *«x»*<CR>'] }));
+run('find curs/ -type f -iname *docker*', 'Find only the files in `curs` with `docker` in the name, capital or small letters', CURS, STAR('*docker*', { not: ['find curs/ -iname *docker*<CR>', 'find curs/ -type f -name *docker*<CR>'] }));
+run('find curs/ -type d -iname *docker*', 'Find only the folders in `curs` with `docker` in the name, capital or small letters', CURS, STAR('*docker*', { not: ['find curs/ -iname *docker*<CR>'] }));
 run('find /home/eu -type f -mtime -2', 'Find the files of `/home/eu` changed in the last 2 days', { show: 'tree', extra: 'age', files: { curs: { dir: true, age: 1.2 }, 'curs/plan.docx': { text: 'zip', age: 1.2 }, 'curs/old.docx': { text: 'zip', age: 40 }, 'photo.jpg': { text: 'jpg', age: 9 }, 'todo.txt': { text: 'milk', age: .15 } } }, F);
 
 /* ---------- the same, only in the folders with a word in their path ---------- */
@@ -4401,7 +4512,7 @@ run("grep -v '^#' app.conf", 'Show `app.conf` without the lines that start with 
 run("grep -Ev '^(#|$)' app.conf", 'Show `app.conf` without the comments and the blank lines', CONF);
 run("grep -oE '[0-9]+' list.txt", 'Show only the numbers from `list.txt`, not the whole lines', inText({ 'list.txt': 'pears 12\nfigs 7 and nuts 40\nno melons' }));
 run("grep -rh '«w»' .", 'Find `«w»` in all the files in this folder and below, without the file names', ABA, { vary: words_('ABA', 'ABC') });
-run('history | grep «w»', 'Find the old commands with `«w»`', { show: 'hist', hist: ['cd curs', 'ssh eu@10.0.0.7', 'docker ps', 'ssh-keygen -t ed25519', 'docker logs web'] }, { vary: words_('ssh', 'docker') });
+run('history | grep «w»', 'Find the old commands with `«w»`', { show: 'hist', hist: ['cd curs', 'ssh eu@10.0.0.7', 'docker ps', 'ssh-keygen -t ed25519', 'docker logs web'] }, { vary: words_('ssh', 'docker'), tip: 'zsh looks only in the last 16 commands. For all of them: <code>history 1 | grep «w»</code>' });
 
 /* ---------- more find ---------- */
 group = 'Find files: find'; extra = false;
@@ -4579,7 +4690,7 @@ run('sudo !!', 'Run the last command again, as root', { show: [], files: { '/roo
 key('<C-a>', 'Go to the start of the line', { pre: LINES, also: '<Home>' });
 key('<C-e>', 'Go to the end of the line', { pre: LINES.map(l => l + '<C-a>'), also: '<End>' });
 key('<C-w>', 'Delete the word before the cursor', { pre: LINES });
-key('<C-u>', 'Delete everything before the cursor', { pre: LINES });
+key('<C-u>', 'Delete everything before the cursor', { pre: LINES, tip: 'In zsh this key deletes the whole line, also what is after the cursor.' });
 key('<C-k>', 'Delete everything after the cursor', { pre: LINES.map(l => l + '<C-a><M-f>') });
 key('<C-y>', 'Put back the text you deleted last', { pre: LINES.map(l => l + '<C-u>') });
 key('<M-b>', 'Go back one word', { pre: LINES });
@@ -4673,7 +4784,7 @@ function tryDeal(card) {
   const other = c.only ? [].concat(c.also || []).flatMap(k => typeof c.also === 'string' ? k.split(' ') : k) : KNOWN[c.model].also;
   const more = c.only ? [] : same(KNOWN[c.model].cards).filter(k => c.model !== 'edit' || k.length <= keys.length + 2); // much longer ways are only there by chance
   for (const k of [...same(other), ...more]) if (!accept.some(q => q.join('\u0000') === k.join('\u0000'))) accept.push(k);
-  return { card, text: fill(c.text, v), keys, accept, build, goal, facts: c.facts, vars: v, raw: v.raw };
+  return { card, text: fill(c.text, v), keys, accept, build, goal, facts: c.facts, vars: v, raw: v.raw, given: c.given || ['', ''] };
 }
 const KNOWN = {};
 for (const m in ALSO) KNOWN[m] = { also: ALSO[m], cards: [...new Set(CARDS.filter(c => c.model === m && !c.only && !c.solo).map(c => c.keys))] };
@@ -4994,7 +5105,7 @@ function viewLinux(m, other, side, mask) {
   const mine = blocks(m), theirs = other ? blocks(other) : [], kind = side === 'now' ? 'del' : 'add', name = b => b.k || b.t;
   const two = mine.length > 1 && [...mine, ...theirs].every(b => b.lines && Math.max(b.t.length, ...b.lines.map(l => l.length + 3)) < 38);
   const sys = mine.map(b => viewBlock(b, other ? theirs.find(q => name(q) === name(b)) : b, kind)).join('');
-  const prompt = ([who, where, sign]) => '<b class="who">' + esc(who) + '</b>:<b class="where">' + esc(where) + '</b>' + sign + ' ';
+  const prompt = ([who, where, sign]) => '<b class="who">' + esc(who) + '</b>' + (m.zsh ? ' ' : ':') + '<b class="where">' + esc(where) + '</b>' + (m.zsh ? ' ' : '') + sign + ' ';
   const lines = m.lines.slice(-60), skip = m.lines.length - lines.length, secret = mask && (m.lines.slice(m.fresh).find(l => l.k === 'cmd') || {}).t; // history shows the command too
   let tty = lines.map((l, i) => {
     if (l.k === 'cmd') return soft(esc(l.head) + prompt(l.p) + (mask && i + skip >= m.fresh ? '…' : esc(l.t)));
@@ -5025,11 +5136,11 @@ const SIGNS = [ // what is not an option: [pattern in the command, how to write 
   [/-exec .* \+/, '-exec … {} +', 'run it on everything found'], [/-exec .* \\;/, '-exec … {} \\;', 'run it once for each one'], [/\$\(/, '$( )', 'put the result of this command here'], [/xargs/, 'xargs', 'puts what it reads at the end of the command'],
   [/\.\/\*(\w+)\*\//, './*$1*/', 'the folders here with $1 in the name'], [/ \*(\.\w+)$/, '*$1', 'every $1 file here'],
   [/2> \/dev\/null/, '2> /dev/null', 'hide the errors'], [/(?<=awk.*)\$NF/, '$NF', 'the last column'], [/(?<=awk.*)\$(\d)/, '$$$1', 'column $1'], [/~ \/\^/, '~ /^S/', 'starts with S'], [/(?<=awk.*)NR/, 'NR', 'the number of the line'], [/(?<=sed.*)'s(.).*\1g'/, 's…g', 'replace, g = every one on the line'], [/(?<=sed.*)1i/, '1i', 'insert before line 1'], [/(?<=sed.*)\/d'/, 'd', 'delete the line'], [/\bps aux/, 'aux', 'all the processes, with details'],
-  [/su - /, '-', 'start in the home folder of that user'], [/chown \S*:/, 'user:group', 'both, or only one of them'], [/tail -n \+2/, '-n +2', 'from line 2 on'], [/(?<![>2])> \w/, '>', 'write in the file', true], [/>> /, '>>', 'add at the end of the file', true], [/head -(\d+)/, 'head -$1', 'the first $1 lines'], [/tail -1\b/, 'tail -1', 'the last line'], [/tail -([2-9]|\d\d)/, 'tail -$1', 'the last $1 lines'], [/\btr '/, 'tr', 'change characters: from, to'], [/\| uniq\b/, 'uniq', 'drop the repeated lines, they must be sorted'], [/!!/, '!!', 'the last command'], [/ '\^/, '^', 'the start of the line'], [/\$'/, '$', 'the end of the line'],
+  [/su - /, '-', 'start in the home folder of that user'], [/chown \S*:/, 'user:group', 'both, or only one of them'], [/tail -n \+2/, '-n +2', 'from line 2 on'], [/(?<![>2])> \w/, '>', 'write in the file', true], [/>> /, '>>', 'add at the end of the file', true], [/head -(\d+)/, 'head -$1', 'the first $1 lines'], [/tail -1\b/, 'tail -1', 'the last line'], [/tail -([2-9]|\d\d)/, 'tail -$1', 'the last $1 lines'], [/\btr '/, 'tr', 'change characters: from, to'], [/\| uniq\b/, 'uniq', 'drop the repeats, only in sorted lines'], [/\| sort\b(?! -)/, 'sort', 'put the lines in order'], [/\{1\.\.(\d+)\}/, '{1..$1}', 'the numbers from 1 to $1'], [/(?<=; )do /, 'do … done', 'what to repeat'], [/!!/, '!!', 'the last command'], [/ '\^/, '^', 'the start of the line'], [/\$'/, '$', 'the end of the line'],
 ];
-function means(cmd) { // in the order of the command
-  const out = [], put = (at, o, t) => { if (t && !out.some(q => q[1] === o && q[2] === t)) out.push([at, o, t]); }; let from = 0;
-  for (const part of cmd.split(/( \| (?:xargs (?=[a-z]))?|\$\(| -exec )/)) {
+function means(cmd, from_ = 0, to = cmd.length) { // in the order of the command, only for the part that has to be typed
+  const out = [], put = (at, o, t) => { if (t && at >= from_ - 1 && at < to && !out.some(q => q[1] === o && q[2] === t)) out.push([at, o, t]); }; let from = 0;
+  for (const part of cmd.split(/( \| (?:xargs (?=[a-z]))?|\$\(| -exec |; (?:do )?)/)) {
     const [name, ...rest] = part.replace(/^sudo (?!-)/, '').replace(/'[^']*'|"[^"]*"/g, m => m.replace(/ -/g, ' ~')).split(' '), M = MEANS[name] || {};
     for (const o of rest) { const at = cmd.indexOf(' ' + o, from); if (/^--\w/.test(o)) put(at, o.split('=')[0], M[o.split('=')[0]]); else if (/^-\w/.test(o)) [...o.slice(1)].forEach((c, i) => put(at + i / 99, (name === 'sort' ? 'sort -' : '-') + c, M[c])); }
     from += part.length;
@@ -5037,7 +5148,9 @@ function means(cmd) { // in the order of the command
   const mode = / (?:-R )?([ugoa]*[-+=][-+=rwxXugoa,]+) /.exec(cmd); if (/^(sudo )?chmod/.test(cmd) && mode) [...mode[1]].forEach((c, i) => put(mode.index + i / 99, c, RIGHTS[c]));
   const bare = cmd.replace(/'[^']*'|"[^"]*"/g, q => '_'.repeat(q.length));
   for (const [re, sign, text, out_] of SIGNS) { const m = re.exec(out_ ? bare : cmd), one = t => t.replace(/\$\$/g, '\u0001').replace(/\$1/g, () => m[1]).replace(/\u0001/g, '$'); if (m) put(m.index, one(sign), one(text)); }
-  return out.sort((a, b) => a[0] - b[0]).slice(0, 7).map(([, o, t]) => '<span class="mean"><code>' + esc(o) + '</code> ' + esc(t) + '</span>').join('');
+  const loop = /\bfor (\w+) in/.exec(cmd), use = loop ? cmd.indexOf('$' + loop[1], loop.index) : -1; if (loop) put(loop.index, 'for ' + loop[1] + ' in', 'once for each item of the list'); if (use > 0) put(use, '$' + loop[1], 'the current item');
+  const long = loop && loop.index >= from_ && to - from_ > 40; // a whole loop: its pieces have their own drills
+  return out.filter(q => !long || /^(for |do |\$)/.test(q[1])).sort((a, b) => a[0] - b[0]).slice(0, 7).map(([, o, t]) => '<span class="mean"><code>' + esc(o) + '</code> ' + esc(t) + '</span>').join('');
 }
 
 /* ================= THE GAME ================= */
@@ -5061,8 +5174,8 @@ function choose() {
   for (const t of topics) {
     const mine = rest.filter(c => c.app === t.app), fresh = mine.filter(c => !S.box[c.id]), seen = mine.filter(c => S.box[c.id]).sort(due), old = seen.filter(c => S.box[c.id][1] <= S.clock);
     t.known = seen.length / (mine.length || 1); t.fresh = fresh.length > 0 && (!old.length || (t.sinceNew >= 2 && seen.filter(c => S.box[c.id][0] < 1).length < 6));
-    const main = fresh.some(c => !c.extra) ? fresh.filter(c => !c.extra) : fresh, focus = t.app === 'linux' && t.news % 3 < 2; // Linux: two new grep or find commands, then another one
-    t.card = t.fresh ? main.find(c => !!c.focus === focus) || main[0] : old[0];
+    const main = fresh.some(c => !c.extra) ? fresh.filter(c => !c.extra) : fresh, want = t.app === 'linux' ? 2 - t.news % 3 : 0; // Linux: of three new commands one is a loop or a pipeline, one is grep or find, one is another
+    t.card = t.fresh ? main.find(c => +(c.focus || 0) === want) || main.find(c => !c.focus === !want) || main[0] : old[0];
   }
   // the topics take turns, the first turn goes to the one you know least; one with nothing new and nothing to repeat is left out
   const t = topics.filter(t => t.card).sort((a, b) => a.turn - b.turn || a.known - b.known)[0];
@@ -5093,14 +5206,15 @@ function mirror() {
   if (pad === now) return; const t = now, all = t.shell ? [t.shell] : (t.sync ? Tree.ids(t.cur.cur.root) : [t.cur.cur.a]).map(id => t.p[id]).filter(p => p.prog === 'zsh');
   for (const p of all) { p.in = pad.in; p.back = pad.in.length - pad.pos; }
 }
-const begun = () => typed > 0 || (free() && pad.in !== '');
+const begin = () => round.given.join(''); // what is already typed on the line
+const begun = () => typed > 0 || (free() && pad.in !== begin());
 function next() {
   let card = choose(), r = null;
   for (let i = 0; card && !(r = deal(card)) && i < 20; i++) { S.box[card.id] = [0, S.clock + 9]; card = choose(); }
   round = r; misses = 0; shown = false; tried = ''; say(''); $('panes').hidden = !r;
   if (!r) { $('app').textContent = ''; $('text').textContent = 'You have hidden every command.'; $('keys').innerHTML = ''; return; }
   last = card.id; blind = isBlind(card); restart();
-  $('app').textContent = card.app; $('text').innerHTML = esc(r.text).replace(/`(.+?)`(?!`)/g, '<code>$1</code>'); $('text').parentNode.classList.toggle('long', r.text.length > 74);
+  $('app').textContent = card.app; $('text').innerHTML = esc(r.text).replace(/`(.+?)`(?!`)/g, '<code>$1</code>') + works(card); $('text').parentNode.classList.toggle('long', r.text.length + (card.works ? 9 : 0) > 74);
   say(notice || hint(r)); notice = ''; swallowed = 0;
   drawWant(); draw();
 }
@@ -5114,11 +5228,15 @@ const factRows = (list, before) => list.map(([label, value]) => {
   const old = before && before.filter(f => f[0] === label).flatMap(f => f[1].split('   '));
   return '<div>' + esc(label) + '  <b>' + value.split('   ').map(p => old && !old.includes(p) ? '<span class="new">' + esc(p) + '</span>' : esc(p)).join('   ') + '</b></div>';
 }).join('');
+// the note next to the question: in which shell the command works
+const WORKS = { zsh: ['zsh only', 'This works in zsh, not in bash'], bash: ['bash only', 'This works in bash, not in zsh'], both: ['bash + zsh', 'This works in bash and in zsh'] };
+const works = c => c.works ? ' <span class="works ' + c.works + '" title="' + WORKS[c.works][1] + '">' + WORKS[c.works][0] + '</span>' : '';
 // what the real terminal needs for some keys to work
 function hint(r) {
-  if (!S.all && open()) return free() ? 'Type the command shown above, in any order, then press Enter.' : 'Press the keys shown above. One wrong key starts the task again.';
-  if (!open()) return free() ? 'From memory: type the command and press Enter. Any command with the same result is right.' : 'From memory: press the right keys.';
-  if (r.card.app === 'linux' && r.card.typed) return means(r.keys.slice(0, -1).join('')) + (r.card.tip ? '<span class="mean">' + fill(r.card.tip, r.vars) + '</span>' : '');
+  if (!S.all && open()) return r.card.given ? 'Type the part in the frame, then press Enter.' : free() ? 'Type the command shown above, in any order, then press Enter.' : 'Press the keys shown above. One wrong key starts the task again.';
+  if (!open()) return r.card.given ? 'From memory: type the missing part and press Enter. Anything with the same result is right.' : free() ? 'From memory: type the command and press Enter. Any command with the same result is right.' : 'From memory: press the right keys.';
+  if (r.card.app === 'linux' && r.card.typed) { const n = r.given[0].length, line = answer(r); return means(line, n, line.length - r.given[1].length) + (r.card.tip ? '<span class="mean">' + fill(r.card.tip, r.vars) + '</span>' : ''); }
+  if (r.card.tip) return fill(r.card.tip, r.vars);
   if (MAC && open() && r.keys.some(k => RESERVED.test(k))) return 'If nothing happens, macOS keeps this key for itself. Press × to skip it.';
   if (MAC && open() && r.keys.some(k => k.startsWith('<M-'))) return 'In a real terminal, Option must be set to work as Meta (Esc+).';
   if (r.card.emacs) return '';
@@ -5128,11 +5246,13 @@ function draw() {
   $('now').innerHTML = view(now, round.goal, 'now'); $('now').className = look();
   $('nowFacts').innerHTML = factRows(facts(now, round.facts)); drawKeys();
 }
+const answer = r => r.given[0] + r.keys.slice(0, -1).join('') + r.given[1], BLANK = '<kbd class="cap blank next" title="Type the command"> </kbd>';
 function drawKeys() {
   let left = typed, html = '';
-  if (free() && open()) { // after a wrong line, the parts of the answer that were different
-    const answer = round.keys.slice(0, -1).join(''), cls = Array(answer.length).fill(''); if (stale) diffLine(tried, answer)[1].forEach(x => { cls[x] = 'del'; });
-    html = '<kbd class="cap text next">' + paint(answer, cls) + '</kbd><kbd class="cap">Enter</kbd>';
+  if (free()) { // what is already typed, the piece to type, the rest; after a wrong line also what was different
+    const line = answer(round), cls = Array(line.length).fill(''), [a, b] = [round.given[0].length, line.length - round.given[1].length], part = (from, to) => paint(line.slice(from, to), cls.slice(from, to)), old = (from, to) => line.slice(from, to).trim() ? '<span class="given">' + part(from, to) + '</span>' : '';
+    if (stale && open()) diffLine(tried, line)[1].forEach(x => { cls[x] = 'del'; });
+    html = old(0, a) + (open() ? '<kbd class="cap text next">' + part(a, b) + '</kbd>' : BLANK) + old(b, line.length) + (open() ? '<kbd class="cap">Enter</kbd>' : '');
   } else for (const c of caps(round, live[0])) {
     const n = Math.min(left, c.keys.length), done = n === c.keys.length, here = !done && left >= 0 && (left > 0 || !html.includes('next')); left -= n;
     if (!open() && !n) break;
@@ -5140,7 +5260,8 @@ function drawKeys() {
     else html += '<kbd class="cap text ' + (done ? 'done' : here ? 'next' : '') + '"><b>' + esc(c.keys.slice(0, n).join('')) + '</b>' + (open() && !done ? (here ? '<u>' + esc(c.keys[n]) + '</u>' : esc(c.keys[n])) + esc(c.keys.slice(n + 1).join('')) : '') + '</kbd>';
     if (!done && !open()) break;
   }
-  if (!open()) html += '<kbd class="cap blank next" title="Type the command"> </kbd><button class="link" data-do="show" title="Show the answer. The question no longer counts as correct.">show</button>';
+  if (!open()) html += (free() ? '' : BLANK) + '<button class="link" data-do="show" title="Show the answer. The question no longer counts as correct.">show</button>';
+  $('keys').classList.toggle('long', free() && answer(round).length > 78);
   $('keys').innerHTML = html + '<button class="x" data-do="hide" title="Not interested: never show this command again" aria-label="Never show this command again">×</button>';
 }
 function say(html, bad) { $('say').innerHTML = html; $('say').className = 'say' + (bad ? ' bad' : ''); }
@@ -5168,20 +5289,22 @@ function freeKey(names, e) {
   e.preventDefault(); if (performance.now() < deaf) return;
   if (stale || k === '<C-c>') restart();
   if ($('say').classList.contains('bad') || !S.all) say(hint(round));
-  if (k === '<Up>' && tried && !pad.in) { retype(tried); tried = ''; return; }
+  if (k === '<Up>' && tried && pad.in === begin()) { retype(tried); tried = ''; return; }
   const line = pad.seek ? pad.seek.at : pad.in, enter = k === '<CR>' || (k === '<C-d>' && !line);
-  if (k === '<C-l>' || (k === '<CR>' && !line.trim()) || (k === '<C-r>' && pad !== now)) return;
+  if (k === '<C-l>' || (k === '<CR>' && (!line.trim() || line === begin())) || (k === '<C-r>' && pad !== now)) return;
   if (!enter) { pad.feed(k); pad.failed = false; mirror(); return draw(); }
-  if (pad !== now) { pad.pos = pad.in.length; mirror(); }
+  const at = pad.seek ? line.length : pad.pos; if (pad !== now) { pad.pos = pad.in.length; mirror(); }
   now.feed(k);
   if (now.failed && now.unknown) { // nothing to check: the text comes back, so that it can be changed
-    const gap = /a missing (.+)$/.exec(now.unknown), what = esc(gap ? gap[1] : now.unknown); restart(); retype(line);
+    const gap = /a missing (.+)$/.exec(now.unknown), what = esc(gap ? gap[1] : now.unknown); restart(); retype(line, at);
     return say((gap ? 'There is a missing <code>' + what + '</code> in your line.' : 'This page cannot run <code>' + what + '</code>, try another way.') + ' This is not counted as a mistake.', true);
   }
-  const same = now.sig() === round.goal.sig(), must = round.card.must, partly = same && must && !must[0].test(line), slip = same && typo(line, round.keys.slice(0, -1).join('')); if (same && !partly && !slip) { draw(); return solved(); }
-  const hidden = !open(); tried = line; stale = true; miss(); deaf = 0; draw(); // the wrong result stays on the screen until the next key
-  say((slip ? 'You typed <code>' + esc(slip) + '</code>. It finds the same by luck.' : partly ? 'You see the same result, but this task needs <code>' + esc(must[1]) + '</code>.' : 'This is not the desired state.') + (hidden && shown ? ' The answer is shown now.' : '') + ' Type it again, or press <kbd>↑</kbd> to correct your line.', true); shake();
+  const same = now.sig() === round.goal.sig(), must = round.card.must, partly = same && must && !must[0].test(line), slip = same && typo(line, answer(round)); if (same && !partly && !slip) { draw(); return solved(); }
+  const hidden = !open(), here = now.zsh ? 'zsh' : 'bash', other = now.zsh ? 'bash' : 'zsh'; tried = line; stale = true; miss(); deaf = 0; draw(); // the wrong result stays on the screen until the next key
+  say((slip ? 'You typed <code>' + esc(slip) + '</code>. It finds the same by luck.' : partly ? 'You see the same result, but this task needs <code>' + esc(must[1]) + '</code>.' : otherShell(line) ? 'This works only in ' + other + ', and here the shell is ' + here + '.' : 'This is not the desired state.') + (hidden && shown ? ' The answer is shown now.' : '') + ' Type it again, or press <kbd>↑</kbd> to correct your line.', true); shake();
 }
+// the line is right, but for the other shell
+function otherShell(line) { if (round.card.model !== 'linux') return false; const m = round.build(); m.zsh = !m.zsh; m.in = line; m.pos = line.length; m.feed('<CR>'); return !m.failed && m.sig() === round.goal.sig(); }
 // a slip in a search word can find the same lines by luck: elf instead of self
 function typo(line, answer) {
   const words = t => (t.match(/[A-Za-z0-9_]+/g) || []).map(w => w.toLowerCase()), mine = words(line), right = words(answer);
@@ -5196,7 +5319,7 @@ function typo(line, answer) {
   }
   return / \. /.test(answer + ' ') && / \.\. /.test(line + ' ') ? '..' : '';
 }
-function retype(line) { pad.in = line; pad.pos = line.length; mirror(); draw(); }
+function retype(line, at = line.length) { pad.in = line; pad.pos = at; mirror(); draw(); }
 function miss() {
   misses++; deaf = performance.now() + 320; // the rest of a fast sequence is not another mistake
   if (blind && !shown && misses >= 2) { shown = true; drawWant(); }
@@ -5267,7 +5390,7 @@ addEventListener('click', e => { const b = e.target.closest('button,input,summar
 /* ---------- controls ---------- */
 $('keys').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b || !round || performance.now() < deaf) return;
-  if (b.dataset.do === 'show') { const line = pad.in; shown = true; restart(); drawWant(); if (free() && line) retype(line); else draw(); say(hint(round)); return; }
+  if (b.dataset.do === 'show') { const line = pad.in, at = pad.pos; shown = true; restart(); drawWant(); if (free()) retype(line, at); else draw(); say(hint(round)); return; }
   hide(round.card.id, true); next();
 });
 $('chips').addEventListener('click', e => {
@@ -5282,11 +5405,11 @@ const exampleKeys = c => keyText(parseKeys(example(c.keys, c)));
 function drawHidden() {
   const list = S.hidden.map(id => CARDS.find(c => c.id === id)).filter(Boolean); $('gone').hidden = !list.length;
   $('goneTitle').textContent = 'Hidden commands (' + list.length + ')';
-  $('chips').innerHTML = list.map(c => '<button class="chip" data-id="' + esc(c.id) + '" title="Show this command again"><kbd>' + esc(exampleKeys(c)) + '</kbd>' + esc(exampleText(c)) + '</button>').join('');
+  $('chips').innerHTML = list.map(c => '<button class="chip" data-id="' + esc(c.id) + '" title="Show this command again"><kbd>' + esc(listKeys(c)) + '</kbd>' + esc(exampleText(c)) + '</button>').join('');
 }
 
 /* ---------- the list of all the shortcuts ---------- */
-const listKeys = c => c.typed || /^([:\/?]|tmux|<C-b>:.)/.test(c.keys) ? exampleKeys(c).replace(/ Enter$/, '') : exampleKeys(c); // Enter after a typed command goes without saying
+const listKeys = c => c.given ? (c.given[0].trim() ? '… ' : '') + exampleKeys(c).replace(/ Enter$/, '') + (c.given[1].trim() ? ' …' : '') : c.typed || /^([:\/?]|tmux|<C-b>:.)/.test(c.keys) ? exampleKeys(c).replace(/ Enter$/, '') : exampleKeys(c); // Enter after a typed command goes without saying
 // for the search: Ctrl and Alt become one sign, so that c does not find every Ctrl; Ctrl+w, Prefix + d and Option-1 are understood
 const plain = t => t.replace(/\bprefix\b/gi, 'Ctrl-b').replace(/\bctrl\s*[-+]\s*(?=\S)/gi, '⌃').replace(/\b(?:alt|option)\s*[-+]\s*(?=\S)/gi, '⌥').replace(/\s+\+\s+/g, ' ').trim();
 function drawSheet() {
@@ -5297,7 +5420,7 @@ function drawSheet() {
       if (s[0] !== app) return;
       html += '<div class="group" data-title="' + esc(s[1].toLowerCase()) + '"><h4>' + esc(s[1]) + '</h4>' + inSection(i).map(c => {
         const keys = listKeys(c), off = S.hidden.includes(c.id), text = exampleText(c).replace(/^(?:From the shell|Copy mode|Insert mode): (.)/, (m, a) => a.toUpperCase()); // the title says it already
-        return '<div class="line' + (off ? ' off' : '') + (c.typed || keys.length > 16 ? ' long' : '') + '" data-id="' + esc(c.id) + '" data-keys="' + esc(plain(keys)) + '" data-text="' + esc((plain(keys) + ' ' + keys + ' ' + text).toLowerCase()) + '"><kbd>' + esc(keys) + '</kbd><span>' + esc(text) + '</span>' + toggle(off) + '</div>';
+        return '<div class="line' + (off ? ' off' : '') + (c.typed || keys.length > 16 ? ' long' : '') + '" data-id="' + esc(c.id) + '" data-keys="' + esc(plain(keys)) + '" data-text="' + esc((plain(keys) + ' ' + keys + ' ' + text + (c.works ? ' ' + WORKS[c.works][0] : '')).toLowerCase()) + '"><kbd>' + esc(keys) + '</kbd><span>' + esc(text) + works(c) + '</span>' + toggle(off) + '</div>';
       }).join('') + '</div>';
     });
     html += '</div></section>';
