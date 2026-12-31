@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>D3GENERATE — presentations you can step inside</title>
-  <meta name="description" content="Five interactive 3D presentations built with the D3GENERATE engine.">
+  <meta name="description" content="Five interactive 3D presentations built with the D3GENERATE engine, and an animated slide about autoscaling in Kubernetes.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -87,6 +87,8 @@
 
     /* petit-prince: a picture taken in it, because no drawing comes close */
     .a-asteroid { background: #060912 url(petit-prince/assets/cover.webp) center / cover; }
+    /* qbs: a picture taken in it as well */
+    .a-queue { background: #141b2a url(qbs/cover.webp) center / cover; }
 
     /* an odd one at the end takes the whole row */
     @media (min-width: 821px) { .card:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; } .card:last-child:nth-child(odd) .art { flex: 0 0 calc(50% + 11px); } .card:last-child:nth-child(odd) .art::after { background: linear-gradient(90deg, rgba(0, 0, 0, 0) 72%, rgba(16, 18, 22, 0.9)); } .card:last-child:nth-child(odd) .body { padding: 30px 32px 28px; } }
@@ -102,7 +104,7 @@
     <header>
       <div class="eyebrow">D3GENERATE · Gallery</div>
       <h1>Presentations you can <span class="d3">step inside.</span></h1>
-      <p class="lead">Five interactive 3D presentations, each built as a real-time world on the same engine: a camera that glides between slides, an HDR rendering pipeline, and a scene you can leave the slides to explore.</p>
+      <p class="lead">Five interactive 3D presentations, each built as a real-time world on the same engine: a camera that glides between slides, an HDR rendering pipeline, and a scene you can leave the slides to explore. Plus a single animated slide that plays by itself.</p>
       <div class="keys">
         <span><kbd>→</kbd><kbd>Space</kbd> next slide</span>
         <span><kbd>←</kbd> previous</span>
@@ -184,6 +186,19 @@
           <p>A planet the size of a walk: grass, a round lake, a cloud that never leaves, a rose under glass, and the Earth in the sky. Days pass, nights bring real stars. It plays by itself, or you step out and walk all the way around.</p>
           <div class="chips"><span>Walk around a planet</span><span>Day &amp; night</span><span>Volumetric clouds</span></div>
           <div class="open"><span class="path">/petit-prince</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="card" href="qbs/">
+        <div class="art a-queue" aria-hidden="true">
+          <span class="num">06</span>
+        </div>
+        <div class="body">
+          <div class="tag">Kubernetes HPA · 1 slide</div>
+          <h2>Queue Based Scaling</h2>
+          <p>How Kubernetes scales on the length of a queue, in a single slide. The HPA adds pods as messages pile up; then traffic triples, the producers crash and a rate limiter brings back the calm. It plays by itself: Space pauses, the arrows step through.</p>
+          <div class="chips"><span>Autoscaling pods</span><span>Rate limiter</span><span>Live chart</span></div>
+          <div class="open"><span class="path">/qbs</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
         </div>
       </a>
     </main>
