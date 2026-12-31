@@ -1,0 +1,83 @@
+/* Astéroïde B 612: words like a caption in a film, controls of thin dark glass that step back when nobody needs them. */
+html, body { background: #0b1322; }
+#deck {
+  --ink: #fdf8ee; --paper: #0e1828; --accent: #f0cf8e; --light: #fffaf0; --dip: #0b1322;
+  --soft: rgba(253, 248, 238, 0.88); --faint: rgba(253, 248, 238, 0.62); --hair: rgba(253, 248, 238, 0.22);
+  --pill: rgba(12, 20, 34, 0.42);
+}
+#deck kbd { border-color: rgba(253, 248, 238, 0.38); background: rgba(253, 248, 238, 0.07); }
+
+/* opening: night first, then the planet */
+.dk-loader { background: radial-gradient(120% 90% at 50% 112%, #22395a 0%, #101d33 46%, #0b1322 100%); }
+.dk-loader.done { pointer-events: none; }
+.dk-loader > div { width: min(420px, 80vw); text-align: center; }
+.dk-loader .kicker { display: none; }
+.dk-loader h1 { margin: 0 0 34px; font-size: clamp(44px, 7vw, 84px); color: var(--light); letter-spacing: -0.02em; }
+.dk-loader .bar { height: 1px; background: rgba(253, 248, 238, 0.2); }
+.dk-loader .status { margin-top: 16px; font-size: 14px; color: var(--faint); }
+
+/* the caption of a stop */
+.dk-panel:not(.layout-hero) {
+  top: auto; bottom: clamp(84px, 13vh, 132px); left: clamp(28px, 5.2vw, 96px); right: auto; width: auto; max-width: min(620px, 74vw); padding: 0; overflow: visible; color: var(--light);
+  background: none; box-shadow: none; transform: translateY(12px); transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.2, .8, .2, 1);
+}
+.dk-panel:not(.layout-hero).visible { transform: none; }
+/* the corner under the words is a little darker; it belongs to the picture, not to the panel */
+#deck::before {
+  content: ""; position: absolute; z-index: 5; left: 0; bottom: 0; width: 88vw; height: 80vh; pointer-events: none; opacity: 0; transition: opacity 1.1s ease;
+  background: radial-gradient(ellipse farthest-side at 0% 100%, rgba(8, 14, 26, 0.60), rgba(8, 14, 26, 0.46) 22%, rgba(8, 14, 26, 0.25) 46%, rgba(8, 14, 26, 0.09) 72%, rgba(8, 14, 26, 0));
+}
+#deck:has(.dk-panel.visible:not(.layout-hero))::before { opacity: 1; }
+#deck.noui::before { display: none; }
+.dk-panel:not(.layout-hero) h2 { font-size: clamp(34px, 4.1vw, 60px); line-height: 1.04; text-shadow: 0 1px 22px rgba(6, 10, 20, 0.55); }
+.dk-panel:not(.layout-hero) .subtitle { margin-top: 12px; font-size: clamp(16px, 1.38vw, 21px); line-height: 1.45; color: var(--light); text-shadow: 0 1px 14px rgba(6, 10, 20, 0.7); }
+.dk-panel .folio { display: none; }
+
+/* the first page: the small planet on the left, the Earth behind it, the name below the Earth */
+.dk-panel.layout-hero.opening { left: auto; right: clamp(28px, 6.4vw, 132px); top: auto; bottom: clamp(104px, 17vh, 190px); width: auto; text-align: left; transform: translateY(14px); }
+.dk-panel.layout-hero.opening.visible { transform: none; }
+.dk-panel.layout-hero.opening::before { display: none; }
+.opening h2 { font-size: clamp(44px, 6.6vw, 112px) !important; white-space: nowrap; line-height: 0.95 !important; text-shadow: 0 2px 40px rgba(6, 10, 20, 0.6) !important; }
+.opening .subtitle { margin-top: 16px !important; font-size: clamp(17px, 1.6vw, 25px) !important; }
+.opening .p-body { margin-top: 30px; }
+.opening .go {
+  padding: 15px 28px 16px; font: 500 17px/1 var(--font); color: #101a2c; background: #fbf3e2; border: 0; border-radius: 99px; cursor: pointer; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+.opening .go:hover { background: #ffffff; transform: translateY(-1px); }
+.opening .go:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* controls; the sources stay in sight while it plays by itself */
+.dk-left { gap: 10px; }
+#deck .dk-left .dk-brand { opacity: 1; }
+#deck .dk-badge { position: static; }
+@media (max-width: 1120px) { .dk-badge .meter { display: none; } }
+.dk-pill { box-shadow: inset 0 0 0 1px rgba(253, 248, 238, 0.13); }
+.dk-hud, .dk-explore .dk-back { transition: opacity 0.9s ease, transform 0.5s ease; }
+#deck.idle:not(.exploring) .dk-hud { opacity: 0.28; }
+.dk-hud:hover, .dk-hud:focus-within { opacity: 1 !important; }
+.dk-btn.on { background: #fbf3e2; color: #101a2c; }
+.dk-brand { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.src { padding: 10px 14px; font: 13px/1 var(--font); color: var(--soft); background: none; border: 0; border-radius: 99px; cursor: pointer; text-shadow: 0 1px 8px rgba(6, 10, 20, 0.6); }
+.src:hover { color: var(--light); }
+.src:focus-visible, .shut:focus-visible, .sources a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sources { width: min(620px, 88vw); padding: 34px 38px 32px; font: 15px/1.6 var(--font); color: var(--soft); background: rgba(12, 20, 34, 0.92); border: 0; border-radius: 18px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(253, 248, 238, 0.1); }
+.sources::backdrop { background: rgba(8, 14, 26, 0.45); }
+.sources h3 { margin: 0 0 14px; font: 400 30px/1.1 var(--font-title); color: var(--light); }
+.sources p { margin: 0 0 14px; } .sources b { font-weight: 500; color: var(--light); } .sources a { color: var(--accent); text-underline-offset: 3px; }
+.shut { margin-top: 8px; padding: 11px 20px 12px; font: 500 14px/1 var(--font); color: #101a2c; background: #fbf3e2; border: 0; border-radius: 99px; cursor: pointer; }
+.dk-hint { bottom: 76px; }
+.dk-notice button { color: #101a2c; background: #fbf3e2; }
+
+/* walking: nothing on the picture but, for a moment, how it is done */
+.dk-cross { display: none; }
+.dk-help { opacity: 0 !important; transition: opacity 1.4s ease !important; }
+#deck.exploring .dk-help.show { opacity: 1 !important; }
+.dk-help b { display: none; }
+.dk-help span { line-height: 2; }
+.dk-back { opacity: 0; background: var(--pill); color: var(--light); box-shadow: inset 0 0 0 1px rgba(253, 248, 238, 0.13); }
+.dk-back:hover { background: rgba(12, 20, 34, 0.6); color: var(--light); }
+#deck.exploring .dk-back { opacity: 0; }
+#deck.exploring:not(.idle) .dk-help.show ~ .dk-back, #deck.exploring:not(.idle):not(.locked) .dk-back { opacity: 0.75; }
+#deck.exploring .dk-back:hover, #deck.exploring .dk-back:focus-visible { opacity: 1; }
+#deck.exploring.locked .dk-back { opacity: 0; pointer-events: none; }
