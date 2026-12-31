@@ -185,8 +185,11 @@ export class GlideDirector {
         const h = Math.hypot(tan.x, tan.z);
         if (h > 0.2) {
           const pathYaw = Math.atan2(-tan.x, -tan.z);
-          const w = m.follow * Math.pow(Math.sin(Math.PI * t), 2);
-          yaw += angDiff(yaw, pathYaw) * w;
+          const d = angDiff(yaw, pathYaw);
+          // lean into the path only when moving forward or sideways; backing up, the pull fades out, or the view would
+          // snap round where `d` passes 180 degrees
+          const w = m.follow * Math.pow(Math.sin(Math.PI * t), 2) * smoothstep(-1, 0, Math.cos(d)) * smoothstep(0.2, 0.35, h);
+          yaw += d * w;
           pitch = lerp(pitch, Math.asin(clamp(tan.y, -1, 1)) * 0.5 - 0.03, w * 0.6);
         }
       }

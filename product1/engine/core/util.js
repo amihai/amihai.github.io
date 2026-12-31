@@ -1,12 +1,27 @@
 import * as THREE from 'three';
 
+// Small helpers shared by the whole engine: maths, deterministic noise, GLSL snippets, shader hooks.
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
-export const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+// ---------- angles ----------
+const TAU = Math.PI * 2;
+// the short way round from a to b (radians)
+export function angDiff(a, b) {
+  let d = (b - a) % TAU;
+  if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+  return d;
+}
+// heading of someone standing at `from` and looking at `to` (yaw 0 looks toward -z)
+export function anglesTo(from, to) {
+  const d = new THREE.Vector3().subVectors(to, from).normalize();
+  return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(clamp(d.y, -1, 1)) };
+}
 
 // Footstep head bob. The cadence rises only a little with speed (walk ≈ 1.75 steps/s, run ≈ 2.6)
 // and the amplitude stays small and eases in/out, so fast movement glides instead of shaking.
@@ -151,9 +166,18 @@ export function addShaderHook(material, key, fn) {
   material.needsUpdate = true;
 }
 
-// ---------- easings ----------
+// ---------- easings and timelines ----------
 export const easeOutBack = (t, s = 1.6) => { t = clamp(t, 0, 1); const u = t - 1; return 1 + u * u * ((s + 1) * u + s); };
 export const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 export const easeInOut = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export const sm = (a, b, x) => smoothstep(a, b, x);
+// frame-rate independent approach to a target; `rate` ~ 3 is calm, ~ 8 is quick
 export const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+// Runs callbacks once when a clock passes their time: cues.at(1.5, () => sound.pop()); then cues.run(t) every frame.
+export class Cues {
+  constructor() { this.list = []; this.last = -Infinity; }
+  at(t, fn) { this.list.push({ t, fn }); return this; }
+  run(t) {
+    if (Number.isFinite(t)) for (const c of this.list) if (c.t > this.last && c.t <= t) c.fn();
+    this.last = t;
+  }
+}

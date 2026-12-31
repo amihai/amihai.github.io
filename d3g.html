@@ -64,14 +64,8 @@
     .a-pavilion .glass { position: absolute; left: 66%; top: 27%; width: 20%; height: 26%; background: rgba(60, 90, 80, 0.45); border-left: 2px solid #e8e8e8; }
     .a-pavilion .col { position: absolute; top: 27%; width: 1%; height: 26%; background: linear-gradient(90deg, #fff, #8a8a8a, #fff); }
     .a-pavilion .pool { position: absolute; left: 6%; right: 30%; top: 58%; height: 22%; background: linear-gradient(180deg, #2d4752, #172b33); border-top: 2px solid #d9cfba; }
-    /* product1: a watch in a dark studio */
-    .a-product1 { background: radial-gradient(ellipse at 62% 45%, #2b3038 0%, #0b0c0e 62%); }
-    .a-product1 .strap { position: absolute; left: 50%; top: 6%; width: 16%; height: 88%; border-radius: 40px; background: linear-gradient(90deg, #22262b, #3d4147 50%, #22262b); }
-    .a-product1 .case { position: absolute; left: 41%; top: 22%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 210deg, #6d6f70, #e6e8ea, #8a8c8e, #f6f7f8, #6d6f70, #c8cacc, #6d6f70); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6); }
-    .a-product1 .dial { position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(from 0deg, #1f4a72, #3a76a8, #1b3f62, #3d7cb0, #1f4a72, #36709f, #1f4a72); }
-    .a-product1 .dial::before { content: ""; position: absolute; left: 49%; top: 14%; width: 2.5%; height: 38%; background: #e9eef2; border-radius: 2px; transform-origin: 50% 100%; transform: rotate(60deg); }
-    .a-product1 .dial::after { content: ""; position: absolute; left: 49.2%; top: 6%; width: 1.6%; height: 46%; background: #ff6a2b; transform-origin: 50% 96%; transform: rotate(-60deg); }
-    .a-product1 .crown { position: absolute; left: 74.5%; top: 36%; width: 3.2%; height: 6%; border-radius: 3px; background: linear-gradient(180deg, #9a9c9e, #eceef0, #9a9c9e); }
+    /* product1: a picture taken in it */
+    .a-product1 { background: #cfcdc8 url(product1/assets/cover.webp) center / cover; }
     /* brand-mojo: a chameleon of four sectors, in raspberry & cream */
     .a-mojo { background: radial-gradient(ellipse at 60% 40%, #f6dcc0 0%, #e7a2b4 45%, #8d3a5e 100%); }
     .a-mojo .orbit { position: absolute; left: 34%; top: 8%; width: 44%; aspect-ratio: 1; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 50%; transform: rotateX(68deg) rotateZ(20deg); }
@@ -147,13 +141,12 @@
       <a class="card" href="product1/">
         <div class="art a-product1" aria-hidden="true">
           <span class="num">03</span>
-          <div class="strap"></div><div class="case"><div class="dial"></div></div><div class="crown"></div>
         </div>
         <div class="body">
-          <div class="tag">Product launch · 8 slides</div>
+          <div class="tag">Product launch · 9 slides</div>
           <h2>AEVUM Meridian A1</h2>
-          <p>A product presentation for a fictional 39 mm automatic watch, rendered in a virtual photo studio. Brushed titanium and sapphire, a sunburst dial whose lume wakes up in the dark, an exploded view of the movement, a macro of the beating balance, a dive to 200 m and three editions.</p>
-          <div class="chips"><span>Depth of field</span><span>Exploded view</span><span>Studio lighting</span></div>
+          <p>A fictional automatic watch in a bright photo studio. It sets itself to your time, glows when the lights go out, and comes apart down to a movement whose wheels really mesh and tick. Then it goes 200 m under water and you choose one of three metals.</p>
+          <div class="chips"><span>Working movement</span><span>Three editions</span><span>Shows your time</span></div>
           <div class="open"><span class="path">/product1</span><span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
         </div>
       </a>

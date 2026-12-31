@@ -1,431 +1,118 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {
-  dialTexture, dialAnisotropy, rehautTexture, perlage, genevaStripes, rotorTexture, casebackTexture, leatherTexture, leatherBump,
-} from './textures.js';
+import { Bag, TAU, DEG, area, bar, circle, common, cut, disc, half, join, moved, place, planar, ringLoop, slab, trace, turned } from './form.js';
+import { DIAL, EDITIONS, dateSheet, sapphire, watchMaterials } from './finish.js';
 
-// AEVUM Meridian A1 — a fictional 39 mm automatic watch, built procedurally. Units: centimetres.
-// Watch frame: dial faces +z, 12 o'clock is +y, the crown is at +x.
+// The outside of the Meridian A1, in millimetres: 39 across, 11.2 thick, 48 from lug to lug, 20 between the lugs.
+// The dial looks toward +z, 12 o'clock is +y, the crown +x. Geometry is made once and shared by the three editions.
+const { sin, cos, hypot, sqrt, abs, max, min, PI } = Math, smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const CASE = 19.5, LUG = 24, BAR = [22.1, -3.9];
+const M4 = (x, y, z, a = 0) => new THREE.Matrix4().makeRotationZ(a).setPosition(x, y, z), flipUV = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); return g; };
 
-const TAU = Math.PI * 2;
-const lathe = (pts, seg = 160) => { const g = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg); g.rotateX(Math.PI / 2); return g; };
-const mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
-
-export const EDITIONS = {
-  glacier: { name: 'Glacier', metal: 'titanium', dial: '#2a5c88', print: '#eef3f6', accent: '#ff6a2b', strap: '#3d4147', strapStitch: true, applied: 'steel' },
-  obsidian: { name: 'Obsidian', metal: 'steel', dial: '#15181b', print: '#e9ecee', accent: '#d8b45c', strap: '#151515', applied: 'steel' },
-  forest: { name: 'Forest', metal: 'bronze', dial: '#23452f', print: '#efe6cf', accent: '#e8c07a', strap: '#7a4a26', applied: 'gold' },
-};
-const METALS = {
-  titanium: { color: [0.56, 0.56, 0.54] },
-  steel: { color: [0.8, 0.8, 0.8] },
-  bronze: { color: [0.74, 0.47, 0.27] },
-  gold: { color: [0.95, 0.74, 0.4] },
-};
-
-// ---------- shared geometries (built once, reused by every edition) ----------
-let GEO = null;
-function gear(r, teeth, depth, { holes = 4, hub = 0.12, toothH = null } = {}) {
-  const th = toothH ?? Math.min(0.06, r * 0.12);
-  const sh = new THREE.Shape();
-  const n = teeth * 4;
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * TAU;
-    const k = i % 4;
-    const rr = k === 1 || k === 2 ? r : r - th;
-    const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
-    if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
-  }
-  if (holes && r > 0.2) {
-    const ri = r * 0.78, ro = hub + 0.04;
-    for (let k = 0; k < holes; k++) {
-      const a0 = (k / holes) * TAU + 0.22, a1 = ((k + 1) / holes) * TAU - 0.22;
-      const p = new THREE.Path();
-      p.absarc(0, 0, ri - th, a0, a1, false);
-      p.absarc(0, 0, ro, a1 - 0.05, a0 + 0.05, true);
-      p.closePath();
-      sh.holes.push(p);
-    }
-  }
-  const c = new THREE.Path(); c.absarc(0, 0, 0.025, 0, TAU, true); sh.holes.push(c);
-  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 8 });
-  g.translate(0, 0, -depth / 2);
-  return g;
-}
-function pill(ax, ay, bx, by, ra, rb = ra) {
-  // a rounded "bridge" shape joining two circles
-  const sh = new THREE.Shape();
-  const ang = Math.atan2(by - ay, bx - ax);
-  sh.absarc(ax, ay, ra, ang + Math.PI / 2, ang + Math.PI * 1.5, false);
-  sh.absarc(bx, by, rb, ang - Math.PI / 2, ang + Math.PI / 2, false);
-  sh.closePath();
-  return sh;
-}
-function buildGeometry() {
-  const G = {};
-  // case: brushed flank, polished chamfers, polished bezel, sapphire dome
-  G.caseFlank = lathe([[1.935, -0.30], [1.951, -0.2], [1.956, 0.0], [1.951, 0.15], [1.933, 0.23]]);
-  G.caseLow = lathe([[1.5, -0.47], [1.78, -0.47], [1.935, -0.30]]);
-  G.caseTop = lathe([[1.933, 0.23], [1.87, 0.29], [1.68, 0.29], [1.68, -0.3]]);
-  G.bezel = lathe([[1.865, 0.285], [1.87, 0.33], [1.81, 0.405], [1.71, 0.442], [1.625, 0.446], [1.605, 0.40], [1.62, 0.30], [1.865, 0.285]]);
-  G.crystal = lathe([[0, 0.405], [1.615, 0.395], [1.615, 0.442], [1.35, 0.49], [0.8, 0.514], [0, 0.522]], 128);
-  G.dial = new THREE.CircleGeometry(1.6, 160);
-  G.rehaut = lathe([[1.61, 0.30], [1.43, 0.105]]);
-  G.caseback = lathe([[1.2, -0.54], [1.6, -0.54], [1.66, -0.47], [1.2, -0.47], [1.2, -0.54]]);
-  G.casebackFace = new THREE.RingGeometry(1.22, 1.6, 160, 1);
-  G.backGlass = new THREE.CircleGeometry(1.22, 128);
-  // lugs: a side profile extruded across, mapped so that shape (u, v, w) -> watch (w, u, v)
-  const ls = new THREE.Shape();
-  ls.moveTo(1.45, -0.40); ls.lineTo(2.22, -0.35);
-  ls.quadraticCurveTo(2.44, -0.33, 2.455, -0.16);
-  ls.quadraticCurveTo(2.46, 0.04, 2.32, 0.10);
-  ls.quadraticCurveTo(1.95, 0.25, 1.45, 0.275);
-  ls.lineTo(1.45, -0.40);
-  const lg = new THREE.ExtrudeGeometry(ls, { depth: 0.38, bevelEnabled: true, bevelThickness: 0.028, bevelSize: 0.028, bevelSegments: 5, curveSegments: 28 });
-  lg.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
-  lg.translate(-0.19, 0, 0);
-  lg.computeVertexNormals();
-  G.lug = lg;
-  G.springBar = new THREE.CylinderGeometry(0.035, 0.035, 2.0, 16).rotateZ(Math.PI / 2);
-  // crown with knurled flutes
-  const cr = new THREE.CylinderGeometry(0.27, 0.27, 0.22, 96, 1);
-  const p = cr.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
-    const rr = Math.hypot(x, z);
-    if (rr > 0.2 && Math.abs(y) < 0.105) {
-      const a = Math.atan2(z, x);
-      const k = 1 + 0.04 * (Math.cos(a * 24) > 0 ? 1 : -0.2);
-      p.setX(i, x * k); p.setZ(i, z * k);
-    }
-  }
-  cr.computeVertexNormals();
-  cr.rotateZ(-Math.PI / 2);
-  G.crown = cr;
-  G.crownTube = new THREE.CylinderGeometry(0.13, 0.15, 0.16, 32).rotateZ(-Math.PI / 2);
-  G.crownCap = new THREE.CircleGeometry(0.2, 48).rotateY(Math.PI / 2);
-  // applied indices + lume inlays
-  G.index = new RoundedBoxGeometry(0.075, 0.25, 0.045, 2, 0.014);
-  G.indexLume = new THREE.PlaneGeometry(0.038, 0.19);
-  // hands
-  const handShape = (len, w, tail) => {
-    const s = new THREE.Shape();
-    s.moveTo(-w * 0.55, -tail); s.lineTo(w * 0.55, -tail); s.lineTo(w, 0.05); s.lineTo(w * 0.75, len - 0.09); s.lineTo(0, len); s.lineTo(-w * 0.75, len - 0.09); s.lineTo(-w, 0.05); s.lineTo(-w * 0.55, -tail);
-    const hole = new THREE.Path(); hole.absarc(0, 0, 0.025, 0, TAU, true); s.holes.push(hole);
-    return s;
-  };
-  const handGeo = (len, w, tail) => new THREE.ExtrudeGeometry(handShape(len, w, tail), { depth: 0.016, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 3, curveSegments: 12 });
-  G.hour = handGeo(0.86, 0.058, 0.16);
-  G.minute = handGeo(1.32, 0.046, 0.2);
-  const lumeStrip = (y0, y1, w) => { const s = new THREE.Shape(); s.moveTo(-w, y0); s.lineTo(w, y0); s.lineTo(w * 0.7, y1); s.lineTo(0, y1 + 0.03); s.lineTo(-w * 0.7, y1); s.lineTo(-w, y0); return new THREE.ShapeGeometry(s); };
-  G.hourLume = lumeStrip(0.14, 0.74, 0.03);
-  G.minuteLume = lumeStrip(0.2, 1.2, 0.024);
-  const sec = new THREE.Shape();
-  sec.moveTo(-0.007, -0.4); sec.lineTo(0.007, -0.4); sec.lineTo(0.005, 1.44); sec.lineTo(-0.005, 1.44); sec.lineTo(-0.007, -0.4);
-  G.seconds = new THREE.ExtrudeGeometry(sec, { depth: 0.008, bevelEnabled: false });
-  G.secCounter = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 32).rotateX(Math.PI / 2);
-  G.secLume = new THREE.CircleGeometry(0.028, 24);
-  G.hub = new THREE.CylinderGeometry(0.075, 0.08, 0.04, 32).rotateX(Math.PI / 2);
-  // movement
-  G.plate = new THREE.CylinderGeometry(1.52, 1.52, 0.08, 128).rotateX(Math.PI / 2);
-  G.gears = {
-    barrel: gear(0.58, 72, 0.12, { hub: 0.18 }),
-    center: gear(0.42, 64, 0.04),
-    third: gear(0.31, 50, 0.035),
-    fourth: gear(0.28, 44, 0.035),
-    escape: gear(0.16, 15, 0.03, { holes: 3, hub: 0.05, toothH: 0.05 }),
-  };
-  G.pinion = new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12).rotateX(Math.PI / 2);
-  const ext = (sh, d) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 32 }); g.translate(0, 0, -d / 2); return g; };
-  G.bridgeBarrel = ext(pill(-0.55, 0.45, -1.18, 0.62, 0.66, 0.3), 0.07);
-  G.bridgeTrain = ext(pill(0.02, 0.02, 1.25, 0.32, 0.26, 0.22), 0.07);
-  G.bridgeTrain2 = ext(pill(0.42, 0.5, 0.72, 0.05, 0.2, 0.2), 0.07);
-  G.cock = ext(pill(0.55, -0.85, 1.32, -0.42, 0.2, 0.24), 0.07);
-  G.jewel = new THREE.CylinderGeometry(0.045, 0.045, 0.02, 20).rotateX(Math.PI / 2);
-  G.chaton = new THREE.TorusGeometry(0.06, 0.012, 8, 28);
-  G.screw = new THREE.CylinderGeometry(0.055, 0.055, 0.025, 24).rotateX(Math.PI / 2);
-  G.slot = new THREE.BoxGeometry(0.1, 0.014, 0.03);
-  G.balanceRim = new THREE.TorusGeometry(0.42, 0.034, 16, 120);
-  G.spoke = new THREE.BoxGeometry(0.03, 0.42, 0.02);
-  G.timingScrew = new THREE.CylinderGeometry(0.014, 0.014, 0.04, 8);
-  const spiral = [];
-  for (let i = 0; i <= 600; i++) { const t = i / 600, a = t * 13 * TAU, r = 0.07 + t * 0.25; spiral.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
-  G.hairspring = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral), 1200, 0.0045, 4, false);
-  G.staff = new THREE.CylinderGeometry(0.02, 0.02, 0.2, 12).rotateX(Math.PI / 2);
-  const rs = new THREE.Shape(); rs.moveTo(0.12, 0); rs.absarc(0, 0, 1.42, 0, Math.PI, false); rs.lineTo(-0.12, 0); rs.absarc(0, 0, 0.12, Math.PI, 0, true);
-  G.rotor = ext(rs, 0.035);
-  const rw = new THREE.Shape(); rw.absarc(0, 0, 1.44, 0.08, Math.PI - 0.08, false); rw.absarc(0, 0, 1.2, Math.PI - 0.1, 0.1, true); rw.closePath();
-  G.rotorWeight = ext(rw, 0.09);
-  G.bearing = new THREE.TorusGeometry(0.15, 0.03, 12, 40);
+let G = null;
+function geometry() {
+  if (G) return G; G = {};
+  // the case: a drum whose side runs on into four horns that bend down toward the wrist
+  const horn = common(1.7, half(-1, 0, -10.15), half(11.9, 2.35, 17.32), half(0, 1, LUG)), plan = join(1.7, circle(0, 0, CASE), (x, y) => horn(abs(x), abs(y)));
+  const q = (x, y) => max(0, (hypot(x, y) - 18.5) / 6.6), ring = cut(0, plan, circle(0, 0, 17.3)), body = slab(trace(ring, 26, 0.16), -3.2, 2.4, { bevel: 0.38, foot: 0.3, field: ring, step: 0.3, up: (x, y) => -4.1 * q(x, y) ** 2, low: (x, y) => -2.1 * q(x, y) ** 2 });
+  flipUV(body.face); G.body = body;
+  G.bezel = turned([[19.12, 2.3], [19.12, 2.95], [18.2, 3.86]], { seg: 200 });
+  G.bezelTop = planar(turned([[18.2, 3.86], [16.95, 4.3]], { seg: 200 }));
+  G.bezelIn = turned([[16.95, 4.3], [16.5, 4.62], [16.28, 4.5], [16.28, 3.4]], { seg: 200 });
+  G.crystal = turned([[16.28, 4.5], [16.05, 4.94], ...Array.from({ length: 13 }, (_, i) => { const r = 15.8 * (1 - i / 12); return [r, 5.6 - 0.56 * (r / 15.8) ** 2]; })], { seg: 160 });
+  G.glassEdge = turned([[16.3, 3.5], [16.26, 4.52], [16.05, 4.95]], { seg: 160 });
+  // the numbered slope around the dial; u runs clockwise from 12, v outward
+  G.ring = turned([[16.3, 4.15], [14.95, 1.72]], { seg: 180 }); { const u = G.ring.attributes.uv, R = 16.3, L = hypot(1.35, 2.43); for (let i = 0; i < u.count; i++) u.setXY(i, 0.25 - u.getX(i) / (TAU * R) + 1, 1 - u.getY(i) / L); }
+  G.dial = slab([ringLoop(0, 0, DIAL, 160), box2(10.7, 0, 2.7, 2.1, 0.12)], 1.1, 1.6, { bevel: 0.04, under: false });
+  G.frame = slab([box2(10.7, 0, 3.5, 2.9, 0.3, false), box2(10.7, 0, 2.7, 2.1, 0.12)], 1.58, 1.84, { bevel: 0.16, under: false });
+  G.date = new THREE.PlaneGeometry(2.72, 2.12).translate(10.7, 0, 1.22);
+  // applied markers, cut like stones: broad facets left and right, lume inlaid between them
+  const marker = slab([box2(0, 0, 0.98, 3.1, 0.06, false)], 0, 0.52, { bevel: 0.24, under: false }), glow = moved(new THREE.PlaneGeometry(0.36, 2.44), 0, 0, 0.523), at = (k, off = 0) => { const a = (-k / 12) * TAU; return M4(-sin(a) * 12.15 + cos(a) * off, cos(a) * 12.15 + sin(a) * off, 1.6, a); };
+  const spot = moved(new THREE.PlaneGeometry(7.4, 10.4), 0, 0, 0.012); G.spots = [];
+  G.marks = []; G.marksGlow = []; for (let k = 0; k < 12; k++) { if (k === 3) continue; for (const o of k ? [0] : [-0.68, 0.68]) { G.marks.push(place(marker, at(k, o))); G.marksGlow.push(glow.clone().applyMatrix4(at(k, o))); G.spots.push(spot.clone().applyMatrix4(at(k, o))); } }
+  G.logo = letters('AEVUM', 1.62, 0.27).map((l) => place(l, M4(0, 6.35, 1.6)));
+  // hands: two facets that meet the lume in the middle
+  const hand = (len, w, tail) => slab([[[-w * 0.36, -tail], [w * 0.36, -tail], [w * 0.5, 0.4], [w * 0.5, len - 1.15], [0, len], [-w * 0.5, len - 1.15], [-w * 0.5, 0.4]]], 0, 0.3, { bevel: 0.27, crease: 0.2 }), strip = (a, b, w) => slab([[[-w, a], [w, a], [w, b - 0.5], [0, b], [-w, b - 0.5]]], 0.29, 0.312, { bevel: 0, under: false }).face;
+  G.hour = hand(9.1, 1.24, 2.4); G.hourGlow = strip(1.9, 7.7, 0.24); G.minute = hand(13.7, 1.06, 2.8); G.minuteGlow = strip(2.2, 12.2, 0.2);
+  G.second = slab(trace(join(0.3, bar([0, -4.9], [0, 14.25], 0.1, 0.055), bar([0, -4.9], [0, -2.2], 0.24, 0.13), circle(0, 0, 0.62), circle(0, 10.6, 0.44)), [-1, -5.6, 1, 14.6], 0.07), 0, 0.14, { bevel: 0.03 });
+  G.secondGlow = disc(0.31, 0.144, { seg: 32 }).translate(0, 10.6, 0); G.cap = turned([[0.62, 0], [0.62, 0.3], [0.45, 0.44], [0, 0.5]], { seg: 48 });
+  // crown: a fluted grip close to the case
+  const prof = [[1.9, 0], [3.05, 0], [3.4, 0.36], [3.4, 2.75], [3.05, 3.15], [2.55, 3.32], [2.3, 3.24], [0, 3.36]], X = new THREE.Matrix4().makeRotationY(PI / 2).setPosition(CASE + 0.2, 0, -0.4);
+  G.crown = turned(prof, { seg: 260, crease: 0.4, flute: (a, e) => (prof[e][0] > 3.3 ? -0.2 * max(0, cos(a * 26)) ** 2 : 0) }).applyMatrix4(X); G.tube = turned([[1.95, -0.8], [1.95, 0.1]], { seg: 48 }).applyMatrix4(X);
+  G.crownLogo = letters('A', 2.0, 0.34).map((l) => place(l, new THREE.Matrix4().makeRotationZ(PI / 2).premultiply(new THREE.Matrix4().makeRotationY(PI / 2)).setPosition(CASE + 3.5, 0, -0.4)));
+  // underside: a screwed back with six slots around a sapphire window
+  G.back = turned([[12.9, -5.2], [13.15, -5.6], [15.3, -5.6], [16.7, -4.85], [17.35, -4.0], [17.35, -3.0]], { seg: 160 }); G.backGlass = disc(13.0, -5.36, { dir: -1 });
   return G;
 }
-
-// ---------- the strap: a padded leather band swept around an invisible wrist ----------
-const WRIST = new THREE.Vector3(0, 0, -2.9);
-function strapGeometry({ a0, a1, dir, rho, w0, w1, t0, t1, roundEnd, lift = null }) {
-  const N = 140, M = 14;
-  const pos = [], uv = [], idx = [];
-  let s = 0, prev = null;
-  const total = Math.abs(a1 - a0) * rho;
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const a = a0 + (a1 - a0) * u;
-    const r = rho + (lift ? lift(a) : 0);
-    const n = new THREE.Vector3(0, Math.sin(a), Math.cos(a));
-    const c = WRIST.clone().addScaledVector(n, r);
-    if (prev) s += c.distanceTo(prev);
-    prev = c;
-    let w = w0 + (w1 - w0) * u;
-    const t = t0 + (t1 - t0) * u;
-    if (roundEnd) { const d = (total - s) / (w * 0.5); if (d < 1) w *= Math.sqrt(Math.max(0.02, d * (2 - d))); }
-    for (let j = 0; j < M; j++) {
-      const q = (j / M) * TAU;
-      // rounded-rectangle section, padded on top
-      const cx = Math.cos(q), cy = Math.sin(q);
-      const sx = Math.sign(cx) * Math.pow(Math.abs(cx), 0.35) * w / 2;
-      const pad = cy > 0 ? 1 + 0.35 * (1 - Math.pow(Math.abs(sx) / (w / 2), 2)) : 1;
-      const sy = Math.sign(cy) * Math.pow(Math.abs(cy), 0.5) * t / 2 * pad;
-      const p = c.clone().add(new THREE.Vector3(sx, 0, 0)).addScaledVector(n, sy);
-      pos.push(p.x, p.y, p.z);
-      uv.push(s / 2.2, sx / w + 0.5);
-    }
-  }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
-    const a = i * M + j, b = i * M + ((j + 1) % M), c = (i + 1) * M + j, d = (i + 1) * M + ((j + 1) % M);
-    if (dir > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+// a rectangle as a loop: a hole unless told otherwise
+function box2(x, y, w, h, r = 0, hole = true) { const L = []; for (const [sx, sy, a] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let k = 0; k <= 5; k++) { const t = (a + k * 18) * DEG; L.push([x + sx * (w / 2 - r) + cos(t) * r, y + sy * (h / 2 - r) + sin(t) * r]); } return hole === area(L) < 0 ? L : L.reverse(); }
+// the name in polished letters, drawn with strokes of one width
+function letters(word, h, w) {
+  const t = w / 2, F = { A: [0.98, (W) => join(0, bar([t, t], [W / 2, h - t], t), bar([W / 2, h - t], [W - t, t], t), bar([W * 0.25, h * 0.32], [W * 0.75, h * 0.32], t * 0.85))], E: [0.74, (W) => join(0, bar([t, t], [t, h - t], t), ...[t, h / 2, h - t].map((y, i) => bar([t, y], [W - t * (i === 1 ? 1.7 : 1), y], t * (i === 1 ? 0.85 : 1))))], V: [0.98, (W) => join(0, bar([t, h - t], [W / 2, t], t), bar([W / 2, t], [W - t, h - t], t))], U: [0.86, (W) => { const r = W / 2 - t; return join(0, bar([t, r + t], [t, h - t], t), bar([W - t, r + t], [W - t, h - t], t), (x, y) => (y > r + t ? 1 : abs(hypot(x - W / 2, y - r - t) - r) - t)); }], M: [1.1, (W) => join(0, bar([t, t], [t, h - t], t), bar([W - t, t], [W - t, h - t], t), bar([t, h - t], [W / 2, h * 0.3], t * 0.9), bar([W / 2, h * 0.3], [W - t, h - t], t * 0.9))] };
+  const gap = h * 0.34, W = [...word].map((c) => F[c][0] * h), all = W.reduce((a, b) => a + b, 0) + gap * (word.length - 1); let x = -all / 2;
+  return [...word].map((c, i) => { const s = slab(trace(F[c][1](W[i]), [-0.2, -0.2, W[i] + 0.2, h + 0.2], 0.06), 0, 0.15, { bevel: 0.05, under: false }), m = place(s, M4(x, -h / 2, 0)); x += W[i] + gap; return m; });
 }
-const P0 = new THREE.Vector3(0, 2.28, -0.16);
-const RHO = P0.distanceTo(WRIST);
-const A0 = Math.atan2(P0.y - WRIST.y, P0.z - WRIST.z);
+
+// ---------- strap: two bands that leave the lugs, go round a wrist and meet in a buckle. Their ends follow the round of the case
+const HALF = [[16.6, -1.1], [19.8, -1.5], [22.8, -3.3], [25.7, -7.6], [27.7, -14.5], [27.2, -23.5], [23, -32.4], [14.4, -39.6], [5.5, -42.6]];
+const paths = { short: new THREE.SplineCurve(HALF.map((p) => new THREE.Vector2(...p))), long: new THREE.SplineCurve([...HALF.map(([y, z]) => new THREE.Vector2(-y, z)), ...[[1.5, -44.4], [9, -44.2], [16.1, -41.7], [21.6, -37.2], [25.4, -31.4]].map((p) => new THREE.Vector2(...p))]) };
+function band(path, side, rubber) {
+  const L = path.getLength(), n = Math.round(L / 0.8), top = { p: [], n: [], u: [], i: [] }, rim = { p: [], n: [], u: [], i: [] }, low = { p: [], n: [], u: [], i: [] }, tail = side < 0 ? 9 : 0, frame = [];
+  const at = (s) => { const t = min(1, max(0, s / L)), c = path.getPointAt(t), d = path.getTangentAt(t); return { y: c.x, z: c.y, ny: side > 0 ? -d.y : d.y, nz: side > 0 ? d.x : -d.x, ty: d.x, tz: d.y }; };
+  const width = (s) => { let w = 19.8 - 3.9 * smooth(5, L * (side > 0 ? 1 : 0.62), s); if (tail) { const e = (L - s) / (w / 2); if (e < 1) w *= sqrt(max(0.0009, e * (2 - e))); } return w; }, thick = (s) => 3.9 - 1.6 * smooth(4, 34, s);
+  const put = (S, x, s, h, nx, nn, u, v) => { const f = at(s); S.p.push(x, f.y + f.ny * h, f.z + f.nz * h); const l = hypot(nx, nn) || 1; S.n.push(nx / l, (f.ny * nn) / l, (f.nz * nn) / l); S.u.push(u, v); }, grid = (S, cols) => { const k0 = S.k; for (let i = 0; i < n; i++) for (let j = 0; j < cols - 1; j++) { const a = k0 + i * cols + j, b = a + cols; S.i.push(a, a + 1, b + 1, a, b + 1, b); } };
+  const start = (x) => sqrt((CASE + 0.12) ** 2 - x * x) - 16.6, slide = (s, x) => s + start(x) * (1 - smooth(0, 13, s)), C = 25;
+  for (const S of [top, rim, low]) S.k = 0;
+  for (let i = 0; i <= n; i++) {
+    const s0 = (i / n) * L, w = width(s0), t = thick(s0), soft = rubber ? 0.55 : 0.75;
+    for (let j = 0; j < C; j++) { const q = (j / (C - 1)) * 2 - 1, x = (q * (w - soft)) / 2, s = slide(s0, x), pad = rubber ? 0.12 * (1 - q ** 4) : 0.75 * (1 - q ** 2) ** 0.8 * smooth(2, 9, s0) * (1 - smooth(L * 0.4, L * 0.75, s0)), groove = rubber ? 0 : -0.16 * Math.exp(-(((abs(x) - w / 2 + 1.75) / 0.42) ** 2)); put(top, x, s, t / 2 + pad + groove, q * (rubber ? 0.06 : 0.32), 1, x, s0); }
+    for (const e of [-1, 1]) for (let j = 0; j <= 4; j++) { const a = ((j / 4) * 2 - 1) * (PI / 2), x = e * (w / 2 - soft / 2 + (soft / 2) * cos(a)), s = slide(s0, x); put(rim, x, s, (t / 2) * sin(a), e * cos(a), sin(a), e * j, s0); }
+    for (const q of [-1, 0, 1]) { const x = (q * (w - soft)) / 2; put(low, x, slide(s0, x), -t / 2, 0, -1, x, s0); }
+  }
+  grid(top, C); { for (let i = 0; i < n; i++) for (const o of [0, 5]) for (let j = 0; j < 4; j++) { const a = i * 10 + o + j, b = a + 10; rim.i.push(a, a + 1, b + 1, a, b + 1, b); } } grid(low, 3);
+  const make = (S) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(S.u, 2)); g.setIndex(S.i); outward(g); return g; };
+  return { L, at, width, thick, slide, top: make(top), rim: make(rim), low: make(low) };
+}
+function outward(g) { const p = g.attributes.position, n = g.attributes.normal, ix = g.index.array, [a, b, c, m] = [0, 1, 2, 3].map(() => new THREE.Vector3()); for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]); m.fromBufferAttribute(n, ix[i]).add(new THREE.Vector3().fromBufferAttribute(n, ix[i + 1])).add(new THREE.Vector3().fromBufferAttribute(n, ix[i + 2])); if (b.sub(a).cross(c.sub(a)).dot(m) < 0) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; } }
+const frameAt = (B, s, h = 0) => { const f = B.at(s), x = new THREE.Vector3(1, 0, 0), n = new THREE.Vector3(0, f.ny, f.nz), t = new THREE.Vector3().crossVectors(n, x); return new THREE.Matrix4().makeBasis(x, t, n).setPosition(0, f.y + f.ny * h, f.z + f.nz * h); };
+
+const strapGeo = {};
+function strap(kind) {
+  if (strapGeo[kind]) return strapGeo[kind]; const rubber = kind === 'rubber', A = band(paths.short, 1, rubber), B = band(paths.long, -1, rubber), S = (strapGeo[kind] = { A, B, thread: [], holes: [] });
+  if (!rubber) for (const [b, to] of [[A, A.L - 3], [B, B.L - 11]]) { const st = new THREE.CapsuleGeometry(0.17, 1.75, 3, 8); for (let s = 5; s < to; s += 2.75) for (const e of [-1, 1]) { const x = e * (b.width(s) / 2 - 1.75); S.thread.push(st.clone().applyMatrix4(frameAt(b, b.slide(s, x), b.thick(s) / 2 + 0.06).multiply(new THREE.Matrix4().makeTranslation(x, 0, 0)))); } }
+  for (let k = 0; k < 7; k++) S.holes.push(new THREE.CircleGeometry(0.85, 20).applyMatrix4(frameAt(B, B.L - 47 + k * 6.2, B.thick(60) / 2 + 0.03)));
+  // buckle and keepers sit where the two bands meet
+  const m = frameAt(A, A.L - 0.5, 1.6), loop = (w, h, d) => slab([box2(0, 0, w, h, 1.3, false), box2(0, 0, w - 1.7, h - 1.7, 0.7)], -d / 2, d / 2, { bevel: 0.25, foot: 0.25 }), up = new THREE.Matrix4().makeRotationX(PI / 2);
+  S.buckle = [place(slab([box2(0, -5.2, 20.6, 12.4, 2.6, false), box2(0, -5.2, 16.9, 8.6, 1.2)], -0.95, 0.95, { bevel: 0.42, foot: 0.3 }), m), place(slab([box2(0, -4.6, 1.5, 11.8, 0.6, false)], 1.1, 1.9, { bevel: 0.25 }), m)];
+  S.keepers = [7.5, 15].map((d) => place(loop(17.9, 7.0, 4.6), frameAt(A, A.L - d, 1.15).multiply(up)));
+  return S;
+}
 
 export class Watch {
-  constructor(edition = 'glacier') {
-    if (!GEO) GEO = buildGeometry();
-    const E = this.edition = EDITIONS[edition];
-    this.group = new THREE.Group();     // placement in the world
-    this.body = new THREE.Group();      // the watch itself
-    this.group.add(this.body);
-    const mc = METALS[E.metal].color, ac = METALS[E.applied].color;
-    const metal = (rough, aniso = 0) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(...mc), metalness: 1, roughness: rough, anisotropy: aniso, side: THREE.DoubleSide });
-    this.mBrushed = metal(0.3, 0.85);
-    this.mPolished = metal(0.07);
-    this.mApplied = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(...ac), metalness: 1, roughness: 0.06 });
-    this.mLume = new THREE.MeshStandardMaterial({ color: 0xe4e9d2, roughness: 0.55, emissive: 0x8affd2, emissiveIntensity: 0 });
-    this.mAccent = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(E.accent), roughness: 0.25, clearcoat: 1, metalness: 0.2 });
-    this.mCrystal = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transmission: 1, thickness: 0.12, ior: 1.77, iridescence: 0.35, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 420], specularIntensity: 1, envMapIntensity: 1.2, transparent: false });
-    this.mDial = new THREE.MeshPhysicalMaterial({ map: dialTexture({ color: E.dial, print: E.print, accent: E.accent }), metalness: 0.55, roughness: 0.32, anisotropy: 0.95, anisotropyMap: dialAnisotropy(), clearcoat: 0.35, clearcoatRoughness: 0.15 });
-    const rt = rehautTexture(E.print, E.dial); rt.wrapS = THREE.RepeatWrapping; rt.repeat.set(-1, 1); rt.offset.set(0.5, 0);
-    this.mRehaut = new THREE.MeshPhysicalMaterial({ map: rt, metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide });
-
-    const B = this.body;
-    for (const g of [GEO.caseFlank]) B.add(mesh(g, this.mBrushed));
-    for (const g of [GEO.caseLow, GEO.caseTop, GEO.bezel]) B.add(mesh(g, this.mPolished));
-    this.crystal = mesh(GEO.crystal, this.mCrystal, false);
-    B.add(this.crystal);
-    const dial = mesh(GEO.dial, this.mDial, false); dial.position.z = 0.1; B.add(dial);
-    B.add(mesh(GEO.rehaut, this.mRehaut, false));
-    // lugs and the crown
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const l = mesh(GEO.lug, this.mBrushed); l.position.x = sx * 1.21; l.scale.y = sy; B.add(l);
+  // parts: 'all', or 'head' for the watch without its strap and with an open back
+  constructor(maps, edition, parts = 'all') {
+    const g = geometry(), E = (this.edition = EDITIONS[edition]), M = (this.M = watchMaterials(maps, E)); this.key = edition; this.root = new THREE.Group(); this.root.name = `watch ${edition}`;
+    const B = new Bag(); B.solid(g.body, M.brushed, M.polished, M.brushed).add(M.polished, g.bezel, g.bezelIn, g.tube).add(M.sunray, g.bezelTop);
+    B.solid(g.dial, M.dial, M.hole).solid(g.frame, M.applied, M.applied).add(M.ring, g.ring); for (const k of g.marks) B.solid(k, M.applied, M.applied); for (const k of g.logo) B.solid(k, M.logo, M.applied); B.add(M.lume, ...g.marksGlow).add(M.sunray, disc(16.2, 1.06, { dir: -1 }));
+    B.build(this.root); const lit = (w, h, y, z) => { const o = new THREE.Mesh(moved(new THREE.PlaneGeometry(w, h), 0, y, z), M.glow); o.renderOrder = 2; return o; }; const spots = new Bag().add(M.glow, ...g.spots).build(new THREE.Group(), { cast: false, receive: false }); spots.children[0].renderOrder = 2; this.root.add(spots); this.lights = [spots];
+    this.sheet = dateSheet(); const date = new THREE.Mesh(g.date, new THREE.MeshStandardMaterial({ map: this.sheet.tex, roughness: 0.7 })); date.receiveShadow = true; this.root.add(date);
+    this.crown = new Bag().add(M.brushed, g.crown).solid(g.crownLogo[0], M.polished, M.polished).build(); this.root.add(this.crown);
+    const hand = (z, ...f) => { const b = new Bag(); f.forEach((x) => x(b)); const h = b.build(); h.position.z = z; this.root.add(h); return h; };
+    this.hHour = hand(2.0, (b) => b.solid(g.hour, M.applied, M.applied).add(M.lume, g.hourGlow)); this.hMinute = hand(2.45, (b) => b.solid(g.minute, M.applied, M.applied).add(M.lume, g.minuteGlow));
+    this.hSecond = hand(2.92, (b) => b.solid(g.second, M.accent, M.accent).add(M.lume, g.secondGlow).add(M.applied, g.cap));
+    for (const [h, w, l, y] of [[this.hHour, 6.5, 13, 4.8], [this.hMinute, 6, 17.5, 7.2]]) { const p = lit(w, l, y, 1.615 - h.position.z); h.add(p); this.lights.push(p); }
+    const glass = sapphire(), front = new THREE.Mesh(g.crystal, glass); front.renderOrder = 5; const rim = new THREE.Mesh(g.glassEdge, new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: 0.12, transparent: true, opacity: 0.28, depthWrite: false })); rim.renderOrder = 4; this.root.add(front, rim); this.glass = [front, rim];
+    if (parts === 'all') {
+      new Bag().add(M.polished, g.back).add(M.hole, disc(13, -5.3, { dir: -1 })).build(this.root);
+      const S = strap(E.strap); this.straps = [new THREE.Group(), new THREE.Group()]; const [a, b] = [new Bag(), new Bag()];
+      a.add(M.strap, S.A.top).add(M.side, S.A.rim).add(M.lining, S.A.low); for (const k of S.keepers) a.solid(k, M.side, M.side); for (const k of S.buckle) a.solid(k, M.brushed, M.polished, M.polished); b.add(M.strap, S.B.top).add(M.side, S.B.rim).add(M.lining, S.B.low).add(M.hole, ...S.holes);
+      if (S.thread.length) { const n = S.thread.length, k = Math.round((n * (S.A.L - 8)) / (S.A.L + S.B.L - 24)); a.add(M.thread, ...S.thread.slice(0, k - (k % 2))); b.add(M.thread, ...S.thread.slice(k - (k % 2))); }
+      a.build(this.straps[0]); b.build(this.straps[1]); this.root.add(...this.straps);
     }
-    for (const sy of [-1, 1]) { const sb = mesh(GEO.springBar, this.mPolished); sb.position.set(0, sy * 2.28, -0.16); B.add(sb); }
-    const crown = new THREE.Group(); crown.position.set(1.95, 0, -0.04);
-    const tube = mesh(GEO.crownTube, this.mPolished); tube.position.x = 0.07;
-    const cr = mesh(GEO.crown, this.mBrushed); cr.position.x = 0.25;
-    const cap = mesh(GEO.crownCap, this.mPolished); cap.position.x = 0.365;
-    crown.add(tube, cr, cap); B.add(crown);
-    this.crown = crown;
-    // applied indices
-    for (let k = 0; k < 12; k++) {
-      if (k === 3) continue;
-      const th = (k / 12) * TAU;
-      const offs = k === 0 ? [-0.055, 0.055] : [0];
-      for (const o of offs) {
-        const g = new THREE.Group();
-        g.position.set(Math.sin(th) * 1.22 + Math.cos(th) * o, Math.cos(th) * 1.22 - Math.sin(th) * o, 0.1 + 0.0225);
-        g.rotation.z = -th;
-        const ix = mesh(GEO.index, this.mApplied); const lu = mesh(GEO.indexLume, this.mLume, false); lu.position.z = 0.0235;
-        if (k % 3 === 0 && k !== 0) { ix.scale.set(1.25, 1.0, 1); }
-        g.add(ix, lu); B.add(g);
-      }
-    }
-    // hands
-    const hand = (geo, lume, z) => { const g = new THREE.Group(); g.position.z = z; const h = mesh(geo, this.mApplied); h.position.z = -0.008; g.add(h); if (lume) { const l = mesh(lume, this.mLume, false); l.position.z = 0.0145; g.add(l); } B.add(g); return g; };
-    this.hHour = hand(GEO.hour, GEO.hourLume, 0.165);
-    this.hMinute = hand(GEO.minute, GEO.minuteLume, 0.195);
-    this.hSec = new THREE.Group(); this.hSec.position.z = 0.225;
-    const sh = mesh(GEO.seconds, this.mAccent); sh.position.z = -0.004;
-    const cw = mesh(GEO.secCounter, this.mAccent); cw.position.set(0, -0.28, 0);
-    const sl = mesh(GEO.secLume, this.mLume, false); sl.position.set(0, 1.15, 0.006);
-    this.hSec.add(sh, cw, sl); B.add(this.hSec);
-    const hub = mesh(GEO.hub, this.mApplied); hub.position.z = 0.235; B.add(hub);
-
-    // the caseback (opens in the exploded view) and the movement
-    this.back = new THREE.Group();
-    this.back.add(mesh(GEO.caseback, this.mPolished));
-    const face = mesh(GEO.casebackFace, new THREE.MeshPhysicalMaterial({ map: casebackTexture(), color: new THREE.Color(...mc).multiplyScalar(1.3), metalness: 1, roughness: 0.3 }), false);
-    face.position.z = -0.541; face.rotation.y = Math.PI; this.back.add(face);
-    const bg = mesh(GEO.backGlass, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0, thickness: 0.1, ior: 1.77, iridescence: 0.3 }), false);
-    bg.position.z = -0.535; bg.rotation.y = Math.PI; this.back.add(bg);
-    B.add(this.back);
-    this.buildMovement();
-    this.buildStrap();
-    this.explode = 0;
-    this.aside = 0;
-    this.lume = 0;
-    this.balanceSpeed = 1;
-    this.handsTime = 10 * 3600 + 9 * 60 + 30;   // 10:09:30, the classic pose
-    this.rotorAngle = 0.4;
+    this.day = 0; this.setTime(10 * 3600 + 9 * 60 + 36); this.setDate(new Date().getDate());
   }
-
-  buildMovement() {
-    const rhodium = new THREE.MeshPhysicalMaterial({ color: 0xd0d3d6, metalness: 1, roughness: 0.28, map: perlage() });
-    const plateSide = new THREE.MeshPhysicalMaterial({ color: 0xc4c7ca, metalness: 1, roughness: 0.3 });
-    const gs = genevaStripes(); gs.repeat.set(0.55, 0.55);
-    const bridgeM = new THREE.MeshPhysicalMaterial({ color: 0xe1e3e5, metalness: 1, roughness: 0.22, map: gs });
-    const goldM = new THREE.MeshPhysicalMaterial({ color: 0xe8be6a, metalness: 1, roughness: 0.16 });
-    const ruby = new THREE.MeshPhysicalMaterial({ color: 0xb0102c, roughness: 0.05, metalness: 0, clearcoat: 1, sheen: 0, emissive: 0x2a0208 });
-    const blue = new THREE.MeshPhysicalMaterial({ color: 0x1d3f9a, metalness: 1, roughness: 0.22 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 });
-    const steelM = new THREE.MeshPhysicalMaterial({ color: 0xbfc3c8, metalness: 1, roughness: 0.15 });
-    const rt = rotorTexture(); rt.repeat.set(1 / 2.9, 1 / 2.9); rt.offset.set(0.5, 0.5);
-    const rotorM = new THREE.MeshPhysicalMaterial({ color: 0xd8dadc, metalness: 1, roughness: 0.25, map: rt, anisotropy: 0.6 });
-    const tungsten = new THREE.MeshPhysicalMaterial({ color: 0x8a8c8f, metalness: 1, roughness: 0.12 });
-
-    const L = this.layers = {};
-    const layer = (name, z) => { const g = new THREE.Group(); g.position.z = z; g.userData.z0 = z; this.body.add(g); L[name] = g; return g; };
-    // main plate
-    const plate = layer('plate', 0.0);
-    plate.add(mesh(GEO.plate, [plateSide, rhodium, rhodium]));
-    // the going train (gears sit behind the plate)
-    const train = layer('train', -0.12);
-    this.gears = [];
-    const g = (geo, x, y, speed, mat = goldM) => { const m = mesh(geo, mat); m.position.set(x, y, 0); train.add(m); const p = mesh(GEO.pinion, steelM); p.position.set(x, y, 0.02); train.add(p); this.gears.push({ m, speed }); return m; };
-    g(GEO.gears.barrel, -0.55, 0.45, -0.02);
-    g(GEO.gears.center, 0.0, 0.0, 0.1);
-    g(GEO.gears.third, 0.42, 0.5, -0.5);
-    g(GEO.gears.fourth, 0.72, 0.05, 1.0);
-    this.escape = g(GEO.gears.escape, 0.62, -0.38, 0, steelM);
-    // bridges with Geneva stripes, jewels, blued screws
-    const bridges = layer('bridges', -0.24);
-    for (const geo of [GEO.bridgeBarrel, GEO.bridgeTrain, GEO.bridgeTrain2]) bridges.add(mesh(geo, bridgeM));
-    const jewel = (layerG, x, y, z = -0.04) => { const j = mesh(GEO.jewel, ruby, false); j.position.set(x, y, z); const c = mesh(GEO.chaton, goldM, false); c.position.set(x, y, z - 0.002); layerG.add(j, c); };
-    for (const [x, y] of [[-0.55, 0.45], [0, 0], [0.42, 0.5], [0.72, 0.05], [0.62, -0.38]]) jewel(bridges, x, y);
-    const screw = (layerG, x, y, z = -0.045, a = 0) => { const s = mesh(GEO.screw, blue, false); s.position.set(x, y, z); const sl = mesh(GEO.slot, dark, false); sl.position.set(x, y, z - 0.012); sl.rotation.z = a; layerG.add(s, sl); };
-    screw(bridges, -1.12, 0.62, -0.045, 0.4); screw(bridges, -0.2, 0.9, -0.045, 1.2); screw(bridges, 1.18, 0.3, -0.045, 2.1); screw(bridges, -0.95, 0.05, -0.045, 0.2);
-    // balance cock + balance wheel (the beating heart)
-    const cock = layer('cock', -0.34);
-    cock.add(mesh(GEO.cock, bridgeM));
-    jewel(cock, 0.55, -0.85); screw(cock, 1.28, -0.42, -0.045, 0.9);
-    const bal = layer('balance', -0.28);
-    this.balance = new THREE.Group(); this.balance.position.set(0.55, -0.85, 0);
-    this.balance.add(mesh(GEO.balanceRim, goldM));
-    for (let k = 0; k < 3; k++) { const sp = mesh(GEO.spoke, goldM); sp.rotation.z = (k / 3) * TAU; sp.position.set(Math.sin(-(k / 3) * TAU) * 0.2, Math.cos((k / 3) * TAU) * 0.2, 0); this.balance.add(sp); }
-    for (let k = 0; k < 12; k++) { const ts = mesh(GEO.timingScrew, goldM); const a = (k / 12) * TAU; ts.position.set(Math.cos(a) * 0.455, Math.sin(a) * 0.455, 0); ts.rotation.z = a - Math.PI / 2; this.balance.add(ts); }
-    this.balance.add(mesh(GEO.staff, steelM));
-    bal.add(this.balance);
-    this.hairspring = mesh(GEO.hairspring, blue, false);
-    this.hairspring.position.set(0.55, -0.85, -0.03);
-    bal.add(this.hairspring);
-    // rotor
-    const rot = layer('rotor', -0.42);
-    this.rotor = new THREE.Group();
-    this.rotor.add(mesh(GEO.rotor, rotorM), mesh(GEO.rotorWeight, tungsten));
-    const brg = mesh(GEO.bearing, steelM); brg.position.z = -0.03; rot.add(brg);
-    rot.add(this.rotor);
-    // anchors for the callouts (in watch space)
-    this.anchors = {
-      rotor: new THREE.Vector3(-0.6, 0.9, 0), balance: new THREE.Vector3(0.55, -0.85, 0), bridges: new THREE.Vector3(-0.9, 0.55, 0),
-      train: new THREE.Vector3(0.42, 0.5, 0), plate: new THREE.Vector3(-1.1, -0.9, 0), back: new THREE.Vector3(-0.8, -1.25, -0.54),
-    };
-  }
-
-  buildStrap() {
-    const E = this.edition;
-    const map = leatherTexture(E.strap); map.repeat.set(1, 1);
-    const bump = leatherBump();
-    const mat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.6, roughness: 0.62, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(E.strap).multiplyScalar(1.6), side: THREE.DoubleSide });
-    this.strap = new THREE.Group();
-    const top = mesh(strapGeometry({ a0: A0, a1: A0 + 3.08, dir: 1, rho: RHO, w0: 2.0, w1: 1.62, t0: 0.32, t1: 0.22, roundEnd: true, lift: (a) => 0.34 * THREE.MathUtils.smoothstep(a, A0 + 2.55, A0 + 2.85) }), mat);
-    const bottom = mesh(strapGeometry({ a0: -A0, a1: -A0 - 1.92, dir: -1, rho: RHO, w0: 2.0, w1: 1.66, t0: 0.32, t1: 0.24, roundEnd: false }), mat);
-    this.strap.add(top, bottom);
-    // holes in the long strap
-    const holeM = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 1 });
-    for (let k = 0; k < 6; k++) {
-      const a = A0 + 1.15 + k * 0.17;
-      const n = new THREE.Vector3(0, Math.sin(a), Math.cos(a));
-      const h = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), holeM);
-      h.position.copy(WRIST).addScaledVector(n, RHO + 0.185);
-      h.lookAt(h.position.clone().add(n));
-      this.strap.add(h);
-    }
-    // the buckle at the end of the short strap
-    const ab = -A0 - 1.92;
-    const nb = new THREE.Vector3(0, Math.sin(ab), Math.cos(ab));
-    const tb = new THREE.Vector3(0, -Math.cos(ab), Math.sin(ab));
-    const frame = new THREE.Shape();
-    const bw = 1.05, bh = 0.5, br = 0.22;
-    frame.moveTo(-bw + br, -bh); frame.lineTo(bw - br, -bh); frame.quadraticCurveTo(bw, -bh, bw, -bh + br); frame.lineTo(bw, bh - br); frame.quadraticCurveTo(bw, bh, bw - br, bh);
-    frame.lineTo(-bw + br, bh); frame.quadraticCurveTo(-bw, bh, -bw, bh - br); frame.lineTo(-bw, -bh + br); frame.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
-    const pts = frame.getSpacedPoints(120).map((p) => new THREE.Vector3(p.x, p.y, 0));
-    const tubeG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.055, 12, true);
-    const buckle = new THREE.Group();
-    buckle.add(mesh(tubeG, this.mPolished));
-    const tongue = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 12), this.mPolished); tongue.position.y = 0.0; buckle.add(tongue);
-    buckle.position.copy(WRIST).addScaledVector(nb, RHO + 0.18);
-    const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), tb, nb);
-    buckle.quaternion.setFromRotationMatrix(m4);
-    buckle.position.addScaledVector(tb, 0.25);
-    this.strap.add(buckle);
-    this.body.add(this.strap);
-  }
-
-  setLayersExploded(e) {
-    const ease = e * e * (3 - 2 * e);
-    const off = { plate: -0.25, train: -0.95, bridges: -1.65, cock: -2.05, balance: -2.5, rotor: -3.2 };
-    for (const k in this.layers) this.layers[k].position.z = this.layers[k].userData.z0 + off[k] * ease;
-    this.back.position.z = -4.1 * ease;
-    // for the macro of the balance, the rotor and the caseback step aside
-    const s = this.aside * this.aside * (3 - 2 * this.aside);
-    this.layers.rotor.position.x = -4.2 * s; this.back.position.x = -4.6 * s; this.layers.rotor.position.y = 1.2 * s;
-    this.strap.visible = e < 0.02;
-  }
-
-  // world position of an anchor (for callouts)
-  anchorWorld(name, out = new THREE.Vector3()) {
-    const a = this.anchors[name];
-    const layerName = { rotor: 'rotor', balance: 'balance', bridges: 'bridges', train: 'train', plate: 'plate' }[name];
-    out.copy(a);
-    if (layerName) out.z += this.layers[layerName].position.z; else if (name === 'back') out.z += this.back.position.z;
-    return this.body.localToWorld(out);
-  }
-
-  update(dt, time) {
-    // hands: 8 beats per second
-    this.handsTime += dt;
-    const t = this.handsTime;
-    const secs = Math.floor((t % 60) * 8) / 8;
-    this.hSec.rotation.z = -(secs / 60) * TAU;
-    this.hMinute.rotation.z = -((t % 3600) / 3600) * TAU;
-    this.hHour.rotation.z = -((t % 43200) / 43200) * TAU;
-    // the balance swings at 4 Hz (slowed down for the macro), the escape wheel steps, the train turns
-    const bt = time * this.balanceSpeed;
-    const ph = bt * 4 * TAU;
-    this.balance.rotation.z = Math.sin(ph) * 4.6;
-    this.hairspring.rotation.z = Math.sin(ph) * 4.6 * 0.5;
-    this.hairspring.scale.setScalar(1 + Math.sin(ph) * 0.04);
-    this.escape.rotation.z = -Math.floor(bt * 8) * (TAU / 15) * 0.5;
-    for (const g of this.gears) if (g.speed) g.m.rotation.z += dt * g.speed * this.balanceSpeed;
-    this.rotorAngle += dt * (0.35 + 1.5 * this.explode);
-    this.rotor.rotation.z = this.rotorAngle;
-    this.mLume.emissiveIntensity = this.lume * 3.2;
-    this.setLayersExploded(this.explode);
-  }
+  // seconds since midnight; the seconds hand makes eight small steps a second, as the movement lets it
+  setTime(t, seconds = t) { const s = Math.floor((seconds % 60) * 8) / 8; this.hSecond.rotation.z = (-s / 60) * TAU; this.hMinute.rotation.z = (-(t % 3600) / 3600) * TAU; this.hHour.rotation.z = (-(t % 43200) / 43200) * TAU; }
+  setDate(d) { if (d !== this.day) { this.day = d; this.sheet.show(d); } }
+  setLume(v) { this.M.lume.emissiveIntensity = v; this.M.glow.color.setRGB(0.01 * v, 0.05 * v, 0.036 * v); for (const o of this.lights) o.visible = v > 0.01; }
 }
+export const strapOf = strap;

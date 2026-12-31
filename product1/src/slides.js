@@ -1,75 +1,71 @@
-// AEVUM Meridian A1 — eight slides. AEVUM is a fictional brand made for this presentation.
-// Camera: pos / look / fov (+ via, duration). `state`: how the watch and the studio look on this slide.
-const PI = Math.PI;
+// AEVUM Meridian A1: nine pictures. AEVUM is a fictional brand, made for this presentation.
+// place: 'table' (default), 'sea' or 'row' (the three editions). The change is a cut, so nothing appears or vanishes in view.
+import { EDITIONS } from './finish.js';
+const Cap = (t) => t[0].toUpperCase() + t.slice(1);
+const HERE = [0, 0.15, 0], BENCH = [1.5, 0.12, 0], DIAL = [0, 0.19, 0.02];
 
-const STUDIO = { env: 'studio', envI: 1.0, envSpin: 0.05, key: 3.2, rim: 5, caustic: 0, top: '#16181c', bot: '#040405', glow: '#2b2f36', rays: 0, floor: 0, bubbles: 0, dust: 0.6, exposure: 1.0, lume: 0, explode: 0 };
-
-export const SLIDES = [
-  {
-    id: 'hero', layout: 'left hero',
-    kicker: 'AEVUM · Introducing', title: 'Meridian A1', sub: 'Time, made visible.',
-    body: 'A 39 mm automatic chronometer, engineered in grade 5 titanium and finished by hand.',
-    pos: [-3.3, 0.9, 16.5], look: [-3.3, 0.25, 0], fov: 30,
-    state: { ...STUDIO, rot: [-0.1, -0.42, 0.04], sway: 0.28, aperture: 3, focus: [0, 0, 0] },
-  },
-  {
-    id: 'case', layout: 'left',
-    kicker: '01 — The case', title: 'Grade 5 titanium. 39 × 11.2 mm.',
-    body: 'Vertically brushed flanks, polished bevels and a domed sapphire set into a slim stepped bezel. At 48 mm lug to lug, it sits on the wrist as if it was always there.',
-    specs: [['Case', '39 mm · 11.2 mm'], ['Lug width', '20 mm'], ['Head weight', '58 g'], ['Crystal', 'Sapphire, AR ×2']],
-    pos: [6.2, 1.35, 4.9], look: [1.25, 0.0, 0.3], fov: 30, via: [[2, 2.2, 12]], duration: 3.6,
-    state: { ...STUDIO, rot: [0.05, -1.08, 0.0], sway: 0.06, envSpin: 0.16, aperture: 20, focus: [1.9, 0.05, 0.1] },
-  },
-  {
-    id: 'dial', layout: 'left',
-    kicker: '02 — The dial', title: 'A sunburst that follows the light.',
-    body: 'Glacier blue, brushed radially and lacquered in seven layers. The applied indices are diamond-cut and filled by hand.',
-    after: { at: 6.5, text: 'And when the lights go out: grade X1 lume, legible for up to eight hours.' },
-    pos: [-1.45, 0.25, 6.7], look: [-1.45, 0.1, 0], fov: 34, via: [[1.5, 1.0, 7.5]], duration: 3.4,
-    state: { ...STUDIO, rot: [0.03, 0.1, 0], sway: 0.1, envSpin: 0.22, aperture: 10, focus: [0, 0, 0.2] },
-  },
-  {
-    id: 'movement', layout: 'left',
-    kicker: '03 — Calibre A1', title: '182 parts. One heartbeat.',
-    body: 'An in-house automatic movement, finished with perlage, Côtes de Genève and blued screws, visible through the sapphire caseback.',
-    specs: [['Jewels', '28'], ['Power reserve', '72 h'], ['Frequency', '4 Hz · 28,800 vph'], ['Rotor', 'Tungsten, bidirectional']],
-    callouts: [
-      ['back', 'Sapphire caseback', 'left'], ['rotor', 'Rotor · tungsten rim', 'right'], ['bridges', 'Bridges · Côtes de Genève', 'left'],
-      ['balance', 'Balance · free-sprung, 4 Hz', 'right'], ['train', 'Going train · 28 jewels', 'right'], ['plate', 'Main plate · perlage', 'left'],
-    ],
-    pos: [6.4, 3.0, 11.6], look: [0.6, -0.1, 1.5], fov: 38, via: [[5, 2, 9]], duration: 4.2,
-    state: { ...STUDIO, rot: [0.12, PI - 0.5, 0], sway: 0.05, explode: 1, aperture: 6, focus: [0, 0, 1.5], envSpin: 0.06 },
-  },
-  {
-    id: 'precision', layout: 'left',
-    kicker: '04 — Precision', title: '−2 / +3 seconds a day.',
-    body: 'Every movement is regulated in five positions and tested for fifteen days before it is cased. A free-sprung balance keeps the rate steady through shocks.',
-    note: 'Balance shown at 1/8 speed.',
-    pos: [-0.1, -0.5, 5.3], look: [-0.55, -0.85, 2.78], fov: 22, via: [[1.2, 0.4, 6.5]], duration: 3.6,
-    state: { ...STUDIO, rot: [0, PI, 0], sway: 0, explode: 1, aside: 1, aperture: 34, focus: [-0.55, -0.85, 2.78], key: 2.2, rim: 7, envSpin: 0.08, balance: 1 / 8 },
-  },
-  {
-    id: 'depth', layout: 'left',
-    kicker: '05 — Depth', title: '200 metres.',
-    body: 'A screw-down crown, a 3.5 mm sapphire crystal and a double-gasket caseback. Every watch is pressure-tested, one by one, to 25 bar.',
-    specs: [['Water resistance', '200 m · 20 bar'], ['Crown', 'Screw-down, double gasket'], ['Crystal', '3.5 mm sapphire']],
-    pos: [-2.8, 1.3, 13], look: [-2.7, 0.2, 0], fov: 32, via: [[1, 2, 10]], duration: 4,
-    state: { ...STUDIO, env: 'ocean', envI: 0.9, key: 0.6, rim: 2.5, caustic: 7, top: '#0b3150', bot: '#010810', glow: '#2b7bb0', rays: 1, bubbles: 1, dust: 0, rot: [-0.18, 0.5, 0.12], sway: 0.18, aperture: 4, focus: [0, 0, 0], exposure: 1.05 },
-  },
-  {
-    id: 'editions', layout: 'top',
-    kicker: '06 — Editions', title: 'Three metals. Three moods.',
-    body: 'Glacier in titanium, Obsidian in steel, and Forest in bronze that slowly takes on a patina of its own.',
-    pos: [0, 2.4, 31], look: [0, -0.6, 0], fov: 32, via: [[0, 3, 22]], duration: 4,
-    state: { ...STUDIO, rot: [-0.08, 0.38, 0], sway: 0.12, editions: 1, floor: 0.9, aperture: 1.5, focus: [0, 0, 0], envSpin: 0.08 },
-  },
-  {
-    id: 'cta', layout: 'left cta',
-    kicker: 'Meridian A1', title: 'From €3,200.',
-    body: 'Limited to 1,000 numbered pieces. Reservations open today; deliveries from spring 2027.',
-    specs: [['Case', '39 mm grade 5 titanium'], ['Movement', 'Calibre A1, automatic, 72 h'], ['Water', '200 m'], ['Warranty', '8 years']],
-    buttons: [['Reserve yours', 'primary'], ['Download the spec sheet', 'ghost']],
-    pos: [-3.4, 0.8, 15.5], look: [-3.4, 0.2, 0], fov: 30, via: [[0, 2.5, 24]], duration: 4.2,
-    state: { ...STUDIO, rot: [-0.1, 0, 0.03], spin: 0.32, floor: 0.6, aperture: 3, focus: [0, 0, 0] },
-  },
-];
+export const slides = (shop) => {
+  const E = () => EDITIONS[shop.key];
+  return [
+    {
+      layout: 'left', kicker: 'AEVUM', title: 'Meridian A1', subtitle: 'Time, made visible.', panelClass: 'first',
+      get body() { return `A 39 mm automatic chronometer in ${E().word}, finished by hand.`; },
+      after: { at: 6.6, text: 'Now set to your time: <b class="now"></b>' },
+      pos: [0.24, 0.27, 0.95], look: DIAL, fov: 27, fit: ['top', 'foot', 'west', 'crown'], sun: [48, 215], state: { aim: HERE }, act: 7, mobile: { body: '' },
+    },
+    {
+      layout: 'left', kicker: 'The case', get title() { return `${Cap(E().word)}, shaped for the wrist`; },
+      body: 'Brushed flanks, polished edges, and lugs that bend down so that it lies flat.',
+      get specs() { return [['Diameter', '39 mm'], ['Thickness', '11.2 mm'], ['Lug to lug', '48 mm'], shop.key === 'glacier' ? ['Head weight', '58 g'] : ['Strap width', '20 mm']]; },
+      pos: [0.52, 0.27, 0.27], look: [0, 0.165, -0.085], fov: 27, fit: ['top', 'base', 'west', 'crown', 'back'], fitMargin: 0.045, sun: [46, 238], aperture: 3, focus: [0.05, 0.2, 0.05], duration: 3.2, state: { aim: HERE }, mobile: { body: '' },
+    },
+    {
+      layout: 'left', kicker: 'The dial', title: 'A sunburst that follows the light',
+      body: 'Brushed from the centre out, then lacquered in seven layers. Every marker is cut like a stone.',
+      pos: [-0.02, 0.33, 0.55], look: DIAL, fov: 27, fit: ['north', 'south', 'west', 'crown'], fitMargin: -0.05, sun: [50, 205], duration: 3, act: 9, state: { aim: HERE, sway: 1 }, mobile: { fit: ['north', 'base', 'west', 'crown'], fitMargin: 0.02 },
+    },
+    {
+      layout: 'left', kicker: 'After dark', title: 'Then the lights go out', tone: 'light', allowDark: true,
+      body: 'Grade X1 lume, charged by daylight, legible for up to eight hours.',
+      pos: [-0.02, 0.33, 0.55], look: DIAL, fov: 27, fit: ['north', 'south', 'west', 'crown'], fitMargin: -0.05, sun: [50, 205], duration: 2.2, state: { aim: HERE, night: 1 }, mobile: { fit: ['north', 'base', 'west', 'crown'], fitMargin: 0.02 },
+    },
+    {
+      layout: 'left', kicker: 'Calibre A1', title: '182 parts, one heartbeat',
+      body: 'Pearled plate, Geneva stripes, blued screws: made and finished in our own workshop.',
+      specs: [['Jewels', '28'], ['Power reserve', '72 hours'], ['Frequency', '4 Hz'], ['Winding', 'Automatic']],
+      pos: [1.22, 0.68, 1.0], look: [1.5, 0.21, 0], fov: 27, fit: ['bL', 'bR', 'bN', 'bF', 'bT'], fitMargin: 0.035, sun: [50, 138], via: [[0.34, 0.62, 1.95], [0.95, 0.8, 2.15]], duration: 4.6, follow: 0,
+      state: { aim: [1.5, 0.2, 0], pace: 0.125, apart: 1, bench: 1 }, act: 4, calloutsAt: 1.2,
+      callouts: [
+        { at: 'glass', text: 'Sapphire case back', side: 'left', dx: 30, dy: -34 }, { at: 'rotor', text: 'Rotor, tungsten rim', side: 'right', dx: 40, dy: -36 },
+        { at: 'bridges', text: 'Bridges, Geneva stripes', side: 'right', dx: 40, dy: -20 }, { at: 'balance', text: 'Balance, free-sprung', side: 'left', dx: 56, dy: 0 },
+        { at: 'train', text: 'Going train', side: 'right', dx: 80, dy: 10 }, { at: 'plate', text: 'Main plate, pearled', side: 'left', dx: 50, dy: 20 },
+      ],
+      mobile: { body: '', callouts: [{ at: 'rotor', text: 'Rotor', side: 'right', dx: 74, dy: -20 }, { at: 'bridges', text: 'Bridges', side: 'right', dx: 60, dy: -10 }, { at: 'balance', text: 'Balance', side: 'left', dx: 90, dy: 0 }, { at: 'plate', text: 'Plate', side: 'left', dx: 90, dy: 0 }] },
+    },
+    {
+      layout: 'left', kicker: 'Precision', title: '−2 / +3 seconds a day', paperIn: true,
+      body: 'Eight times a second the balance swings, the lever lets one tooth pass, and time moves on.',
+      note: 'Seen and heard at 1/8 speed.',
+      pos: [1.53, 0.52, 0.17], look: [1.5 + 0.0045, 0.107, 0.037], fov: 27, fit: ['m1', 'm2', 'm3', 'm4'], fitMargin: 0.01, sun: [50, 222], via: [[1.36, 0.93, 0.74]], duration: 3.8, follow: 0, aperture: 2.2,
+      state: { aim: BENCH, pace: 0.125, open: 1, bench: 1 }, act: 6,
+    },
+    {
+      layout: 'left', kicker: 'Depth', title: '200 metres', tone: 'light', allowDark: true, place: 'sea', cut: { out: 0.8, hold: 0.3, from: [[-0.62, 0.42, 1.5], [0.02, 0.24, 0]] },
+      body: 'A screw-down crown, two gaskets, 3.5 mm of sapphire. Every watch is tested to 25 bar.',
+      pos: [-0.2, 0.13, 1.1], look: [0.0, 0.19, 0], fov: 30, fit: ['s-top', 's-foot', 's-west', 's-crown'], fitMargin: 0.06, sun: [62, 212], duration: 3.4, aperture: 2, state: { aim: [0, 0.15, 0] }, act: 6, mobile: { paperIn: 'deep' },
+    },
+    {
+      layout: 'hero', kicker: 'Editions', title: 'Three metals, three moods', subtitle: 'Click the one you like. It stays with you.', touch: { subtitle: 'Touch the one you like. It stays with you.' },
+      place: 'row', cut: { out: 0.8, hold: 0.3 }, duration: 2, panelClass: 'editions',
+      pos: [0, 0.42, 1.7], look: [0, 0.15, 0.02], fov: 27, fit: ['obsidian-l', 'obsidian-t', 'forest-r', 'forest-t'], fitMargin: 0.07, sun: [50, 212], state: { aim: [0, 0.12, 0.02] },
+    },
+    {
+      layout: 'left', get kicker() { return `Meridian A1 · ${E().name}`; }, title: 'From €3,200', panelClass: 'price',
+      body: 'One thousand numbered pieces. Deliveries begin in spring 2027.',
+      get specs() { return [['Case', E().metal], ['Warranty', '8 years']]; },
+      get extra() { return `<div class="swatches" role="group" aria-label="Edition">${['obsidian', 'glacier', 'forest'].map((k) => `<button type="button" data-edition="${k}" aria-pressed="${k === shop.key}"><i style="--c:${EDITIONS[k].swatch}"></i>${EDITIONS[k].name}</button>`).join('')}</div><div class="links"><button type="button" class="link primary" data-do="turn">Turn it yourself</button><button type="button" class="link" data-do="sheet">Spec sheet</button></div>`; },
+      note: 'AEVUM is a fictional brand, made for this presentation.',
+      cut: { out: 0.55, hold: 0.15 }, pos: [-0.36, 0.3, 0.88], look: DIAL, fov: 27, fit: ['top', 'foot', 'west', 'crown'], sun: [48, 140], state: { aim: HERE },
+    },
+  ];
+};
